@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectrum — Bridge — worktrees, agent and GitHub</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+.th-amber{--bg:#0D0B07;--panel:#110E09;--sel:#2A1F0A;--line:#4A3A1C;--line2:#2A2112;--fg:#FFB000;--hi:#FFC94D;--dim:#A8874A;--on:#0D0B07;--ok:#8BD66B;--err:#FF6B5B;--warn:#FF8A3D;--info:#6CC4FF;--approve:#FFC94D;--bash:#F2E6C9;--edit:#FFC94D;--wt:#FFC94D;--agent:#FFB000;--git:#FFB000;--gh:#FFC94D;--bwt:#4A3A1C;--bagent:#FFB000;--bgit:#4A3A1C;--bgh:#4A3A1C}
+.th-green{--bg:#060C08;--panel:#0A140D;--sel:#10261A;--line:#1F4A2C;--line2:#15301E;--fg:#4BE37A;--hi:#A6FFBF;--dim:#4FA86A;--on:#060C08;--ok:#9BF5B8;--err:#FF7A6B;--warn:#FFB25B;--info:#6CD8FF;--approve:#F4E76B;--bash:#D8FFE2;--edit:#A6FFBF;--wt:#A6FFBF;--agent:#4BE37A;--git:#4BE37A;--gh:#A6FFBF;--bwt:#1F4A2C;--bagent:#4BE37A;--bgit:#1F4A2C;--bgh:#1F4A2C}
+.th-ice{--bg:#070B0E;--panel:#0B1318;--sel:#12232D;--line:#23455A;--line2:#16303F;--fg:#7FD8FF;--hi:#C8F0FF;--dim:#5E9DBA;--on:#070B0E;--ok:#7EE2A8;--err:#FF7A7A;--warn:#FFB067;--info:#B9A6FF;--approve:#FFE27A;--bash:#E4F6FF;--edit:#C8F0FF;--wt:#C8F0FF;--agent:#7FD8FF;--git:#7FD8FF;--gh:#C8F0FF;--bwt:#23455A;--bagent:#7FD8FF;--bgit:#23455A;--bgh:#23455A}
+.th-paper{--bg:#F6F1E6;--panel:#EDE5D3;--sel:#E3D6B8;--line:#B9AA8C;--line2:#D9CDB4;--fg:#2A2418;--hi:#8A4B00;--dim:#5E5340;--on:#F6F1E6;--ok:#1F5F23;--err:#A31F14;--warn:#8A3F05;--info:#1559B0;--approve:#6B5000;--bash:#3B3326;--edit:#8A4B00;--wt:#8A4B00;--agent:#2A2418;--git:#2A2418;--gh:#8A4B00;--bwt:#B9AA8C;--bagent:#2A2418;--bgit:#B9AA8C;--bgh:#B9AA8C}
+.th-spectrum{--bg:#0E0F13;--panel:#14161C;--sel:#1C2130;--line:#2D3240;--line2:#222632;--fg:#D8DEE9;--hi:#FFFFFF;--dim:#8A93A6;--on:#0E0F13;--ok:#68D391;--err:#FC8181;--warn:#F687B3;--info:#90CDF4;--approve:#F6E05E;--bash:#E2E8F0;--edit:#F6AD55;--wt:#4FD1C5;--agent:#B794F6;--git:#F6AD55;--gh:#63B3ED;--bwt:#4FD1C5;--bagent:#B794F6;--bgit:#F6AD55;--bgh:#63B3ED}
+body{margin:0}
+a{color:var(--fg)}a:hover{color:var(--hi)}
+.ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 1440px; height: 900px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 36px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel)">
+<div style="display: flex; align-items: center; gap: 8px; flex: none">
+<span aria-hidden="true" style="color: var(--hi)">◈</span>
+<h1 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em">deckhand</h1>
+<span style="color: var(--dim)">▸ acme/payments-api</span>
+</div>
+<nav aria-label="Views" style="display: flex; gap: 4px; flex: none">
+<a href="Main.dc.html" aria-current="page" style="padding: 2px 10px; background: var(--fg); color: var(--on); text-decoration: none; font-weight: 600">1 Bridge</a>
+<a href="Agents.dc.html" style="padding: 2px 10px; text-decoration: none">2 Agents</a>
+<a href="PRs.dc.html" style="padding: 2px 10px; text-decoration: none">3 PRs</a>
+<a href="CI.dc.html" style="padding: 2px 10px; text-decoration: none">4 CI</a>
+<a href="Settings.dc.html" style="padding: 2px 10px; text-decoration: none">, Settings</a>
+</nav>
+<div class="ln" style="margin-left: auto; color: var(--dim)">gh <span style="color: var(--ok)">✓</span> authed · synced 14s ago · 6 worktrees · 3 agents live · 15:37</div>
+</header>
+
+<main style="flex: 1; min-height: 0; display: flex; gap: 12px; padding: 18px 12px 10px">
+
+<section aria-label="Worktrees" style="position: relative; width: 430px; flex: none; box-sizing: border-box; border: 1px solid var(--bwt); padding: 16px 8px 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--wt)">WORKTREES <span style="color: var(--dim)">(6)</span></h2>
+
+<div style="padding: 8px 10px; background: var(--sel); outline: 1px solid var(--wt)">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<span class="ln" style="font-weight: 700; color: var(--wt)">▶ feat/oauth-pkce</span>
+<span style="flex: none; padding: 0 6px; background: var(--approve); color: var(--on); font-weight: 700">◈ APPROVE</span>
+</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)">claude-code · opus · 12m · 48 tool calls</div>
+<div class="ln" style="padding-left: 16px">PR #412 draft · ● checks 2/3 · ↑3 ↓0</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)"><span style="color: var(--agent)">▁▂▅▇▆▃▂▅▇█▆▃▁</span>  waiting: Bash(pnpm migrate:dev)</div>
+</div>
+
+<div style="padding: 8px 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<span class="ln" style="font-weight: 600">  fix/rate-limit-race</span>
+<span style="flex: none; color: var(--ok); font-weight: 600">● RUNNING</span>
+</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)">codex · 31m · 112 tool calls</div>
+<div class="ln" style="padding-left: 16px">PR #409 · <span style="color: var(--ok)">✓</span> 3/3 · <span style="color: var(--ok)">✓</span> approved · ↑5 ↓2</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)"><span style="color: var(--agent)">▃▅▆▇█▇▆▅▆▇█▇▆</span>  edit src/middleware/auth.ts</div>
+</div>
+
+<div style="padding: 8px 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<span class="ln" style="font-weight: 600">  chore/deps-bump</span>
+<span style="flex: none; color: var(--err); font-weight: 600">✗ CONFLICT</span>
+</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)">claude-code · done 8m ago · idle</div>
+<div class="ln" style="padding-left: 16px">PR #407 · <span style="color: var(--ok)">✓</span> 3/3 · <span style="color: var(--err)">✗</span> 2 files conflict w/ main</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)"><span style="color: var(--line)">▁▁▁▁▁▁▁▁▁▁▁▁▁</span>  idle</div>
+</div>
+
+<div style="padding: 8px 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<span class="ln" style="font-weight: 600">  feat/webhook-retries</span>
+<span style="flex: none; color: var(--ok); font-weight: 600">● RUNNING</span>
+</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)">codex · 6m · 19 tool calls</div>
+<div class="ln" style="padding-left: 16px">no PR · ↑1 ↓0 · 3 files dirty</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)"><span style="color: var(--agent)">▂▃▅▃▂▅▇▅▃▅▆▇▅</span>  bash pnpm test webhooks</div>
+</div>
+
+<div style="padding: 8px 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<span class="ln" style="font-weight: 600">  spike/kafka-outbox</span>
+<span style="flex: none; color: var(--err); font-weight: 600">■ ERROR</span>
+</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)">claude-code · exited 1 · 41m ago</div>
+<div class="ln" style="padding-left: 16px">PR #403 draft · <span style="color: var(--err)">✗</span> 1/3 · 4 files dirty</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)"><span style="color: var(--agent)">▅▇█▇▅▂▁</span><span style="color: var(--line)">▁▁▁▁▁▁</span>  context limit reached</div>
+</div>
+
+<div style="padding: 8px 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<span class="ln" style="font-weight: 600">  main</span>
+<span style="flex: none; color: var(--dim); font-weight: 600">BASE</span>
+</div>
+<div class="ln" style="padding-left: 16px; color: var(--dim)">origin/main @ 8f3c2a1 · fetched 14s ago</div>
+<div class="ln" style="padding-left: 16px">+2 commits today (#405, #406)</div>
+</div>
+
+<div class="ln" style="margin-top: auto; padding: 0 10px; color: var(--dim)">/ filter · s sort: activity · ⏎ attach</div>
+</section>
+
+<section aria-label="Agent session" style="position: relative; flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--bagent); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--agent)">AGENT ─ feat/oauth-pkce</h2>
+<div class="ln" style="color: var(--dim)">claude-code (opus) · session 7f2c91e · pid 48213 · ~/worktrees/payments-api/feat-oauth-pkce</div>
+<div style="display: flex; gap: 18px; flex-wrap: wrap">
+<span><span style="color: var(--dim)">elapsed</span> 12m04s</span>
+<span><span style="color: var(--dim)">tokens</span> 182k in / 21k out</span>
+<span><span style="color: var(--dim)">cost</span> $1.84</span>
+<span><span style="color: var(--dim)">ctx</span> ▓▓▓▓▓▓<span style="color: var(--line)">░░░░</span> 61%</span>
+</div>
+
+<div role="log" aria-label="Agent activity" style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 8px">
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:24:02</span><span style="flex: none; width: 48px; color: var(--info)">READ</span><span class="ln">src/auth/pkce.ts</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:24:05</span><span style="flex: none; width: 48px; color: var(--info)">READ</span><span class="ln">src/auth/oauth.controller.ts</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:24:19</span><span style="flex: none; width: 48px; color: var(--dim)">THINK</span><span class="ln" style="color: var(--dim); font-style: italic">store code_verifier in session; S256 challenge on /authorize</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:25:41</span><span style="flex: none; width: 48px; color: var(--edit)">EDIT</span><span class="ln">src/auth/pkce.ts <span style="color: var(--ok)">+42</span> <span style="color: var(--err)">−3</span></span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:26:10</span><span style="flex: none; width: 48px; color: var(--edit)">EDIT</span><span class="ln">src/auth/oauth.controller.ts <span style="color: var(--ok)">+18</span> <span style="color: var(--err)">−6</span></span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:26:33</span><span style="flex: none; width: 48px; color: var(--bash)">BASH</span><span class="ln">pnpm test auth → 31 passed, <span style="color: var(--err)">2 failed</span></span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:27:02</span><span style="flex: none; width: 48px; color: var(--edit)">EDIT</span><span class="ln">src/auth/__tests__/pkce.spec.ts <span style="color: var(--ok)">+27</span> <span style="color: var(--err)">−0</span></span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:27:40</span><span style="flex: none; width: 48px; color: var(--bash)">BASH</span><span class="ln">pnpm test auth → <span style="color: var(--ok)">33 passed</span></span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:28:12</span><span style="flex: none; width: 48px; color: var(--edit)">WRITE</span><span class="ln">migrations/0042_pkce_verifier.sql <span style="color: var(--ok)">+14</span></span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:28:15</span><span style="flex: none; width: 48px; color: var(--warn)">HOOK</span><span class="ln">PreToolUse ▸ Bash(pnpm run migrate:dev) held by policy db-write</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; color: var(--dim)">15:28:15</span><span style="flex: none; width: 48px; color: var(--approve); font-weight: 700">WAIT</span><span class="ln" style="color: var(--hi)">◈ awaiting your approval</span></div>
+</div>
+
+<div role="group" aria-label="Approval required" style="margin-top: auto; border: 1px solid var(--approve); background: var(--sel); padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<span style="font-weight: 700; color: var(--approve)">◈ APPROVAL REQUIRED · Bash</span>
+<span class="ln" style="color: var(--dim)">waiting 2m 11s · policy: db-write</span>
+</div>
+<pre style="margin: 0; padding: 8px 10px; background: var(--bg); color: var(--bash); font: inherit; white-space: pre-wrap">$ pnpm run migrate:dev
+→ applies migrations/0042_pkce_verifier.sql to postgres://localhost:5432/payments_dev</pre>
+<div class="ln" style="color: var(--dim)">agent: “Need the verifier column locally to run the integration tests.”</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--approve); background: var(--approve); color: var(--on); font: inherit; font-weight: 700; cursor: pointer">a approve</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">A</b> always allow</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">d</b> deny</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">e</b> edit command</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">v</b> view diff</button>
+</div>
+</div>
+
+<div style="display: flex; gap: 8px; align-items: center; border-top: 1px dashed var(--line); padding-top: 8px">
+<span aria-hidden="true" style="color: var(--hi)">›</span>
+<input type="text" aria-label="Message the agent" placeholder="message agent… (i)" style="flex: 1; min-width: 0; height: 28px; background: transparent; border: none; color: var(--fg); font: inherit; outline: none">
+</div>
+</section>
+
+<section aria-label="Git and GitHub" style="position: relative; width: 400px; flex: none; box-sizing: border-box; border: 1px solid var(--bgit); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--git)">GIT ─ GITHUB</h2>
+
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">branch</span><span class="ln">feat/oauth-pkce</span></div>
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">base</span><span class="ln">main @ 8f3c2a1</span></div>
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">sync</span><span>↑3 ahead · ↓0 behind · pushed 6m ago</span></div>
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">tree</span><span>2 modified · 1 untracked</span></div>
+<div class="ln" style="padding-left: 72px"><span style="color: var(--git)">M</span> src/auth/pkce.ts</div>
+<div class="ln" style="padding-left: 72px"><span style="color: var(--git)">M</span> src/auth/oauth.controller.ts</div>
+<div class="ln" style="padding-left: 72px"><span style="color: var(--info)">?</span> migrations/0042_pkce_verifier.sql</div>
+</div>
+
+<div style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 10px">
+<h3 style="margin: 0 0 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--gh)">PULL REQUEST #412 <span style="color: var(--dim); font-weight: 400">· draft</span></h3>
+<div class="ln" style="margin-bottom: 4px">Add PKCE to OAuth authorize flow</div>
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">checks</span><span><span style="color: var(--ok)">✓</span> lint  <span style="color: var(--ok)">✓</span> unit  <span style="color: var(--hi)">●</span> integration 3m</span></div>
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">review</span><span>none requested</span></div>
+<div style="display: flex; gap: 8px"><span style="flex: none; width: 64px; color: var(--dim)">merge</span><span><span style="color: var(--ok)">✓</span> mergeable · no conflicts</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 10px">
+<h3 style="margin: 0 0 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--warn)">CONFLICT RADAR</h3>
+<div><span style="color: var(--warn)">⚠</span> src/middleware/auth.ts</div>
+<div style="padding-left: 20px; color: var(--dim)">also changed in fix/rate-limit-race (#409), 4m ago</div>
+<div><span style="color: var(--ok)">✓</span> no overlap with the other 4 worktrees</div>
+</div>
+
+<div style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 10px">
+<h3 style="margin: 0 0 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--gh)">GITHUB EVENTS</h3>
+<div class="ln"><span style="color: var(--dim)">15:33</span> #409 2 commits pushed (codex)</div>
+<div class="ln"><span style="color: var(--dim)">15:31</span> #409 approved by @mlee</div>
+<div class="ln"><span style="color: var(--dim)">15:29</span> main ← #406 merged · <span style="color: var(--err)">#407 conflicts</span></div>
+<div class="ln"><span style="color: var(--dim)">15:22</span> #412 draft opened by agent</div>
+</div>
+</section>
+</main>
+
+<div class="ln" style="height: 28px; flex: none; box-sizing: border-box; padding: 4px 16px; border-top: 1px solid var(--line); color: var(--dim)"><span style="color: var(--fg); font-weight: 600">EVENTS ▸</span> 15:33 fix/rate-limit-race pushed 2 commits · 15:32 #409 checks ✓ 3/3 · 15:31 feat/webhook-retries ran pnpm test (212 passed, 1 failed) · 15:29 main advanced 2 commits</div>
+
+<footer style="height: 28px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--fg); color: var(--on)">
+<a href="NewWorktree.dc.html" style="color: var(--on); text-decoration: none"><b>n</b> new worktree</a>
+<span><b>⏎</b> attach</span>
+<span><b>a</b> approve</span>
+<a href="PRs.dc.html" style="color: var(--on); text-decoration: none"><b>r</b> rebase</a>
+<a href="PRs.dc.html" style="color: var(--on); text-decoration: none"><b>p</b> open PR</a>
+<span><b>m</b> merge</span>
+<span><b>x</b> kill agent</span>
+<span><b>/</b> filter</span>
+<span><b>?</b> help</span>
+<span><b>q</b> quit</span>
+<button type="button" onClick="{{cycleTheme}}" style="padding: 0; border: none; background: transparent; color: var(--on); font: inherit; cursor: pointer"><b>t</b> theme: {{themeName}}</button>
+<span style="margin-left: auto; font-weight: 700">NORMAL</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["amber","green","ice","paper","spectrum"],"default":"spectrum"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const themes = ['amber', 'green', 'ice', 'paper', 'spectrum'];
+    const t = (this.state && this.state.theme) || this.props.theme || 'spectrum';
+    return {
+      themeClass: 'th-' + t,
+      themeName: t,
+      cycleTheme: () => this.setState({ theme: themes[(themes.indexOf(t) + 1) % themes.length] })
+    };
+  }
+}
+</script>
+</body>
+</html>

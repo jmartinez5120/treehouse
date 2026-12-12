@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CI runs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+.th-amber{--bg:#0D0B07;--panel:#110E09;--sel:#2A1F0A;--line:#4A3A1C;--line2:#2A2112;--fg:#FFB000;--hi:#FFC94D;--dim:#A8874A;--on:#0D0B07;--ok:#8BD66B;--err:#FF6B5B;--warn:#FF8A3D;--info:#6CC4FF;--approve:#FFC94D;--bash:#F2E6C9;--edit:#FFC94D;--wt:#FFC94D;--agent:#FFB000;--git:#FFB000;--gh:#FFC94D;--bwt:#4A3A1C;--bagent:#FFB000;--bgit:#4A3A1C;--bgh:#4A3A1C}
+.th-green{--bg:#060C08;--panel:#0A140D;--sel:#10261A;--line:#1F4A2C;--line2:#15301E;--fg:#4BE37A;--hi:#A6FFBF;--dim:#4FA86A;--on:#060C08;--ok:#9BF5B8;--err:#FF7A6B;--warn:#FFB25B;--info:#6CD8FF;--approve:#F4E76B;--bash:#D8FFE2;--edit:#A6FFBF;--wt:#A6FFBF;--agent:#4BE37A;--git:#4BE37A;--gh:#A6FFBF;--bwt:#1F4A2C;--bagent:#4BE37A;--bgit:#1F4A2C;--bgh:#1F4A2C}
+.th-ice{--bg:#070B0E;--panel:#0B1318;--sel:#12232D;--line:#23455A;--line2:#16303F;--fg:#7FD8FF;--hi:#C8F0FF;--dim:#5E9DBA;--on:#070B0E;--ok:#7EE2A8;--err:#FF7A7A;--warn:#FFB067;--info:#B9A6FF;--approve:#FFE27A;--bash:#E4F6FF;--edit:#C8F0FF;--wt:#C8F0FF;--agent:#7FD8FF;--git:#7FD8FF;--gh:#C8F0FF;--bwt:#23455A;--bagent:#7FD8FF;--bgit:#23455A;--bgh:#23455A}
+.th-paper{--bg:#F6F1E6;--panel:#EDE5D3;--sel:#E3D6B8;--line:#B9AA8C;--line2:#D9CDB4;--fg:#2A2418;--hi:#8A4B00;--dim:#5E5340;--on:#F6F1E6;--ok:#1F5F23;--err:#A31F14;--warn:#8A3F05;--info:#1559B0;--approve:#6B5000;--bash:#3B3326;--edit:#8A4B00;--wt:#8A4B00;--agent:#2A2418;--git:#2A2418;--gh:#8A4B00;--bwt:#B9AA8C;--bagent:#2A2418;--bgit:#B9AA8C;--bgh:#B9AA8C}
+.th-spectrum{--bg:#0E0F13;--panel:#14161C;--sel:#1C2130;--line:#2D3240;--line2:#222632;--fg:#D8DEE9;--hi:#FFFFFF;--dim:#8A93A6;--on:#0E0F13;--ok:#68D391;--err:#FC8181;--warn:#F687B3;--info:#90CDF4;--approve:#F6E05E;--bash:#E2E8F0;--edit:#F6AD55;--wt:#4FD1C5;--agent:#B794F6;--git:#F6AD55;--gh:#63B3ED;--bwt:#4FD1C5;--bagent:#B794F6;--bgit:#F6AD55;--bgh:#63B3ED}
+body{margin:0}
+a{color:var(--fg)}a:hover{color:var(--hi)}
+.ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line2)}
+.t th{border-bottom:1px solid var(--line)}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 1440px; height: 900px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 36px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel)">
+<div style="display: flex; align-items: center; gap: 8px; flex: none">
+<span aria-hidden="true" style="color: var(--hi)">◈</span>
+<h1 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em">deckhand</h1>
+<span style="color: var(--dim)">▸ acme/payments-api</span>
+</div>
+<nav aria-label="Views" style="display: flex; gap: 4px; flex: none">
+<a href="Main.dc.html" style="padding: 2px 10px; text-decoration: none">1 Bridge</a>
+<a href="Agents.dc.html" style="padding: 2px 10px; text-decoration: none">2 Agents</a>
+<a href="PRs.dc.html" style="padding: 2px 10px; text-decoration: none">3 PRs</a>
+<a href="CI.dc.html" aria-current="page" style="padding: 2px 10px; background: var(--fg); color: var(--on); text-decoration: none; font-weight: 600">4 CI</a>
+<a href="Settings.dc.html" style="padding: 2px 10px; text-decoration: none">, Settings</a>
+</nav>
+<div class="ln" style="margin-left: auto; color: var(--dim)">gh <span style="color: var(--ok)">✓</span> authed · synced 14s ago · 6 worktrees · 3 agents live · 15:37</div>
+</header>
+
+<div style="height: 44px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 24px; padding: 0 16px; border-bottom: 1px dashed var(--line)">
+<span style="font-weight: 700; color: var(--gh)">CI · GitHub Actions</span>
+<span style="color: var(--hi)">● 2 running</span>
+<span style="color: var(--err)">✗ 2 failing</span>
+<span style="color: var(--ok)">✓ 11 passed today</span>
+<span style="color: var(--dim)">0 queued</span>
+<span class="ln" style="margin-left: auto; color: var(--dim)">median run <span style="color: var(--fg)">6m12s</span> · Actions minutes <span style="color: var(--fg)">184 / 3,000</span> this month</span>
+</div>
+
+<main style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; padding: 20px 12px 10px">
+
+<section aria-label="Workflow runs" style="position: relative; flex: none; box-sizing: border-box; border: 1px solid var(--bgh); padding: 16px 12px 8px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--gh)">WORKFLOW RUNS <span style="color: var(--dim); font-weight: 400">─ all worktrees · latest per branch + main</span></h2>
+<table class="t" style="width: 100%; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th scope="col" style="width: 9%; color: var(--dim); font-weight: 600">Status</th>
+<th scope="col" style="width: 15%; color: var(--dim); font-weight: 600">Workflow</th>
+<th scope="col" style="width: 18%; color: var(--dim); font-weight: 600">Worktree</th>
+<th scope="col" style="width: 6%; color: var(--dim); font-weight: 600">PR</th>
+<th scope="col" style="width: 14%; color: var(--dim); font-weight: 600">Trigger</th>
+<th scope="col" style="width: 8%; color: var(--dim); font-weight: 600">Commit</th>
+<th scope="col" style="width: 8%; color: var(--dim); font-weight: 600">Jobs</th>
+<th scope="col" style="width: 11%; color: var(--dim); font-weight: 600; text-align: right">Duration</th>
+<th scope="col" style="width: 11%; color: var(--dim); font-weight: 600; text-align: right">Started</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" style="font-weight: 700; color: var(--hi); background: var(--sel)">▶ ● running</th>
+<td style="background: var(--sel)">ci.yml</td>
+<td style="background: var(--sel)"><a href="Main.dc.html" style="color: var(--wt)">feat/oauth-pkce</a></td>
+<td style="background: var(--sel)">#412</td>
+<td style="background: var(--sel); color: var(--dim)">push · claude-code</td>
+<td style="background: var(--sel); color: var(--git)">a41c9e2</td>
+<td style="background: var(--sel)"><span style="color: var(--ok)">✓✓</span><span style="color: var(--hi)">●</span><span style="color: var(--dim)">○</span></td>
+<td style="background: var(--sel); text-align: right">3m08s</td>
+<td style="background: var(--sel); color: var(--dim); text-align: right">15:30</td>
+</tr>
+<tr>
+<th scope="row" style="font-weight: 600; color: var(--hi)">● running</th>
+<td>ci.yml</td>
+<td><a href="Main.dc.html" style="color: var(--wt)">fix/rate-limit-race</a></td>
+<td>#409</td>
+<td style="color: var(--dim)">push · codex</td>
+<td style="color: var(--git)">7d02b11</td>
+<td><span style="color: var(--ok)">✓</span><span style="color: var(--hi)">●</span><span style="color: var(--dim)">○○</span></td>
+<td style="text-align: right">0m41s</td>
+<td style="color: var(--dim); text-align: right">15:33</td>
+</tr>
+<tr>
+<th scope="row" style="font-weight: 600; color: var(--err)">✗ failed</th>
+<td>ci.yml</td>
+<td><a href="Main.dc.html" style="color: var(--wt)">spike/kafka-outbox</a></td>
+<td>#403</td>
+<td style="color: var(--dim)">push · claude-code</td>
+<td style="color: var(--git)">c9f0e44</td>
+<td><span style="color: var(--ok)">✓</span><span style="color: var(--err)">✗</span><span style="color: var(--dim)">○</span></td>
+<td style="text-align: right">5m52s</td>
+<td style="color: var(--dim); text-align: right">15:04</td>
+</tr>
+<tr>
+<th scope="row" style="font-weight: 600; color: var(--err)">✗ failed</th>
+<td>nightly-e2e.yml</td>
+<td><a href="Main.dc.html" style="color: var(--wt)">main</a></td>
+<td style="color: var(--dim)">—</td>
+<td style="color: var(--dim)">schedule</td>
+<td style="color: var(--git)">8f3c2a1</td>
+<td><span style="color: var(--ok)">✓✓✓✓</span><span style="color: var(--err)">✗</span><span style="color: var(--dim)">○</span></td>
+<td style="text-align: right">18m20s</td>
+<td style="color: var(--dim); text-align: right">06:00</td>
+</tr>
+<tr>
+<th scope="row" style="font-weight: 600; color: var(--ok)">✓ passed</th>
+<td>ci.yml</td>
+<td><a href="Main.dc.html" style="color: var(--wt)">chore/deps-bump</a></td>
+<td>#407</td>
+<td style="color: var(--dim)">push · claude-code</td>
+<td style="color: var(--git)">3e9a1f0</td>
+<td><span style="color: var(--ok)">✓✓✓</span></td>
+<td style="text-align: right">6m51s</td>
+<td style="color: var(--dim); text-align: right">15:22</td>
+</tr>
+<tr>
+<th scope="row" style="font-weight: 600; color: var(--ok)">✓ passed</th>
+<td>deploy-preview.yml</td>
+<td><a href="Main.dc.html" style="color: var(--wt)">feat/idempotency</a></td>
+<td>#406</td>
+<td style="color: var(--dim)">merge · you</td>
+<td style="color: var(--git)">8f3c2a1</td>
+<td><span style="color: var(--ok)">✓✓</span></td>
+<td style="text-align: right">4m03s</td>
+<td style="color: var(--dim); text-align: right">15:29</td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 12px">
+
+<section aria-label="Running pipeline" style="position: relative; flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--bgh); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--gh)">RUN ─ ci.yml #1842 · feat/oauth-pkce · a41c9e2</h2>
+
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); padding: 6px 10px"><div class="ln"><span style="color: var(--ok)">✓</span> lint</div><div style="color: var(--dim)">0:42</div></div>
+<span aria-hidden="true" style="flex: none; color: var(--dim)">→</span>
+<div style="flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); padding: 6px 10px"><div class="ln"><span style="color: var(--ok)">✓</span> unit</div><div style="color: var(--dim)">2:15</div></div>
+<span aria-hidden="true" style="flex: none; color: var(--dim)">→</span>
+<div style="flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--hi); background: var(--sel); padding: 6px 10px"><div class="ln" style="font-weight: 700"><span style="color: var(--hi)">●</span> integration</div><div style="color: var(--dim)">3:08 · step 5 of 7</div></div>
+<span aria-hidden="true" style="flex: none; color: var(--dim)">→</span>
+<div style="flex: 1; min-width: 0; box-sizing: border-box; border: 1px dashed var(--line); padding: 6px 10px"><div class="ln" style="color: var(--dim)">○ deploy-preview</div><div style="color: var(--dim)">waits on integration</div></div>
+</div>
+
+<div style="display: flex; flex-direction: column">
+<div style="color: var(--dim); margin-bottom: 4px">steps · integration</div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--ok)">✓</span><span class="ln" style="flex: 1">Set up job</span><span style="color: var(--dim)">0:03</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--ok)">✓</span><span class="ln" style="flex: 1">Checkout</span><span style="color: var(--dim)">0:02</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--ok)">✓</span><span class="ln" style="flex: 1">Setup pnpm + cache <span style="color: var(--dim)">(cache hit)</span></span><span style="color: var(--dim)">0:11</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--ok)">✓</span><span class="ln" style="flex: 1">Start services: postgres, redis</span><span style="color: var(--dim)">0:24</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--hi)">●</span><span class="ln" style="flex: 1; font-weight: 700">pnpm test:integration</span><span style="color: var(--hi)">2:28</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--dim)">○</span><span class="ln" style="flex: 1; color: var(--dim)">Upload coverage</span><span style="color: var(--dim)">—</span></div>
+<div style="display: flex; gap: 12px"><span style="flex: none; width: 16px; color: var(--dim)">○</span><span class="ln" style="flex: 1; color: var(--dim)">Post checkout</span><span style="color: var(--dim)">—</span></div>
+</div>
+
+<pre aria-label="Live log" style="margin: 0; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line2); color: var(--bash); font: inherit; white-space: pre-wrap; overflow: hidden"><span style="color: var(--ok)">PASS</span> test/integration/oauth/authorize.spec.ts (12.4s)
+<span style="color: var(--ok)">PASS</span> test/integration/oauth/token.spec.ts (8.1s)
+<span style="color: var(--ok)">PASS</span> test/integration/oauth/refresh.spec.ts (6.7s)
+<span style="color: var(--hi)">RUNS</span> test/integration/oauth/pkce.spec.ts
+<span style="color: var(--dim)">▌ streaming · w watch · l full log</span></pre>
+</section>
+
+<section aria-label="Failure detail" style="position: relative; width: 560px; flex: none; box-sizing: border-box; border: 1px solid var(--err); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--err)">FAILURE ─ #1838 · spike/kafka-outbox</h2>
+<div style="display: flex; flex-direction: column">
+<div class="ln">job <span style="color: var(--hi)">integration</span> · step pnpm test:integration · exit 1</div>
+<div class="ln" style="color: var(--dim)">PR #403 · c9f0e44 · 5m52s · <span style="color: var(--warn)">no agent has seen this yet</span></div>
+</div>
+<pre aria-label="Failure log" style="margin: 0; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line2); color: var(--bash); font: inherit; white-space: pre-wrap"><span style="color: var(--err)">FAIL</span> test/integration/outbox/relay.spec.ts
+  ● relay › publishes pending rows in order
+    KafkaJSConnectionError: connect ECONNREFUSED 127.0.0.1:9092
+  ● relay › marks rows sent after ack
+    expected status "sent", received "pending"
+<span style="color: var(--dim)">Tests: <span style="color: var(--err)">3 failed</span>, 41 passed, 44 total</span></pre>
+<div style="color: var(--warn)">⚠ FLAKY · dispatcher.spec › backoff jitter failed 3 of the last 20 runs on main</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<a href="Agents.dc.html" style="display: flex; align-items: center; box-sizing: border-box; height: 32px; padding: 0 12px; border: 1px solid var(--agent); background: var(--agent); color: var(--on); font-weight: 700; text-decoration: none">h hand log to agent</a>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">R</b> re-run failed jobs</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">l</b> full log</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; cursor: pointer"><b style="color: var(--hi)">o</b> open on GitHub</button>
+</div>
+</section>
+</div>
+</main>
+
+<footer style="height: 28px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--fg); color: var(--on)">
+<span><b>↑↓</b> select run</span>
+<span><b>⏎</b> open run</span>
+<span><b>w</b> watch</span>
+<span><b>R</b> re-run</span>
+<a href="Agents.dc.html" style="color: var(--on); text-decoration: none"><b>h</b> hand log to agent</a>
+<span><b>l</b> log</span>
+<span><b>o</b> open on GitHub</span>
+<a href="NewWorktree.dc.html" style="color: var(--on); text-decoration: none"><b>n</b> new worktree</a>
+<button type="button" onClick="{{cycleTheme}}" style="padding: 0; border: none; background: transparent; color: var(--on); font: inherit; cursor: pointer"><b>t</b> theme: {{themeName}}</button>
+<span style="margin-left: auto; font-weight: 700">NORMAL</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["amber","green","ice","paper","spectrum"],"default":"amber"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const themes = ['amber', 'green', 'ice', 'paper', 'spectrum'];
+    const t = (this.state && this.state.theme) || this.props.theme || 'amber';
+    return {
+      themeClass: 'th-' + t,
+      themeName: t,
+      cycleTheme: () => this.setState({ theme: themes[(themes.indexOf(t) + 1) % themes.length] })
+    };
+  }
+}
+</script>
+</body>
+</html>

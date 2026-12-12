@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+.th-amber{--bg:#0D0B07;--panel:#110E09;--sel:#2A1F0A;--line:#4A3A1C;--line2:#2A2112;--fg:#FFB000;--hi:#FFC94D;--dim:#A8874A;--on:#0D0B07;--ok:#8BD66B;--err:#FF6B5B;--warn:#FF8A3D;--info:#6CC4FF;--approve:#FFC94D;--bash:#F2E6C9;--edit:#FFC94D;--wt:#FFC94D;--agent:#FFB000;--git:#FFB000;--gh:#FFC94D;--bwt:#4A3A1C;--bagent:#FFB000;--bgit:#4A3A1C;--bgh:#4A3A1C}
+.th-green{--bg:#060C08;--panel:#0A140D;--sel:#10261A;--line:#1F4A2C;--line2:#15301E;--fg:#4BE37A;--hi:#A6FFBF;--dim:#4FA86A;--on:#060C08;--ok:#9BF5B8;--err:#FF7A6B;--warn:#FFB25B;--info:#6CD8FF;--approve:#F4E76B;--bash:#D8FFE2;--edit:#A6FFBF;--wt:#A6FFBF;--agent:#4BE37A;--git:#4BE37A;--gh:#A6FFBF;--bwt:#1F4A2C;--bagent:#4BE37A;--bgit:#1F4A2C;--bgh:#1F4A2C}
+.th-ice{--bg:#070B0E;--panel:#0B1318;--sel:#12232D;--line:#23455A;--line2:#16303F;--fg:#7FD8FF;--hi:#C8F0FF;--dim:#5E9DBA;--on:#070B0E;--ok:#7EE2A8;--err:#FF7A7A;--warn:#FFB067;--info:#B9A6FF;--approve:#FFE27A;--bash:#E4F6FF;--edit:#C8F0FF;--wt:#C8F0FF;--agent:#7FD8FF;--git:#7FD8FF;--gh:#C8F0FF;--bwt:#23455A;--bagent:#7FD8FF;--bgit:#23455A;--bgh:#23455A}
+.th-paper{--bg:#F6F1E6;--panel:#EDE5D3;--sel:#E3D6B8;--line:#B9AA8C;--line2:#D9CDB4;--fg:#2A2418;--hi:#8A4B00;--dim:#5E5340;--on:#F6F1E6;--ok:#1F5F23;--err:#A31F14;--warn:#8A3F05;--info:#1559B0;--approve:#6B5000;--bash:#3B3326;--edit:#8A4B00;--wt:#8A4B00;--agent:#2A2418;--git:#2A2418;--gh:#8A4B00;--bwt:#B9AA8C;--bagent:#2A2418;--bgit:#B9AA8C;--bgh:#B9AA8C}
+.th-spectrum{--bg:#0E0F13;--panel:#14161C;--sel:#1C2130;--line:#2D3240;--line2:#222632;--fg:#D8DEE9;--hi:#FFFFFF;--dim:#8A93A6;--on:#0E0F13;--ok:#68D391;--err:#FC8181;--warn:#F687B3;--info:#90CDF4;--approve:#F6E05E;--bash:#E2E8F0;--edit:#F6AD55;--wt:#4FD1C5;--agent:#B794F6;--git:#F6AD55;--gh:#63B3ED;--bwt:#4FD1C5;--bagent:#B794F6;--bgit:#F6AD55;--bgh:#63B3ED}
+body{margin:0}
+a{color:var(--fg)}a:hover{color:var(--hi)}
+.ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 1440px; height: 900px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 36px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel)">
+<div style="display: flex; align-items: center; gap: 8px; flex: none">
+<span aria-hidden="true" style="color: var(--hi)">◈</span>
+<h1 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em">deckhand</h1>
+<span style="color: var(--dim)">▸ settings</span>
+</div>
+<nav aria-label="Views" style="display: flex; gap: 4px; flex: none">
+<a href="Main.dc.html" style="padding: 2px 10px; text-decoration: none">1 Bridge</a>
+<a href="Agents.dc.html" style="padding: 2px 10px; text-decoration: none">2 Agents</a>
+<a href="PRs.dc.html" style="padding: 2px 10px; text-decoration: none">3 PRs</a>
+<a href="CI.dc.html" style="padding: 2px 10px; text-decoration: none">4 CI</a>
+<a href="Settings.dc.html" aria-current="page" style="padding: 2px 10px; background: var(--fg); color: var(--on); text-decoration: none; font-weight: 600">, Settings</a>
+</nav>
+<div class="ln" style="margin-left: auto; color: var(--dim)">saved to ~/.config/deckhand/config.toml · repo overrides in .deckhand.toml</div>
+</header>
+
+<main style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 20px 12px 10px">
+
+<div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+
+<section aria-label="Worktrees" style="position: relative; box-sizing: border-box; border: 1px solid var(--bwt); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--wt)">WORKTREES</h2>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<label for="s-root" style="color: var(--dim)">root directory</label>
+<div style="display: flex; gap: 12px; align-items: center; min-width: 0">
+<input id="s-root" type="text" value="~/worktrees" style="flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--wt); color: var(--wt); font: inherit">
+<span class="ln" style="flex: none; color: var(--ok)">✓ exists · 6 worktrees · 2.1 GB</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start">
+<label for="s-tpl" style="color: var(--dim); padding-top: 6px">path template</label>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<input id="s-tpl" type="text" value="{root}/{repo}/{branch-slug}" style="height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font: inherit">
+<div class="ln" style="color: var(--dim)">→ ~/worktrees/payments-api/feat-refund-webhooks</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<label for="s-prefix" style="color: var(--dim)">branch prefix</label>
+<div style="display: flex; gap: 12px; align-items: center; min-width: 0">
+<input id="s-prefix" type="text" value="feat/" style="width: 160px; height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font: inherit">
+<span class="ln" style="color: var(--dim)">filled in when you press n</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<span id="s-merge-l" style="color: var(--dim)">after PR merges</span>
+<div role="radiogroup" aria-labelledby="s-merge-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap; min-height: 32px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-merge" style="margin: 0; accent-color: var(--wt)"> remove worktree + branch</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-merge" style="margin: 0; accent-color: var(--wt)"> keep</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-merge" checked style="margin: 0; accent-color: var(--wt)"> ask</label>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start">
+<span id="s-setup-l" style="color: var(--dim)">on create</span>
+<div role="group" aria-labelledby="s-setup-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap">
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--git)"> run .deckhand/setup.sh if present</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--git)"> copy .env* from base</label>
+</div>
+</div>
+</section>
+
+<section aria-label="Agents" style="position: relative; box-sizing: border-box; border: 1px solid var(--bagent); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--agent)">AGENTS</h2>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<span id="s-prov-l" style="color: var(--dim)">default provider</span>
+<div role="radiogroup" aria-labelledby="s-prov-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap; min-height: 32px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-prov" checked style="margin: 0; accent-color: var(--agent)"> Claude Code</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-prov" style="margin: 0; accent-color: var(--agent)"> Codex</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-prov" style="margin: 0; accent-color: var(--agent)"> shell only</label>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<label for="s-claude" style="color: var(--dim)">claude command</label>
+<input id="s-claude" type="text" value="claude --model opus" style="height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font: inherit">
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<label for="s-codex" style="color: var(--dim)">codex command</label>
+<input id="s-codex" type="text" value="codex" style="height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font: inherit">
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<span id="s-term-l" style="color: var(--dim)">open sessions in</span>
+<div role="radiogroup" aria-labelledby="s-term-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap; min-height: 32px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-term" checked style="margin: 0; accent-color: var(--agent)"> tmux window</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-term" style="margin: 0; accent-color: var(--agent)"> tmux split</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-term" style="margin: 0; accent-color: var(--agent)"> built-in pane</label>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<label for="s-max" style="color: var(--dim)">max live agents</label>
+<div style="display: flex; gap: 12px; align-items: center; min-width: 0">
+<input id="s-max" type="number" value="4" style="width: 80px; height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font: inherit">
+<span class="ln" style="color: var(--dim)">more than this wait in a queue</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start">
+<span id="s-gates-l" style="color: var(--approve)">◈ approve by default</span>
+<div role="group" aria-labelledby="s-gates-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap">
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--approve)"> Bash outside allowlist</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--approve)"> git push</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--approve)"> network calls</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--approve)"> writes outside the worktree</label>
+</div>
+</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+
+<section aria-label="Appearance" style="position: relative; box-sizing: border-box; border: 1px solid var(--line); padding: 16px 12px 12px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--hi)">APPEARANCE</h2>
+<div id="s-theme-l" style="color: var(--dim)">theme <span style="color: var(--fg)">· {{themeName}}</span> <span style="color: var(--dim)">· t cycles it from any screen</span></div>
+<div role="group" aria-labelledby="s-theme-l" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{th.pressed}}" onClick="{{th.pick}}" style="display: flex; flex-direction: column; gap: 6px; padding: 10px; box-sizing: border-box; text-align: left; font: inherit; cursor: pointer; background: {{th.bg}}; color: {{th.fg}}; border: 2px solid {{th.ring}}">
+<span style="font-weight: 700">{{th.mark}} {{th.name}}</span>
+<span aria-hidden="true" style="display: flex; gap: 3px">
+<sc-for list="{{th.sw}}" as="c" hint-placeholder-count="6">
+<span style="width: 14px; height: 14px; background: {{c}}"></span>
+</sc-for>
+</span>
+<span class="ln" style="color: {{th.dim}}">▶ feat ✓ 3/3</span>
+</button>
+</sc-for>
+</div>
+
+<div style="border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="color: var(--dim)">spectrum gives every function its own color, in every screen:</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px">
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #4FD1C5"></span><span class="ln">worktrees &amp; branches</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #B794F6"></span><span class="ln">agents &amp; their activity</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #F6AD55"></span><span class="ln">local git &amp; file edits</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #63B3ED"></span><span class="ln">GitHub, PRs &amp; checks</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #F6E05E"></span><span class="ln">◈ approvals waiting on you</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #FC8181"></span><span class="ln">conflicts &amp; failures</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #68D391"></span><span class="ln">passing &amp; clean</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 14px; height: 14px; background: #F687B3"></span><span class="ln">hooks &amp; radar warnings</span></div>
+</div>
+</div>
+</section>
+
+<section aria-label="GitHub" style="position: relative; box-sizing: border-box; border: 1px solid var(--bgh); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--gh)">GITHUB</h2>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<span style="color: var(--dim)">auth</span>
+<span><span style="color: var(--ok)">✓</span> signed in through gh auth</span>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<label for="s-poll" style="color: var(--dim)">poll every</label>
+<div style="display: flex; gap: 12px; align-items: center; min-width: 0">
+<input id="s-poll" type="text" value="15s" style="width: 80px; height: 32px; box-sizing: border-box; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font: inherit">
+<span class="ln" style="color: var(--dim)">ETag cached · uses ~240 of 5,000 calls/hour</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start">
+<span id="s-notify-l" style="color: var(--dim)">notify me on</span>
+<div role="group" aria-labelledby="s-notify-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap">
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--gh)"> checks fail</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--gh)"> review requested</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="margin: 0; accent-color: var(--gh)"> new conflict</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" style="margin: 0; accent-color: var(--gh)"> every push</label>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<span id="s-pr-l" style="color: var(--dim)">new PRs open as</span>
+<div role="radiogroup" aria-labelledby="s-pr-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap; min-height: 32px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-pr" checked style="margin: 0; accent-color: var(--gh)"> draft</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-pr" style="margin: 0; accent-color: var(--gh)"> ready for review</label>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center">
+<span id="s-ci-l" style="color: var(--dim)">when CI fails</span>
+<div role="radiogroup" aria-labelledby="s-ci-l" style="display: flex; gap: 8px 20px; flex-wrap: wrap; min-height: 32px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-ci" style="margin: 0; accent-color: var(--gh)"> notify me</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-ci" checked style="margin: 0; accent-color: var(--gh)"> notify + offer log to agent</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="s-ci" style="margin: 0; accent-color: var(--gh)"> send log to agent</label>
+</div>
+</div>
+</section>
+</div>
+</main>
+
+<footer style="height: 28px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--fg); color: var(--on)">
+<span><b>tab</b> next field</span>
+<span><b>space</b> toggle</span>
+<a href="Main.dc.html" style="color: var(--on); text-decoration: none"><b>⏎</b> save</a>
+<a href="Main.dc.html" style="color: var(--on); text-decoration: none"><b>esc</b> back</a>
+<button type="button" onClick="{{cycleTheme}}" style="padding: 0; border: none; background: transparent; color: var(--on); font: inherit; cursor: pointer"><b>t</b> theme: {{themeName}}</button>
+<span style="margin-left: auto; font-weight: 700">SETTINGS</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["amber","green","ice","paper","spectrum"],"default":"amber"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const defs = [
+      { name: 'amber', bg: '#0D0B07', fg: '#FFB000', dim: '#A8874A', sw: ['#FFB000', '#FFC94D', '#8BD66B', '#FF6B5B', '#6CC4FF', '#FF8A3D'] },
+      { name: 'green', bg: '#060C08', fg: '#4BE37A', dim: '#4FA86A', sw: ['#4BE37A', '#A6FFBF', '#9BF5B8', '#FF7A6B', '#6CD8FF', '#F4E76B'] },
+      { name: 'ice', bg: '#070B0E', fg: '#7FD8FF', dim: '#5E9DBA', sw: ['#7FD8FF', '#C8F0FF', '#7EE2A8', '#FF7A7A', '#B9A6FF', '#FFE27A'] },
+      { name: 'paper', bg: '#F6F1E6', fg: '#2A2418', dim: '#5E5340', sw: ['#2A2418', '#8A4B00', '#1F5F23', '#A31F14', '#1559B0', '#6B5000'] },
+      { name: 'spectrum', bg: '#0E0F13', fg: '#D8DEE9', dim: '#8A93A6', sw: ['#4FD1C5', '#B794F6', '#F6AD55', '#63B3ED', '#F6E05E', '#FC8181'] }
+    ];
+    const names = defs.map((d) => d.name);
+    const st = this.state || {};
+    const t = st.theme || this.props.theme || 'amber';
+    return {
+      themeClass: 'th-' + t,
+      themeName: t,
+      cycleTheme: () => this.setState({ theme: names[(names.indexOf(t) + 1) % names.length] }),
+      themes: defs.map((d) => ({
+        ...d,
+        pressed: d.name === t,
+        mark: d.name === t ? '●' : '○',
+        ring: d.name === t ? 'var(--hi)' : 'var(--line)',
+        pick: () => this.setState({ theme: d.name })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

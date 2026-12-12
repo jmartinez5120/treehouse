@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectrum — Agents wall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+.th-amber{--bg:#0D0B07;--panel:#110E09;--sel:#2A1F0A;--line:#4A3A1C;--line2:#2A2112;--fg:#FFB000;--hi:#FFC94D;--dim:#A8874A;--on:#0D0B07;--ok:#8BD66B;--err:#FF6B5B;--warn:#FF8A3D;--info:#6CC4FF;--approve:#FFC94D;--bash:#F2E6C9;--edit:#FFC94D;--wt:#FFC94D;--agent:#FFB000;--git:#FFB000;--gh:#FFC94D;--bwt:#4A3A1C;--bagent:#FFB000;--bgit:#4A3A1C;--bgh:#4A3A1C}
+.th-green{--bg:#060C08;--panel:#0A140D;--sel:#10261A;--line:#1F4A2C;--line2:#15301E;--fg:#4BE37A;--hi:#A6FFBF;--dim:#4FA86A;--on:#060C08;--ok:#9BF5B8;--err:#FF7A6B;--warn:#FFB25B;--info:#6CD8FF;--approve:#F4E76B;--bash:#D8FFE2;--edit:#A6FFBF;--wt:#A6FFBF;--agent:#4BE37A;--git:#4BE37A;--gh:#A6FFBF;--bwt:#1F4A2C;--bagent:#4BE37A;--bgit:#1F4A2C;--bgh:#1F4A2C}
+.th-ice{--bg:#070B0E;--panel:#0B1318;--sel:#12232D;--line:#23455A;--line2:#16303F;--fg:#7FD8FF;--hi:#C8F0FF;--dim:#5E9DBA;--on:#070B0E;--ok:#7EE2A8;--err:#FF7A7A;--warn:#FFB067;--info:#B9A6FF;--approve:#FFE27A;--bash:#E4F6FF;--edit:#C8F0FF;--wt:#C8F0FF;--agent:#7FD8FF;--git:#7FD8FF;--gh:#C8F0FF;--bwt:#23455A;--bagent:#7FD8FF;--bgit:#23455A;--bgh:#23455A}
+.th-paper{--bg:#F6F1E6;--panel:#EDE5D3;--sel:#E3D6B8;--line:#B9AA8C;--line2:#D9CDB4;--fg:#2A2418;--hi:#8A4B00;--dim:#5E5340;--on:#F6F1E6;--ok:#1F5F23;--err:#A31F14;--warn:#8A3F05;--info:#1559B0;--approve:#6B5000;--bash:#3B3326;--edit:#8A4B00;--wt:#8A4B00;--agent:#2A2418;--git:#2A2418;--gh:#8A4B00;--bwt:#B9AA8C;--bagent:#2A2418;--bgit:#B9AA8C;--bgh:#B9AA8C}
+.th-spectrum{--bg:#0E0F13;--panel:#14161C;--sel:#1C2130;--line:#2D3240;--line2:#222632;--fg:#D8DEE9;--hi:#FFFFFF;--dim:#8A93A6;--on:#0E0F13;--ok:#68D391;--err:#FC8181;--warn:#F687B3;--info:#90CDF4;--approve:#F6E05E;--bash:#E2E8F0;--edit:#F6AD55;--wt:#4FD1C5;--agent:#B794F6;--git:#F6AD55;--gh:#63B3ED;--bwt:#4FD1C5;--bagent:#B794F6;--bgit:#F6AD55;--bgh:#63B3ED}
+body{margin:0}
+a{color:var(--fg)}a:hover{color:var(--hi)}
+.ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 1440px; height: 900px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 36px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel)">
+<div style="display: flex; align-items: center; gap: 8px; flex: none">
+<span aria-hidden="true" style="color: var(--hi)">◈</span>
+<h1 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em">deckhand</h1>
+<span style="color: var(--dim)">▸ acme/payments-api</span>
+</div>
+<nav aria-label="Views" style="display: flex; gap: 4px; flex: none">
+<a href="Main.dc.html" style="padding: 2px 10px; text-decoration: none">1 Bridge</a>
+<a href="Agents.dc.html" aria-current="page" style="padding: 2px 10px; background: var(--fg); color: var(--on); text-decoration: none; font-weight: 600">2 Agents</a>
+<a href="PRs.dc.html" style="padding: 2px 10px; text-decoration: none">3 PRs</a>
+<a href="CI.dc.html" style="padding: 2px 10px; text-decoration: none">4 CI</a>
+<a href="Settings.dc.html" style="padding: 2px 10px; text-decoration: none">, Settings</a>
+</nav>
+<div class="ln" style="margin-left: auto; color: var(--dim)">gh <span style="color: var(--ok)">✓</span> authed · synced 14s ago · 6 worktrees · 3 agents live · 15:37</div>
+</header>
+
+<div style="height: 44px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 24px; padding: 0 16px; border-bottom: 1px dashed var(--line)">
+<span style="font-weight: 700">4 SESSIONS</span>
+<span style="color: var(--ok)">● 2 running</span>
+<span style="color: var(--approve)">◈ 1 awaiting approval</span>
+<span style="color: var(--err)">■ 1 errored</span>
+<span style="color: var(--dim)">○ 1 idle (chore/deps-bump)</span>
+<span class="ln" style="margin-left: auto; color: var(--dim)">today <span style="color: var(--fg)">1.24M</span> tokens · <span style="color: var(--fg)">$14.60</span> · <span style="color: var(--fg)">312</span> tool calls · <span style="color: var(--fg)">9</span> commits · <span style="color: var(--fg)">3</span> PRs opened</span>
+</div>
+
+<main style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 22px 12px; padding: 20px 12px 10px">
+
+<section aria-label="feat/oauth-pkce session" style="position: relative; min-width: 0; min-height: 0; box-sizing: border-box; border: 1px solid var(--approve); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--wt)">feat/oauth-pkce</h2>
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<span class="ln" style="color: var(--dim)">claude-code · opus · pid 48213 · 12m04s</span>
+<span style="flex: none; padding: 0 6px; background: var(--approve); color: var(--on); font-weight: 700">◈ APPROVE</span>
+</div>
+<div class="ln"><span style="color: var(--dim)">tokens</span> 182k / 21k  <span style="color: var(--dim)">cost</span> $1.84  <span style="color: var(--dim)">tools</span> 48  <span style="color: var(--dim)">files</span> 4  <span style="color: var(--dim)">ctx</span> ▓▓▓▓▓▓<span style="color: var(--line)">░░░░</span> 61%</div>
+<div role="log" aria-label="Activity" style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 8px">
+<div class="ln"><span style="color: var(--dim)">15:25:41</span>  <span style="color: var(--edit)">EDIT </span> src/auth/pkce.ts <span style="color: var(--ok)">+42</span> <span style="color: var(--err)">−3</span></div>
+<div class="ln"><span style="color: var(--dim)">15:26:10</span>  <span style="color: var(--edit)">EDIT </span> src/auth/oauth.controller.ts <span style="color: var(--ok)">+18</span> <span style="color: var(--err)">−6</span></div>
+<div class="ln"><span style="color: var(--dim)">15:26:33</span>  <span style="color: var(--bash)">BASH </span> pnpm test auth → 31 passed, <span style="color: var(--err)">2 failed</span></div>
+<div class="ln"><span style="color: var(--dim)">15:27:02</span>  <span style="color: var(--edit)">EDIT </span> src/auth/__tests__/pkce.spec.ts <span style="color: var(--ok)">+27</span></div>
+<div class="ln"><span style="color: var(--dim)">15:27:40</span>  <span style="color: var(--bash)">BASH </span> pnpm test auth → <span style="color: var(--ok)">33 passed</span></div>
+<div class="ln"><span style="color: var(--dim)">15:28:12</span>  <span style="color: var(--edit)">WRITE</span> migrations/0042_pkce_verifier.sql <span style="color: var(--ok)">+14</span></div>
+<div class="ln"><span style="color: var(--dim)">15:28:15</span>  <span style="color: var(--warn)">HOOK </span> PreToolUse ▸ Bash(pnpm run migrate:dev) held · policy db-write</div>
+</div>
+<div class="ln" style="margin-top: auto; padding: 4px 8px; background: var(--sel); color: var(--approve)">◈ waiting 2m 11s · <b>a</b> approve · <b>d</b> deny · <b>⏎</b> attach</div>
+</section>
+
+<section aria-label="fix/rate-limit-race session" style="position: relative; min-width: 0; min-height: 0; box-sizing: border-box; border: 1px solid var(--bagent); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--wt)">fix/rate-limit-race</h2>
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<span class="ln" style="color: var(--dim)">codex · app-server · thread 3c81 · 31m12s</span>
+<span style="flex: none; color: var(--ok); font-weight: 700">● RUNNING</span>
+</div>
+<div class="ln"><span style="color: var(--dim)">tokens</span> 410k / 38k  <span style="color: var(--dim)">cost</span> $3.12  <span style="color: var(--dim)">tools</span> 112  <span style="color: var(--dim)">files</span> 6  <span style="color: var(--dim)">ctx</span> ▓▓▓▓<span style="color: var(--line)">░░░░░░</span> 38%</div>
+<div role="log" aria-label="Activity" style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 8px">
+<div class="ln"><span style="color: var(--dim)">15:30:18</span>  <span style="color: var(--dim)">THINK</span> <i style="color: var(--dim)">two requests read tokens before either decrements; use an atomic Lua take</i></div>
+<div class="ln"><span style="color: var(--dim)">15:31:02</span>  <span style="color: var(--edit)">EDIT </span> src/limiter/bucket.ts <span style="color: var(--ok)">+36</span> <span style="color: var(--err)">−22</span></div>
+<div class="ln"><span style="color: var(--dim)">15:31:40</span>  <span style="color: var(--edit)">WRITE</span> src/limiter/scripts/take.lua <span style="color: var(--ok)">+18</span></div>
+<div class="ln"><span style="color: var(--dim)">15:32:05</span>  <span style="color: var(--bash)">BASH </span> pnpm test limiter → <span style="color: var(--ok)">18 passed</span></div>
+<div class="ln"><span style="color: var(--dim)">15:32:44</span>  <span style="color: var(--bash)">BASH </span> git commit -m "fix(limiter): atomic take via EVALSHA"</div>
+<div class="ln"><span style="color: var(--dim)">15:33:01</span>  <span style="color: var(--bash)">BASH </span> git push origin fix/rate-limit-race</div>
+<div class="ln"><span style="color: var(--dim)">15:33:24</span>  <span style="color: var(--edit)">EDIT </span> src/middleware/auth.ts <span style="color: var(--ok)">+4</span> <span style="color: var(--err)">−1</span>  <span style="color: var(--warn)">⚠ overlaps feat/oauth-pkce</span></div>
+</div>
+<div class="ln" style="margin-top: auto; padding: 4px 8px; background: var(--panel); color: var(--dim)">now: <span style="color: var(--fg)">reading src/middleware/rate.ts</span> · ↑5 ↓2 · PR #409 ✓ approved</div>
+</section>
+
+<section aria-label="feat/webhook-retries session" style="position: relative; min-width: 0; min-height: 0; box-sizing: border-box; border: 1px solid var(--bagent); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--wt)">feat/webhook-retries</h2>
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<span class="ln" style="color: var(--dim)">codex · app-server · thread 91a0 · 6m48s</span>
+<span style="flex: none; color: var(--ok); font-weight: 700">● RUNNING</span>
+</div>
+<div class="ln"><span style="color: var(--dim)">tokens</span> 96k / 9k  <span style="color: var(--dim)">cost</span> $0.71  <span style="color: var(--dim)">tools</span> 19  <span style="color: var(--dim)">files</span> 3  <span style="color: var(--dim)">ctx</span> ▓▓<span style="color: var(--line)">░░░░░░░░</span> 17%</div>
+<div role="log" aria-label="Activity" style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 8px">
+<div class="ln"><span style="color: var(--dim)">15:31:12</span>  <span style="color: var(--bash)">BASH </span> pnpm test webhooks → 212 passed, <span style="color: var(--err)">1 failed</span></div>
+<div class="ln"><span style="color: var(--dim)">15:31:30</span>  <span style="color: var(--info)">READ </span> src/webhooks/dispatcher.ts</div>
+<div class="ln"><span style="color: var(--dim)">15:31:52</span>  <span style="color: var(--dim)">THINK</span> <i style="color: var(--dim)">backoff jitter test is flaky: it reads Date.now; inject a clock</i></div>
+<div class="ln"><span style="color: var(--dim)">15:32:20</span>  <span style="color: var(--edit)">EDIT </span> src/webhooks/dispatcher.ts <span style="color: var(--ok)">+12</span> <span style="color: var(--err)">−5</span></div>
+<div class="ln"><span style="color: var(--dim)">15:32:58</span>  <span style="color: var(--edit)">EDIT </span> src/webhooks/__tests__/dispatcher.spec.ts <span style="color: var(--ok)">+9</span> <span style="color: var(--err)">−3</span></div>
+<div class="ln"><span style="color: var(--dim)">15:33:30</span>  <span style="color: var(--bash)">BASH </span> pnpm test webhooks → running…</div>
+</div>
+<div class="ln" style="margin-top: auto; padding: 4px 8px; background: var(--panel); color: var(--dim)">now: <span style="color: var(--fg)">running tests (34s)</span> · ↑1 ↓0 · no PR yet</div>
+</section>
+
+<section aria-label="spike/kafka-outbox session" style="position: relative; min-width: 0; min-height: 0; box-sizing: border-box; border: 1px solid var(--err); padding: 16px 12px 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+<h2 style="position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 6px; background: var(--bg); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--wt)">spike/kafka-outbox</h2>
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<span class="ln" style="color: var(--dim)">claude-code · opus · exited 1 at 15:12 · ran 38m</span>
+<span style="flex: none; color: var(--err); font-weight: 700">■ ERROR</span>
+</div>
+<div class="ln"><span style="color: var(--dim)">tokens</span> 200k / 31k  <span style="color: var(--dim)">cost</span> $3.40  <span style="color: var(--dim)">tools</span> 94  <span style="color: var(--dim)">files</span> 9  <span style="color: var(--dim)">ctx</span> <span style="color: var(--err)">▓▓▓▓▓▓▓▓▓▓ 100%</span></div>
+<div role="log" aria-label="Activity" style="display: flex; flex-direction: column; border-top: 1px dashed var(--line); padding-top: 8px">
+<div class="ln"><span style="color: var(--dim)">15:05:41</span>  <span style="color: var(--edit)">EDIT </span> src/outbox/relay.ts <span style="color: var(--ok)">+88</span></div>
+<div class="ln"><span style="color: var(--dim)">15:07:12</span>  <span style="color: var(--bash)">BASH </span> docker compose up -d kafka → ok</div>
+<div class="ln"><span style="color: var(--dim)">15:09:30</span>  <span style="color: var(--bash)">BASH </span> pnpm test outbox → <span style="color: var(--err)">3 failed</span></div>
+<div class="ln"><span style="color: var(--dim)">15:10:48</span>  <span style="color: var(--info)">READ </span> node_modules/kafkajs/src/producer/index.js</div>
+<div class="ln"><span style="color: var(--dim)">15:11:57</span>  <span style="color: var(--info)">READ </span> node_modules/kafkajs/src/protocol/requests/produce/v7/request.js</div>
+<div class="ln"><span style="color: var(--dim)">15:12:02</span>  <span style="color: var(--err)">ERROR</span> context window exhausted · session ended</div>
+</div>
+<div class="ln" style="margin-top: auto; padding: 4px 8px; background: var(--sel); color: var(--err)"><b>r</b> resume with summary · <b>c</b> compact &amp; restart · <b>x</b> discard worktree</div>
+</section>
+
+</main>
+
+<footer style="height: 28px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--fg); color: var(--on)">
+<span><b>←↑↓→</b> move</span>
+<a href="Main.dc.html" style="color: var(--on); text-decoration: none"><b>⏎</b> attach</a>
+<span><b>a</b> approve</span>
+<span><b>i</b> message</span>
+<span><b>s</b> stop</span>
+<span><b>R</b> restart</span>
+<span><b>l</b> full log</span>
+<span><b>z</b> zoom pane</span>
+<a href="NewWorktree.dc.html" style="color: var(--on); text-decoration: none"><b>n</b> new worktree</a>
+<span><b>q</b> quit</span>
+<button type="button" onClick="{{cycleTheme}}" style="padding: 0; border: none; background: transparent; color: var(--on); font: inherit; cursor: pointer"><b>t</b> theme: {{themeName}}</button>
+<span style="margin-left: auto; font-weight: 700">NORMAL</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["amber","green","ice","paper","spectrum"],"default":"spectrum"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const themes = ['amber', 'green', 'ice', 'paper', 'spectrum'];
+    const t = (this.state && this.state.theme) || this.props.theme || 'spectrum';
+    return {
+      themeClass: 'th-' + t,
+      themeName: t,
+      cycleTheme: () => this.setState({ theme: themes[(themes.indexOf(t) + 1) % themes.length] })
+    };
+  }
+}
+</script>
+</body>
+</html>
