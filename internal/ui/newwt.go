@@ -57,6 +57,14 @@ type newWT struct {
 	// branch check cache: git is not run on every frame
 	checked string
 	check   branchStatus
+	pick    *repoPick // the repository list, while open
+}
+
+// repoPick is the New worktree form's repository list.
+type repoPick struct {
+	sel    int    // index into the filtered list
+	filter string // typed to narrow it down
+	scroll int
 }
 
 type branchStatus struct {
@@ -71,8 +79,8 @@ type branchStatus struct {
 func (m *Model) openNewWT(branch string) {
 	r := m.curRepo()
 	if r == nil {
-		m.openOnboard()
-		m.setFlash("onboard a repository first: worktrees are created in one", true)
+		m.openAdd()
+		m.setFlash("add a repository first: worktrees are created in one", true)
 		return
 	}
 	nw := &newWT{repo: r}
@@ -161,18 +169,134 @@ func (m *Model) nwSetRepo(r *repoState) {
 	m.syncNWPath()
 }
 
-// nwCycleRepo moves the repository field by d.
-func (m *Model) nwCycleRepo(d int) {
-	if len(m.repos) < 2 {
-		return
-	}
-	i := 0
-	for k, r := range m.repos {
-		if r == m.nw.repo {
-			i = k
+// --- the repository list -----------------------------------------------
+
+const pickRows = 8
+
+func (m *Model) openRepoPick() {
+	nw := m.nw
+	nw.focus = fRepo
+	m.nwFocus()
+	nw.pick = &repoPick{}
+	for i, r := range m.repos {
+		if r == nw.repo {
+			nw.pick.sel = i
 		}
 	}
-	m.nwSetRepo(m.repos[(i+d+len(m.repos))%len(m.repos)])
+	nw.pick.scroll = max(0, nw.pick.sel-pickRows+1)
+}
+
+// pickList is the repositories matching the typed filter.
+func (m *Model) pickList() []*repoState {
+	f := strings.ToLower(m.nw.pick.filter)
+	var out []*repoState
+	for _, r := range m.repos {
+		if f == "" || strings.Contains(strings.ToLower(r.label()+" "+r.root()), f) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func (m *Model) repoPickKey(k tea.KeyMsg) tea.Cmd {
+	nw, p := m.nw, m.nw.pick
+	list := m.pickList()
+	move := func(d int) {
+		if len(list) == 0 {
+			return
+		}
+		p.sel = clamp(p.sel+d, 0, len(list)-1)
+		if p.sel < p.scroll {
+			p.scroll = p.sel
+		}
+		if p.sel >= p.scroll+pickRows {
+			p.scroll = p.sel - pickRows + 1
+		}
+	}
+	switch k.String() {
+	case "esc":
+		if p.filter != "" {
+			p.filter, p.sel, p.scroll = "", 0, 0
+			return nil
+		}
+		nw.pick = nil
+		return nil
+	case "up", "shift+tab":
+		move(-1)
+	case "down", "tab":
+		move(1)
+	case "pgup":
+		move(-pickRows)
+	case "pgdown":
+		move(pickRows)
+	case "home":
+		move(-len(list))
+	case "end":
+		move(len(list))
+	case "enter", " ", "space", "right":
+		m.pickRepo(p.sel)
+	case "backspace":
+		if r := []rune(p.filter); len(r) > 0 {
+			p.filter, p.sel, p.scroll = string(r[:len(r)-1]), 0, 0
+		}
+	default:
+		if k.Type == tea.KeyRunes && !k.Alt {
+			p.filter += string(k.Runes)
+			p.sel, p.scroll = 0, 0
+		}
+	}
+	return nil
+}
+
+// pickRepo chooses entry i of the filtered list and closes it.
+func (m *Model) pickRepo(i int) {
+	list := m.pickList()
+	if i < 0 || i >= len(list) {
+		return
+	}
+	if list[i] != m.nw.repo {
+		m.nwSetRepo(list[i])
+	}
+	m.nw.pick = nil
+}
+
+func (m *Model) repoPickRows() []Row {
+	p := m.nw.pick
+	list := m.pickList()
+	ind := padTo("", 15)
+	var rows []Row
+	if p.filter != "" {
+		rows = append(rows, row(s(ind, theme.FG), s("⌕ ", theme.Hi), s(p.filter, theme.FG), s("▏", theme.Hi), s(fmt.Sprintf("  %d of %d", len(list), len(m.repos)), theme.Dim)))
+	} else {
+		rows = append(rows, row(s(ind, theme.FG), s("⌕ type to filter · ↑↓ move · ⏎ choose · esc close", theme.Dim)))
+	}
+	if len(list) == 0 {
+		rows = append(rows, row(s(ind+"  no repository matches", theme.Dim)))
+	}
+	nw := 0
+	for _, r := range list {
+		nw = max(nw, width(r.label()))
+	}
+	nw = min(nw+2, 32)
+	end := min(len(list), p.scroll+pickRows)
+	for i := p.scroll; i < end; i++ {
+		r := list[i]
+		bg, mark := theme.None, "  "
+		if i == p.sel {
+			bg, mark = theme.Sel, "▶ "
+		}
+		cur := "  "
+		if r == m.nw.repo {
+			cur = "✓ "
+		}
+		segs := []Seg{s(ind, theme.FG), s(mark, theme.Hi), s("▎", m.repoTok(r)), s(cur, theme.OK), sb(padTo(r.label(), nw), m.repoTok(r)),
+			s(fmt.Sprintf("%-14s", plural(len(r.git.WTs), "worktree")), theme.Dim), s(config.Tilde(r.root()), theme.Dim)}
+		rows = append(rows, Row{S: segs, BG: bg, Z: zn("nw", int(fRepo), i)})
+	}
+	if len(list) > pickRows {
+		rows = append(rows, row(s(ind, theme.FG), s(fmt.Sprintf("  %d–%d of %d", p.scroll+1, end, len(list)), theme.Dim)))
+	}
+	return rows
 }
 
 func detectInstall(root string) string {
@@ -292,6 +416,9 @@ func (m *Model) branchStatus() branchStatus {
 
 func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 	nw := m.nw
+	if nw.pick != nil {
+		return m.repoPickKey(k)
+	}
 	fs := nw.fields()
 	idx := 0
 	for i, f := range fs {
@@ -321,6 +448,10 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 	case "ctrl+s":
 		return m.createWT(false)
 	case "enter":
+		if nw.focus == fRepo && len(m.repos) > 1 {
+			m.openRepoPick()
+			return nil
+		}
 		return m.createWT(true)
 	case "alt+enter", "ctrl+j":
 		if nw.focus == fTask {
@@ -347,7 +478,7 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 			case nw.focus == fBase:
 				nw.baseIdx = (nw.baseIdx + 1) % len(nw.bases)
 			case nw.focus == fRepo:
-				m.nwCycleRepo(1)
+				m.openRepoPick()
 			}
 			return nil
 		case "left", "h":
@@ -356,9 +487,6 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 			}
 			if nw.focus == fBase {
 				nw.baseIdx = (nw.baseIdx - 1 + len(nw.bases)) % len(nw.bases)
-			}
-			if nw.focus == fRepo {
-				m.nwCycleRepo(-1)
 			}
 			return nil
 		case "right", "l":
@@ -369,11 +497,11 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 				nw.baseIdx = (nw.baseIdx + 1) % len(nw.bases)
 			}
 			if nw.focus == fRepo {
-				m.nwCycleRepo(1)
+				m.openRepoPick()
 			}
 			return nil
 		case "a":
-			m.openOnboard()
+			m.openAdd()
 			return nil
 		}
 		// space opens/closes autostart from any non-text field per the footer
@@ -547,16 +675,21 @@ func (m *Model) viewNewWT(W, H int) ([]string, int) {
 	}
 	rlabel := rr.label()
 	if len(m.repos) > 1 {
-		rlabel = "‹ " + rlabel + " ›"
+		rlabel += " ▾" // opens a list
 	}
-	repoSegs := []Seg{lab(fRepo, "repository"), fillb(padTo(rlabel, 30), m.repoTok(rr), rbg)}
-	if len(m.repos) > 1 {
-		repoSegs = append(repoSegs, s(fmt.Sprintf("  %d of %d · ←→ change · ", m.repoIndex(rr)+1, len(m.repos)), theme.Dim))
-	} else {
-		repoSegs = append(repoSegs, s("  ", theme.Dim))
+	repoSegs := []Seg{lab(fRepo, "repository"), fillb(padTo(" "+rlabel, 30), m.repoTok(rr), rbg)}
+	switch {
+	case nw.pick != nil:
+		repoSegs = append(repoSegs, s("  choose below", theme.Dim))
+	case len(m.repos) > 1:
+		repoSegs = append(repoSegs, s(fmt.Sprintf("  ⏎ choose from %d · ", len(m.repos)), theme.Dim), s("a add another", theme.Hi).z("onboard"))
+	default:
+		repoSegs = append(repoSegs, s("  ", theme.Dim), s("a add another", theme.Hi).z("onboard"))
 	}
-	repoSegs = append(repoSegs, s("a onboard another", theme.Hi).z("onboard"))
 	rows = append(rows, Row{S: repoSegs, BG: theme.None, Z: zn("nw", int(fRepo), -1)})
+	if nw.pick != nil {
+		rows = append(rows, m.repoPickRows()...)
+	}
 	baseSegs := []Seg{lab(fBase, "base")}
 	bs := "‹ " + nw.bases[nw.baseIdx] + " ›"
 	bbg := theme.Panel

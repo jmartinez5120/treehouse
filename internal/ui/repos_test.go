@@ -106,15 +106,34 @@ func TestNewWorktreeChoosesTheRepository(t *testing.T) {
 	addWebRepo(t, m)
 	m.sel = 0
 	m.openNewWT("feat/x")
+	m.nwSetRepo(m.repoByRoot("/w/payments-api")) // start somewhere other than web
 	first := m.nw.repo
 	out := checkFrame(t, m, "new")
-	if !strings.Contains(out, "‹ "+first.label()+" ›") || !strings.Contains(out, "of 2 · ←→ change") {
+	if !strings.Contains(out, first.label()+" ▾") || !strings.Contains(out, "⏎ choose from 2") {
 		t.Fatalf("repository field missing:\n%s", out)
 	}
+	// ⏎ on the field opens the list: every repository, the current one ✓.
 	m.nw.focus = fRepo
-	m.onKey(keyMsg("right"))
-	if m.nw.repo == first {
-		t.Fatal("→ on the repository field did not change the repository")
+	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.nw.pick == nil {
+		t.Fatal("⏎ on the repository field did not open the list")
+	}
+	out = checkFrame(t, m, "repo list")
+	for _, want := range []string{"✓ " + first.label(), "web", "~/", "type to filter", "CHOOSE REPOSITORY"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("list is missing %q", want)
+		}
+	}
+	// Typing filters; ⏎ chooses and closes.
+	for _, r := range "web" {
+		m.onKey(keyMsg(string(r)))
+	}
+	if l := m.pickList(); len(l) != 1 || l[0].repo.Name != "web" {
+		t.Fatalf("filter web = %d entries", len(l))
+	}
+	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.nw.pick != nil || m.nw.repo == first || m.nw.repo.repo.Name != "web" {
+		t.Fatal("⏎ did not choose web")
 	}
 	p := m.plan()
 	if !strings.Contains(p.path, "/"+m.nw.repo.repo.Name+"/") {
@@ -123,9 +142,22 @@ func TestNewWorktreeChoosesTheRepository(t *testing.T) {
 	if p.baseRef != m.nw.repo.repo.BaseRef(m.nw.repo.git.Base) {
 		t.Errorf("base ref %s is not the chosen repository's", p.baseRef)
 	}
-	m.onKey(keyMsg("left"))
+	// Esc closes the list without changing anything; a click picks.
+	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.onKey(keyMsg("esc"))
+	if m.nw.pick != nil || m.nw.repo.repo.Name != "web" {
+		t.Error("esc changed the repository or left the list open")
+	}
+	if m.nw == nil {
+		t.Fatal("esc in the list closed the whole form")
+	}
+	m.clickNW(zn("nw", int(fRepo), -1)[3:])
+	if m.nw.pick == nil {
+		t.Fatal("a click on the field did not open the list")
+	}
+	m.clickNW(zn("nw", int(fRepo), 0)[3:])
 	if m.nw.repo != first {
-		t.Error("← did not go back")
+		t.Error("a click on the first entry did not choose it")
 	}
 	// A branch checked out in one repository is free in another.
 	m.nw.branch.SetValue("feat/login")
@@ -160,13 +192,23 @@ func TestOnboardSavesAndRemoveForgets(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "src", "deep"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	m.cfg.ReposDir = ""
 	m.onKey(keyMsg("a"))
-	if m.ov == nil || !m.ov.paths {
-		t.Fatal("a did not open the onboarding prompt")
+	if m.ov == nil || !m.ov.paths || m.ov.title != "ADD REPOSITORIES" {
+		t.Fatal("a (no location yet) did not ask where the repositories are")
 	}
-	checkFrame(t, m, "onboard prompt")
-	m.ov.input.SetValue(filepath.Join(dir, "src", "deep")) // any folder inside works
+	checkFrame(t, m, "location prompt")
+	// One repository's own path: its folder is listed with it selected.
+	m.ov.input.SetValue(dir)
 	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ov == nil || m.ov.kind != ovBrowse || m.ov.br.dir != filepath.Dir(dir) || m.ov.br.entries[m.ov.br.sel].name != filepath.Base(dir) {
+		t.Fatal("a repository's path did not list its folder with it selected")
+	}
+	if m.cfg.ReposDir != "" {
+		t.Errorf("one repository's folder became the location: %q", m.cfg.ReposDir)
+	}
+	m.onKey(keyMsg(" "))
+	m.onKey(keyMsg("esc"))
 	r := m.repoByRoot(dir)
 	if r == nil || !r.onboarded {
 		t.Fatalf("repository %s not onboarded (flash %q)", dir, m.flash)
@@ -181,7 +223,7 @@ func TestOnboardSavesAndRemoveForgets(t *testing.T) {
 		t.Fatal("O did not open the repositories list")
 	}
 	out := checkFrame(t, m, "repos list")
-	if !strings.Contains(out, config.Tilde(dir)) {
+	if !strings.Contains(out, "✓ "+filepath.Base(dir)) || !strings.Contains(out, "/"+filepath.Base(dir)+" ") {
 		t.Errorf("repositories list does not show %s", dir)
 	}
 	m.ov.sel = m.repoIndex(r)
@@ -259,7 +301,7 @@ func TestNoRepositoriesYet(t *testing.T) {
 	}
 	m.scr = scrBridge
 	out := checkFrame(t, m, "empty bridge")
-	if !strings.Contains(out, "No repositories yet.") || !strings.Contains(out, "no repositories · a to onboard one") {
+	if !strings.Contains(out, "No repositories yet.") || !strings.Contains(out, "no repositories · a to add some") {
 		t.Errorf("empty Bridge does not explain onboarding:\n%s", out)
 	}
 	// n without a repository asks for one instead of opening an empty form.
@@ -292,10 +334,22 @@ func TestBrowserListsAndOnboardsRepositories(t *testing.T) {
 	_ = os.MkdirAll(filepath.Join(base, "notes"), 0o755)
 	_ = os.MkdirAll(filepath.Join(base, ".cache"), 0o755)
 
-	m.cfg.ReposDir = base
-	m.onKey(keyMsg("b"))
-	if m.ov == nil || m.ov.kind != ovBrowse {
-		t.Fatal("b did not open the browser")
+	// The first time, a asks where the repositories are, then lists them.
+	m.cfg.ReposDir = ""
+	m.onKey(keyMsg("a"))
+	m.ov.input.SetValue(base)
+	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ov == nil || m.ov.kind != ovBrowse || m.ov.br.dir != base {
+		t.Fatal("the location did not open the list of repositories")
+	}
+	if saved, _ := config.Load(""); config.ExpandHome(saved.ReposDir) != base {
+		t.Errorf("location saved as %q, want %s", saved.ReposDir, base)
+	}
+	// After that, a goes straight to it.
+	m.onKey(keyMsg("esc"))
+	m.onKey(keyMsg("a"))
+	if m.ov == nil || m.ov.kind != ovBrowse || m.ov.br.dir != base {
+		t.Fatal("a did not open the saved location")
 	}
 	br := m.ov.br
 	var got []string
@@ -311,7 +365,7 @@ func TestBrowserListsAndOnboardsRepositories(t *testing.T) {
 		t.Errorf("worktree entry = %+v", br.entries[2])
 	}
 	out := checkFrame(t, m, "browser")
-	for _, w := range []string{"REPOSITORIES IN A FOLDER", "2 repositories · 0 onboarded", "○ api", "worktree of web", "▸ clients/", "1 repository inside"} {
+	for _, w := range []string{"ADD REPOSITORIES", "⌂ ", "2 repositories · 0 added", "c change location", "○ api", "worktree of web", "▸ clients/", "1 repository inside"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("browser is missing %q", w)
 		}
@@ -351,13 +405,25 @@ func TestBrowserListsAndOnboardsRepositories(t *testing.T) {
 			t.Errorf("A did not onboard %s", n)
 		}
 	}
-	// esc closes and remembers the folder.
+	// Walking into a folder and closing keeps the location; c changes it.
+	br.sel = 3
+	m.onKey(keyMsg("right"))
 	m.onKey(keyMsg("esc"))
 	if m.ov != nil {
 		t.Error("esc did not close the browser")
 	}
 	if saved, _ := config.Load(""); config.ExpandHome(saved.ReposDir) != base {
-		t.Errorf("repos_dir saved as %q, want %s", saved.ReposDir, base)
+		t.Errorf("walking moved the location to %q, want %s", saved.ReposDir, base)
+	}
+	m.onKey(keyMsg("a"))
+	m.onKey(keyMsg("c"))
+	if m.ov == nil || !m.ov.paths {
+		t.Fatal("c did not ask for a new location")
+	}
+	m.ov.input.SetValue(filepath.Join(base, "clients"))
+	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if saved, _ := config.Load(""); config.ExpandHome(saved.ReposDir) != filepath.Join(base, "clients") {
+		t.Errorf("c saved %q", saved.ReposDir)
 	}
 }
 
@@ -429,5 +495,39 @@ func TestRepositoriesGetDistinctColors(t *testing.T) {
 	}
 	if !strings.Contains(out, "│ ▎") {
 		t.Error("lanes have no repository bar")
+	}
+}
+
+// ⏎ on any of a repository's lanes offers R: stop watching the repository
+// (asked first; nothing on disk changes).
+func TestMenuRemovesTheRepository(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	dir := gitInit(t)
+	r, err := m.onboard(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, nil))
+	for i, l := range m.lanes() {
+		if l.R == r {
+			m.sel = i
+		}
+	}
+	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
+	out := checkFrame(t, m, "menu")
+	if !strings.Contains(out, "REPOSITORY · "+r.repo.Name) || !strings.Contains(out, "from One Tree") {
+		t.Fatal("the menu does not offer to remove the repository")
+	}
+	m.onKey(keyMsg("R"))
+	if m.ov == nil || m.ov.kind != ovConfirm || !strings.Contains(strings.Join(m.ov.lines, " "), "Nothing on disk changes") {
+		t.Fatal("R did not ask first")
+	}
+	m.onKey(keyMsg("y"))
+	if m.repoByRoot(dir) != nil || m.cfg.HasRepo(dir) {
+		t.Error("the repository is still watched or saved")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		t.Error("removing it touched the disk")
 	}
 }

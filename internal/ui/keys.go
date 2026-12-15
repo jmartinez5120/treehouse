@@ -19,8 +19,9 @@ const helpText = `One Tree · keys
 
   1 2 3 4 ,      Bridge · Agents · PRs · CI · Settings
   n              new worktree (pick the repository in the form)
-  a / O          add (onboard) a repository · list repositories (keep, remove)
-  b              browse a folder's repositories and onboard them (space)
+  a              add repositories: the ones in your repositories folder, added
+                 with space (the first time, it asks where that folder is;
+                 c changes it) · O lists the ones One Tree watches
   ⏎              the worktree's menu: attach or start its agent, open it in a new
                  terminal (shell, Claude Code with a model, Codex, …), editor,
                  Finder, PR, rebase, delete the worktree (keep or drop the branch)
@@ -32,6 +33,9 @@ const helpText = `One Tree · keys
   x              kill agent · on an errored session: discard worktree
   / s            filter (repo, branch, path) · sort (activity, name, state, repo)
   t              cycle theme
+  M              select mode: the mouse goes to your terminal so you can
+                 highlight and copy text (anywhere, pop-ups too); M again
+                 gives it back to One Tree for clicks
   ? q            help · quit
 
 Agents   ←↑↓→ move · s stop the current turn · l full log · z zoom
@@ -51,6 +55,9 @@ Agents report through Claude Code hooks One Tree writes into each worktree's
 func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {
 	if k.String() == "ctrl+c" {
 		return m.quit(true)
+	}
+	if k.String() == "M" && !m.typing() {
+		return m.toggleSelect()
 	}
 	if m.ov != nil {
 		return m.overlayKey(k)
@@ -108,9 +115,6 @@ func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {
 	case "O":
 		m.openRepos()
 		return nil
-	case "b":
-		m.openBrowser("")
-		return nil
 	case "t":
 		m.setTheme(theme.Next(m.th.Name))
 		_ = config.Save(m.cfg)
@@ -166,7 +170,7 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 	case "down", "j":
 		m.sel = clamp(m.sel+1, 0, max(0, len(ls)-1))
 	case "a":
-		m.openOnboard()
+		m.openAdd()
 	case "home", "g":
 		m.sel = 0
 	case "end", "G":
@@ -489,3 +493,30 @@ func (m *Model) ciKey(k tea.KeyMsg) tea.Cmd {
 }
 
 var _ = event.Hook
+
+// typing says whether keys go into a text field right now (so M is a letter).
+func (m *Model) typing() bool {
+	switch {
+	case m.msgFocus:
+		return true
+	case m.ov != nil:
+		return m.ov.input != nil
+	case m.nw != nil:
+		return m.nw.focus == fBranch || m.nw.focus == fPath || m.nw.focus == fTask
+	case m.scr == scrSettings && m.set != nil:
+		return m.set.fields[m.set.focus].kind == sfText
+	}
+	return false
+}
+
+// toggleSelect hands the mouse to the terminal so text can be highlighted and
+// copied, and back. Clicks do nothing in One Tree while it is on.
+func (m *Model) toggleSelect() tea.Cmd {
+	m.selectOn = !m.selectOn
+	if m.selectOn {
+		m.setFlash("select mode · drag to highlight, copy with your terminal (⌘C) · M gives the mouse back", false)
+		return tea.DisableMouse
+	}
+	m.setFlash("mouse is back · clicks work again", false)
+	return tea.EnableMouseCellMotion
+}

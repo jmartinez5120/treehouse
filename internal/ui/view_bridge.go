@@ -215,7 +215,7 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	switch {
 	case len(m.repos) == 0:
 		rows = append(rows, row(s("No repositories yet.", theme.FG)), blank(),
-			row(sb("a", theme.Hi).z("onboard"), s(" onboard a repository", theme.FG).z("onboard")),
+			row(sb("a", theme.Hi).z("onboard"), s(" add repositories", theme.FG).z("onboard")),
 			row(s("or run onet inside one · onet add <dir>", theme.Dim)), blank(),
 			row(s("Agents in any repository show up here once", theme.Dim)),
 			row(s("their hooks report (onet install-hooks --global).", theme.Dim)))
@@ -336,16 +336,13 @@ func (m *Model) sessionLine(wt *WT, sess *Session) string {
 			l2 = "no agent · ⏎ to start one or open a terminal"
 		}
 	case sess.State == stError:
-		l2 = fmt.Sprintf("%s · %s · %s ago", sess.Provider, firstNonEmpty(sess.Reason, "error"), ago(firstTime(sess.Ended, sess.LastEvent)))
+		l2 = fmt.Sprintf("%s · %s · %s ago", sess.provModel(), firstNonEmpty(sess.Reason, "error"), ago(firstTime(sess.Ended, sess.LastEvent)))
 	case sess.State == stExited:
-		l2 = fmt.Sprintf("%s · %s %s ago · %s", sess.Provider, firstNonEmpty(sess.Reason, "ended"), ago(firstTime(sess.Ended, sess.LastEvent)), plural(sess.Tools, "tool call"))
+		l2 = fmt.Sprintf("%s · %s %s ago · %s", sess.provModel(), firstNonEmpty(sess.Reason, "ended"), ago(firstTime(sess.Ended, sess.LastEvent)), plural(sess.Tools, "tool call"))
 	case sess.State == stIdle:
-		l2 = fmt.Sprintf("%s · done %s ago · idle", sess.Provider, ago(sess.LastEvent))
+		l2 = fmt.Sprintf("%s · done %s ago · idle", sess.provModel(), ago(sess.LastEvent))
 	default:
-		parts := []string{sess.Provider}
-		if mdl := sess.shortModel(); mdl != "" && sess.Provider == "claude-code" {
-			parts = append(parts, mdl)
-		}
+		parts := []string{sess.provModel()}
 		parts = append(parts, dur(time.Since(sess.Started)), plural(sess.Tools, "tool call"))
 		l2 = strings.Join(parts, " · ")
 	}

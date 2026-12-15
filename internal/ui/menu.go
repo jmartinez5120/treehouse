@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"os/exec"
 	"runtime"
+	"sort"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"onet/internal/agent"
 	"onet/internal/config"
 	"onet/internal/hook"
 	"onet/internal/term"
@@ -33,6 +36,7 @@ type wtMenu struct {
 	path, branch string
 	items        []menuItem
 	sel          int
+	sess         []Seg // "session <id> · <model> · <provider>"
 }
 
 // cliTool is an AI coding CLI One Tree can open in a new terminal.
@@ -172,6 +176,53 @@ func (m *Model) openMenu(w *WT) {
 			run: func(m *Model, _ string) tea.Cmd { return m.killAgent(path, branch) }})
 	}
 
+	// The session id: to resume it anywhere, or tell sessions apart.
+	past := m.pastFor(path)
+	curID, curProv := "", ""
+	if sess != nil {
+		curID, curProv = sess.ID, sess.Provider
+	} else if len(past) > 0 {
+		curID, curProv = past[0].ID, past[0].Provider
+	}
+	if curID != "" && (curProv == "claude-code" || curProv == "codex") {
+		id := curID
+		add(menuItem{section: agentSec, key: "Y", label: "copy the session id", note: shortID(id),
+			run: func(m *Model, _ string) tea.Cmd { return copyText(id) }})
+	}
+
+	// RESUME ─ continue an earlier session where it left off.
+	ckey := "c"
+	for _, p := range past {
+		p := p
+		variants := []string{"new terminal", "here"}
+		if hasPane {
+			variants = variants[:1] // this worktree's pane belongs to a running agent
+		}
+		label := p.Provider + " " + shortID(p.ID)
+		note := firstNonEmpty(shortModelName(p.Model), "model ?") + " · " + ago(p.Last) + " ago"
+		if p.Title != "" {
+			note += " · “" + truncate(p.Title, 32) + "”"
+		}
+		it := menuItem{section: "RESUME A SESSION", label: label, note: note, variants: variants,
+			run: func(m *Model, v string) tea.Cmd { return m.resume(path, branch, name, p, v == "here") }}
+		tracked := m.sessionByID(p.Provider, p.ID)
+		if tracked == nil && time.Since(p.Last) < 5*time.Minute {
+			// Written to moments ago by a session One Tree doesn't track:
+			// it may be open in some terminal; resuming would run it twice.
+			note = "⚠ active " + ago(p.Last) + " ago · may still be open · " + note
+		}
+		if live := tracked; live != nil && live.live() {
+			it.disabled = "running now · a attaches"
+			if !hasPane {
+				it.disabled = "running now in its own terminal"
+			}
+			it.variants = nil
+		} else if ckey != "" {
+			it.key, ckey = ckey, "" // c: continue the latest
+		}
+		add(it)
+	}
+
 	// NEW TERMINAL ─ a separate window, with a shell or any AI CLI.
 	tsec := "OPEN IN A NEW TERMINAL · " + term.TerminalLabel(m.cfg.Agents.Terminal)
 	add(menuItem{section: tsec, key: "t", label: "shell", note: "your $SHELL in the worktree",
@@ -236,6 +287,13 @@ func (m *Model) openMenu(w *WT) {
 			run: func(m *Model, _ string) tea.Cmd { return m.mergeBase(path, branch) }})
 	}
 
+	// REPOSITORY ─ stop watching it (nothing on disk changes).
+	if r := w.R; r != nil {
+		add(menuItem{section: "REPOSITORY · " + r.repo.Name, key: "R", label: "remove " + r.label() + " from One Tree",
+			note: "stops watching it · nothing on disk changes",
+			run:  func(m *Model, _ string) tea.Cmd { m.confirmRemoveRepo(r); return nil }})
+	}
+
 	// DELETE ─ never the repository's own checkout.
 	if !w.IsMain {
 		risk := m.deleteRisk(w)
@@ -251,8 +309,25 @@ func (m *Model) openMenu(w *WT) {
 	if w.R != nil && len(m.repos) > 1 {
 		title = w.R.repo.Name + " · " + name
 	}
+	var sessSegs []Seg
+	if curID != "" {
+		model := ""
+		if sess != nil {
+			model = sess.Model
+		}
+		for _, p := range past {
+			if p.ID == curID && model == "" {
+				model = p.Model
+			}
+		}
+		lab := "session "
+		if sess == nil || !sess.live() {
+			lab = "last session "
+		}
+		sessSegs = []Seg{s(lab, theme.Dim), s(curID, theme.FG), s(" · ", theme.Dim), s(firstNonEmpty(model, "model unknown"), theme.Agent), s(" · "+curProv, theme.Dim)}
+	}
 	m.ov = &overlay{kind: ovMenu, title: strings.ToUpper(title), border: theme.Hi,
-		menu: &wtMenu{path: path, branch: branch, items: items}}
+		menu: &wtMenu{path: path, branch: branch, items: items, sess: sessSegs}}
 	// Start on the first item that can run.
 	for i, it := range items {
 		if it.disabled == "" {
@@ -329,6 +404,9 @@ func (m *Model) menuRows(inner int) []Row {
 		segs := []Seg{s(config.Tilde(mn.path)+"  ", theme.Dim)}
 		rows = append(rows, row(append(segs, m.badge(state)...)...))
 	}
+	if mn.sess != nil {
+		rows = append(rows, row(mn.sess...))
+	}
 	section := ""
 	lw := 0
 	for _, it := range mn.items {
@@ -381,9 +459,10 @@ func (m *Model) menuRows(inner int) []Row {
 	}
 	var hint []Seg
 	hint = append(hint, key("↑↓", "", "select")...)
-	hint = append(hint, key("←→", "", "model")...)
+	hint = append(hint, key("←→", "", "model / where")...)
 	hint = append(hint, key("⏎", "enter", "run")...)
 	hint = append(hint, key("esc", "esc", "close")...)
+	hint = append(hint, key("M", "M", "select text")...)
 	rows = append(rows, row(append(hint, s("· or press an item's key", theme.Dim))...))
 	return rows
 }
@@ -460,4 +539,78 @@ func (m *Model) menuClick(i int) tea.Cmd {
 		return nil
 	}
 	return m.runMenuItem(i)
+}
+
+// pastFor lists the sessions that ran in a worktree, newest first: what
+// the CLIs keep on disk, plus sessions One Tree is tracking right now.
+func (m *Model) pastFor(path string) []agent.Past {
+	past := agent.PastSessions(path, 30*24*time.Hour, 6)
+	have := map[string]bool{}
+	for _, p := range past {
+		have[p.Provider+":"+p.ID] = true
+	}
+	for _, s := range m.sessions {
+		if s.Worktree != path || (s.Provider != "claude-code" && s.Provider != "codex") || s.ID == "" {
+			continue
+		}
+		if !have[s.Provider+":"+s.ID] {
+			past = append(past, agent.Past{Provider: s.Provider, ID: s.ID, Model: s.Model, Last: firstTime(s.LastEvent, s.Started)})
+		}
+	}
+	for _, p := range past {
+		// Sessions restored from history may not know their model yet.
+		if s := m.sessionByID(p.Provider, p.ID); s != nil && s.Model == "" && p.Model != "" {
+			s.Model = p.Model
+		}
+	}
+	sort.SliceStable(past, func(i, j int) bool { return past[i].Last.After(past[j].Last) })
+	if len(past) > 5 {
+		past = past[:5]
+	}
+	return past
+}
+
+// resume continues a session: in a new terminal window, or in One Tree's
+// tmux like a fresh agent (queued past the live limit, hooks installed).
+func (m *Model) resume(path, branch, name string, p agent.Past, here bool) tea.Cmd {
+	if here {
+		return m.launch(path, branch, &Launch{Provider: p.Provider, Resume: p.ID}, nil)
+	}
+	if p.Provider == "claude-code" {
+		if err := hook.InstallWorktree(path); err != nil {
+			m.setFlash("could not install Claude Code hooks: "+err.Error(), true)
+		}
+	}
+	return m.openTerminal(path, name, m.resumeCommand(p.Provider, p.ID), "resumed "+providerName(p.Provider)+" "+shortID(p.ID))
+}
+
+// sessionByID finds a tracked session by provider and id (keys vary: hooks
+// use provider:id, launches and transcripts their own).
+func (m *Model) sessionByID(provider, id string) *Session {
+	for _, s := range m.sessions {
+		if s.Provider == provider && s.ID == id {
+			return s
+		}
+	}
+	return nil
+}
+
+func shortID(id string) string {
+	if len(id) > 8 {
+		return id[:8]
+	}
+	return id
+}
+
+// shortModelName is "opus" for claude-opus-5-5; other models as they are.
+func shortModelName(model string) string {
+	return (&Session{Model: model}).shortModel()
+}
+
+func truncate(t string, n int) string {
+	r := []rune(t)
+	if len(r) <= n {
+		return t
+	}
+	return string(r[:n-1]) + "…"
 }

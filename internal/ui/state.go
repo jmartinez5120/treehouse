@@ -97,6 +97,7 @@ type Launch struct {
 	Created     time.Time `json:"created"`
 	Queued      bool      `json:"queued,omitempty"`
 	Branch      string    `json:"branch"`
+	Resume      string    `json:"resume,omitempty"` // a session id to resume instead of starting fresh
 }
 
 // persisted is ~/.onet/state.json.
@@ -191,6 +192,14 @@ func (s *Session) shortModel() string {
 		}
 	}
 	return s.Model
+}
+
+// provModel is "claude-code · opus" (just the provider when the model is unknown).
+func (s *Session) provModel() string {
+	if m := s.shortModel(); m != "" {
+		return s.Provider + " · " + m
+	}
+	return s.Provider
 }
 
 func (s *Session) ctxPct() int {

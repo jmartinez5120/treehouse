@@ -159,6 +159,43 @@ func (m *Model) startRepo(r *repoState) {
 }
 
 // removeRepo stops watching a repository.
+// confirmRemoveRepo asks, then stops watching r and forgets it in the
+// settings. Nothing on disk changes.
+func (m *Model) confirmRemoveRepo(r *repoState) {
+	root, name := r.root(), r.repo.Name
+	q := fmt.Sprintf("Stop watching %s? Its %s leave the Bridge. Nothing on disk changes: no worktree, branch or file is touched, and you can onboard it again any time.",
+		config.Tilde(root), plural(len(r.git.WTs), "worktree"))
+	ov := confirmOverlay("REMOVE "+strings.ToUpper(name)+" FROM ONE TREE", q, func(m *Model) tea.Cmd {
+		m.removeRepo(root)
+		if m.cfg.RemoveRepo(root) {
+			if err := config.Save(m.cfg); err != nil {
+				m.setFlash("settings not saved: "+err.Error(), true)
+				return nil
+			}
+		}
+		m.setFlash("stopped watching "+name+" · a onboards it again", false)
+		return nil
+	})
+	if n := len(m.liveIn(r)); n > 0 {
+		ov.lines = append(ov.lines, fmt.Sprintf("⚠ %s running in it keep running; One Tree just stops showing them.", plural(n, "agent")))
+	}
+	if cwd, err := os.Getwd(); err == nil && (cwd == root || strings.HasPrefix(cwd, root+"/")) {
+		ov.lines = append(ov.lines, "Note: One Tree was started inside it; starting onet there again onboards it again.")
+	}
+	m.ov = ov
+}
+
+// liveIn lists the live agent sessions in r's worktrees.
+func (m *Model) liveIn(r *repoState) []*Session {
+	var out []*Session
+	for _, s := range m.liveSessions() {
+		if w := m.wtByPath(s.Worktree); w != nil && w.R == r {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 func (m *Model) removeRepo(root string) {
 	for i, r := range m.repos {
 		if r.root() == filepath.Clean(root) {
@@ -376,7 +413,7 @@ func (m *Model) ghWarn() bool {
 func (m *Model) scopeLabel() string {
 	switch len(m.repos) {
 	case 0:
-		return "no repositories · a to onboard one"
+		return "no repositories · a to add some"
 	case 1:
 		return m.repos[0].label()
 	}
@@ -641,35 +678,57 @@ func (m *Model) repoOfRun(runID int64) *repoState {
 
 // --- onboarding UI -----------------------------------------------------------
 
-// openOnboard asks for a repository to onboard (o).
-func (m *Model) openOnboard() {
-	start := "~/"
-	if r := m.curRepo(); r != nil {
-		start = config.Tilde(filepath.Dir(r.root())) + "/"
+// openAdd is "add repo" (a): the repositories in your repositories folder,
+// to add with space. The first time, it asks where that folder is.
+func (m *Model) openAdd() {
+	if d := config.ExpandHome(m.cfg.ReposDir); d != "" {
+		if st, err := os.Stat(d); err == nil && st.IsDir() {
+			m.openBrowser(d)
+			return
+		}
 	}
-	ov := m.promptOverlay("ONBOARD A REPOSITORY", start,
-		"path to a git repository, or any folder inside one · tab completes folders · it is saved to your settings and watched from now on",
+	m.askLocation(m.defaultReposDir())
+}
+
+// askLocation asks where the repositories are (first time, or c).
+func (m *Model) askLocation(start string) {
+	ov := m.promptOverlay("ADD REPOSITORIES", config.Tilde(start)+"/",
+		"Where are your repositories? The folder that holds them: One Tree lists every repository in it, ready to add with space. Or one repository's own path. · tab completes",
 		func(m *Model, v string) tea.Cmd {
-			if strings.TrimSpace(v) == "" {
-				return nil
-			}
-			r, err := m.onboard(v)
-			if err != nil && r == nil {
-				m.setFlash(err.Error(), true)
-				return nil
-			}
-			if err != nil {
-				m.setFlash("watching "+r.repo.Name+", but settings were not saved: "+err.Error(), true)
-			} else {
-				m.setFlash("onboarded "+r.repo.Name+" · "+config.Tilde(r.root())+" · its worktrees join the Bridge", false)
-			}
-			if m.nw != nil {
-				m.nwSetRepo(r)
-			}
+			m.setLocation(v)
 			return nil
 		})
-	ov.paths, ov.action = true, "onboard"
+	ov.paths, ov.action = true, "show repositories"
 	m.ov = ov
+}
+
+// setLocation remembers the repositories folder and lists it. A single
+// repository's path lists its folder instead, with it selected.
+func (m *Model) setLocation(v string) {
+	dir := config.ExpandHome(strings.TrimSpace(v))
+	if dir == "" {
+		return
+	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		m.setFlash("no such folder: "+config.Tilde(dir), true)
+		m.askLocation(filepath.Dir(dir))
+		return
+	}
+	if r, err := git.Discover(dir); err == nil && r.Root == dir && countRepos(dir) == 0 {
+		// One repository, not a folder of them: show it among its neighbours.
+		m.openBrowser(filepath.Dir(dir))
+		m.browseTo(filepath.Dir(dir), filepath.Base(dir))
+		m.setFlash("space adds "+filepath.Base(dir), false)
+		return
+	}
+	m.cfg.ReposDir = config.Tilde(dir)
+	if err := config.Save(m.cfg); err != nil {
+		m.setFlash("settings not saved: "+err.Error(), true)
+	}
+	m.openBrowser(dir)
 }
 
 // openRepos shows the watched repositories (O).
@@ -681,7 +740,7 @@ func (m *Model) reposRows(inner int) []Row {
 	o := m.ov
 	var rows []Row
 	if len(m.repos) == 0 {
-		rows = append(rows, row(s("No repositories yet. Press ", theme.Dim), sb("a", theme.Hi), s(" to onboard one, or run onet inside a repository.", theme.Dim)))
+		rows = append(rows, row(s("No repositories yet. Press ", theme.Dim), sb("a", theme.Hi), s(" to add repositories, or run onet inside one.", theme.Dim)))
 	}
 	o.sel = clamp(o.sel, 0, max(0, len(m.repos)-1))
 	for i, r := range m.repos {
@@ -712,10 +771,9 @@ func (m *Model) reposRows(inner int) []Row {
 		rows = append(rows, Row{S: []Seg{s("    "+how, theme.Dim)}, BG: bg, Z: zf("ovrepo", i)})
 	}
 	rows = append(rows, blank())
-	rows = append(rows, row(sb("a", theme.Hi).z("ovkey:a"), s(" onboard a repository   ", theme.Dim).z("ovkey:a"),
+	rows = append(rows, row(sb("a", theme.Hi).z("ovkey:a"), s(" add repositories   ", theme.Dim).z("ovkey:a"),
 		sb("d", theme.Hi).z("ovkey:d"), s(" remove   ", theme.Dim).z("ovkey:d"),
 		sb("k", theme.Hi).z("ovkey:k"), s(" keep   ", theme.Dim).z("ovkey:k"),
-		sb("b", theme.Hi).z("ovkey:b"), s(" browse a folder   ", theme.Dim).z("ovkey:b"),
 		sb("⏎", theme.Hi).z("ovkey:enter"), s(" show its worktrees   ", theme.Dim).z("ovkey:enter"),
 		sb("esc", theme.Hi).z("ovkey:esc"), s(" close", theme.Dim).z("ovkey:esc")))
 	rows = append(rows, row(s("removing only stops watching: worktrees, branches and files stay as they are", theme.Dim)))
@@ -736,9 +794,7 @@ func (m *Model) reposKey(k tea.KeyMsg) tea.Cmd {
 	case "down":
 		o.sel++
 	case "a":
-		m.openOnboard()
-	case "b":
-		m.openBrowser("")
+		m.openAdd()
 	case "k":
 		if sel != nil && !sel.onboarded {
 			sel.onboarded = true
@@ -748,26 +804,13 @@ func (m *Model) reposKey(k tea.KeyMsg) tea.Cmd {
 					return nil
 				}
 			}
-			m.setFlash("onboarded "+sel.repo.Name, false)
+			m.setFlash("added "+sel.repo.Name, false)
 		}
 	case "d", "x", "delete", "backspace":
 		if sel == nil {
 			return nil
 		}
-		root, name := sel.root(), sel.repo.Name
-		m.ov = confirmOverlay("REMOVE "+strings.ToUpper(name),
-			"Stop watching "+config.Tilde(root)+"? Its worktrees leave the Bridge. Nothing on disk changes; onboard it again any time.",
-			func(m *Model) tea.Cmd {
-				m.removeRepo(root)
-				if m.cfg.RemoveRepo(root) {
-					if err := config.Save(m.cfg); err != nil {
-						m.setFlash("settings not saved: "+err.Error(), true)
-						return nil
-					}
-				}
-				m.setFlash("stopped watching "+name, false)
-				return nil
-			})
+		m.confirmRemoveRepo(sel)
 	case "enter":
 		if sel != nil {
 			m.ov = nil

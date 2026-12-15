@@ -200,7 +200,7 @@ func (m *Model) onMouse(msg tea.MouseMsg) tea.Cmd {
 	case "key":
 		return m.onKey(keyMsg(arg))
 	case "onboard":
-		m.openOnboard()
+		m.openAdd()
 		return nil
 	case "repos":
 		m.openRepos()
@@ -348,6 +348,19 @@ func (m *Model) clickNW(arg string) tea.Cmd {
 	}
 	nw.focus = f
 	m.nwFocus()
+	if f == fRepo {
+		// A click on the field opens the list; on an entry, picks it.
+		switch {
+		case nw.pick != nil && o >= 0:
+			m.pickRepo(o)
+		case nw.pick != nil:
+			nw.pick = nil
+		case len(m.repos) > 1:
+			m.openRepoPick()
+		}
+		return nil
+	}
+	nw.pick = nil
 	switch {
 	case f == fBase:
 		nw.baseIdx = (nw.baseIdx + 1) % len(nw.bases)

@@ -55,6 +55,7 @@ type Model struct {
 	lookedUp map[string]time.Time
 	removed  map[string]bool // repos taken off the Bridge in this run
 	clis     []cliTool       // AI CLIs on PATH (menu.go), looked up once
+	selectOn bool            // select mode: the mouse goes to the terminal, for copying
 	orphans  []event.Event   // agent events from repos still being looked up
 	rootsMu  sync.Mutex
 	allRoots []string     // worktree paths, for the transcript watcher

@@ -66,6 +66,32 @@ func (m *Model) agentCommand(provider, task string, cont bool) string {
 	return "sh"
 }
 
+// resumeCommand continues a session where it left off.
+func (m *Model) resumeCommand(provider, id string) string {
+	switch provider {
+	case "claude-code":
+		c := strings.TrimSpace(m.cfg.Agents.ClaudeCommand)
+		if c == "" {
+			c = "claude"
+		}
+		return withoutFlag(c, "--continue") + " --resume " + term.ShellQuote(id)
+	case "codex":
+		return m.agentCommand("codex", "", false) + " resume " + term.ShellQuote(id)
+	}
+	return ""
+}
+
+// withoutFlag drops a flag a configured command may carry (it would clash).
+func withoutFlag(c, flag string) string {
+	var out []string
+	for _, f := range strings.Fields(c) {
+		if f != flag {
+			out = append(out, f)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
 func windowName(branch string) string {
 	n := branch
 	if i := strings.LastIndexByte(n, '/'); i >= 0 {
@@ -99,6 +125,9 @@ func (m *Model) launch(path, branch string, l *Launch, setup []string) tea.Cmd {
 		}
 	}
 	agentCmd := m.agentCommand(l.Provider, l.Task, false)
+	if l.Resume != "" {
+		agentCmd = m.resumeCommand(l.Provider, l.Resume)
+	}
 	cmd := agentCmd
 	if len(setup) > 0 {
 		cmd = strings.Join(setup, "; ") + "; exec " + agentCmd

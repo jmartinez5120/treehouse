@@ -136,8 +136,11 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 	if o.kind == ovConfirm || o.kind == ovPrompt {
 		w = min(bw-4, 84)
 	}
-	if o.kind == ovRepos || o.kind == ovBrowse || o.kind == ovMenu {
+	if o.kind == ovRepos || o.kind == ovBrowse {
 		w = min(bw-4, 104)
+	}
+	if o.kind == ovMenu {
+		w = min(bw-4, 120) // session titles and notes need the room
 	}
 	if w < 20 {
 		return body

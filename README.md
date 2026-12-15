@@ -36,15 +36,16 @@ One Tree watches several repositories at once. The Bridge lists the worktrees of
 all of them in one list, each lane titled with its repository, and anything
 waiting on you sorts to the top whichever repository it is in.
 
-- **Onboard** a repository with `a` on the Bridge (tab completes folders; any
-  folder inside a repository works), by running `onet` inside it, or from the
-  shell: `onet add ~/src/api ~/src/web`. The list is saved in your settings
-  (`repos = [...]`).
-- **`b`** browses a folder (say `~/git`) and lists the repositories in it with
-  their branches: `space` onboards or removes the selected one, `A` onboards all of
-  them, `→`/`←` walk into folders and back up, `c` jumps to a path. Linked
-  worktrees show as "worktree of …" and onboard their repository. One Tree
-  remembers the folder (`repos_dir`).
+- **Add repositories** with `a`. The first time, One Tree asks where your
+  repositories are (say `~/git`; tab completes) and remembers it (`repos_dir`).
+  Then `a` lists every repository in that folder with its branch: `space` adds or
+  removes the selected one, `A` adds all of them, `→`/`←` walk into folders and
+  back up, `c` changes the location. Linked worktrees show as "worktree of …" and
+  add their repository. Giving one repository's own path instead lists its folder
+  with it selected. You can also run `onet` inside a repository, or
+  `onet add ~/src/api ~/src/web` from the shell. The list is saved in your
+  settings (`repos = [...]`).
+- **Remove** one from its lanes' `⏎` menu (`R`), the list (`space` again), or `O`.
 - **`O`** lists the repositories: `d` removes one (only stops watching; nothing on
   disk changes), `⏎` filters the Bridge to it. `onet repos` and
   `onet remove <dir>` do the same from the shell.
@@ -57,8 +58,10 @@ waiting on you sorts to the top whichever repository it is in.
 
 ### Worktrees and agents
 
-- Press `n` to create a worktree. The **repository** field (←→) picks where it is
-  created; it starts on the repository of the selected lane. By default it opens Claude Code (or Codex, or a shell)
+- Press `n` to create a worktree. The **repository** field picks where it is created:
+  ⏎ (or a click) opens a list of your repositories with their paths and worktree
+  counts; type to filter, ↑↓ and ⏎ to choose, esc to close. It starts on the
+  repository of the selected lane. By default it opens Claude Code (or Codex, or a shell)
   there, waiting for you. Open **start working right away** to send a task,
   run setup and copy `.env*`.
 - `⏎` (or a click on the selected lane) opens the worktree's menu:
@@ -68,6 +71,13 @@ waiting on you sorts to the top whichever repository it is in.
     Code, Codex, Gemini CLI, Cursor Agent, opencode, Copilot, Amp, Aider, …); `←→`
     picks Claude's model (default, opus, sonnet, haiku). Claude started this way
     still reports to the Bridge through its hooks.
+  - **resume a session:** the last 5 Claude Code and Codex sessions that ran in
+    the worktree, read from their own files (so sessions from before One Tree
+    count too), with session id, model, when and the first prompt. `c` continues
+    the latest; `←→` picks a new terminal or *here* (One Tree's tmux). Runs
+    `claude --resume <id>` / `codex resume <id>`. A session still running is not
+    offered; one active minutes ago that One Tree isn't tracking is flagged. The
+    menu's header shows the current session's full id and model; `Y` copies it.
   - **worktree:** `o` editor, `f` Finder, `y` copy the path, `p` PR, `r` rebase,
     `m` merge the base in
   - **delete:** `d` the worktree (keeps the branch) or `D` with its branch, after
@@ -76,6 +86,9 @@ waiting on you sorts to the top whichever repository it is in.
   The new window opens in the terminal One Tree runs in (Terminal.app, iTerm2,
   Ghostty, WezTerm, kitty, Alacritty, or a tmux window); change it in Settings →
   new terminal, or set `terminal = "my-term --cwd {dir} -e sh -c {cmd}"`.
+- `M` toggles **select mode**: One Tree hands the mouse to your terminal so you can
+  highlight and copy any text (session ids, paths, log lines, pop-ups included);
+  `✂ SELECT` shows in the header while it's on, and `M` again brings clicks back.
 - `?` lists every key.
 
 ### Branches agents make

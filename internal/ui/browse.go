@@ -171,7 +171,7 @@ func (m *Model) openBrowser(dir string) {
 		dir = m.defaultReposDir()
 	}
 	br := &browser{}
-	m.ov = &overlay{kind: ovBrowse, title: "REPOSITORIES IN A FOLDER", border: theme.Hi, br: br}
+	m.ov = &overlay{kind: ovBrowse, title: "ADD REPOSITORIES", border: theme.Hi, br: br}
 	m.browseTo(dir, "")
 }
 
@@ -239,9 +239,14 @@ func (m *Model) browseRows(inner, maxH int) []Row {
 			}
 		}
 	}
-	count := fmt.Sprintf("   %s · %d onboarded", plural(repos, "repository"), onb)
-	rows = append(rows, row(sb(tailPath(config.Tilde(br.dir), max(12, inner-width(count))), theme.FG).z("ovkey:c"),
-		s(count, theme.Dim)))
+	count := fmt.Sprintf("   %s · %d added", plural(repos, "repository"), onb)
+	change := "  c change location"
+	loc := "⌂ "
+	if config.Tilde(br.dir) != m.cfg.ReposDir {
+		loc = "  " // walked away from the saved location
+	}
+	rows = append(rows, row(s(loc, theme.Hi), sb(tailPath(config.Tilde(br.dir), max(12, inner-width(count)-width(change)-2)), theme.FG).z("ovkey:c"),
+		s(count, theme.Dim), s(change, theme.Hi).z("ovkey:c")))
 	if br.err != "" {
 		rows = append(rows, row(s("✗ "+br.err, theme.Err)))
 	}
@@ -308,12 +313,12 @@ func (m *Model) browseRows(inner, maxH int) []Row {
 		return []Seg{sb(k, theme.Hi).z("ovkey:" + id), s(" "+label+"   ", theme.Dim).z("ovkey:" + id)}
 	}
 	var hint []Seg
-	for _, x := range [][3]string{{"space", "space", "onboard / remove"}, {"→", "right", "open folder"}, {"←", "left", "up"},
-		{"A", "A", "onboard all here"}, {"c", "c", "go to path"}, {"esc", "esc", "close"}} {
+	for _, x := range [][3]string{{"space", "space", "add / remove"}, {"→", "right", "open folder"}, {"←", "left", "up"},
+		{"A", "A", "add all here"}, {"c", "c", "change location"}, {"esc", "esc", "close"}} {
 		hint = append(hint, key(x[0], x[1], x[2])...)
 	}
 	rows = append(rows, row(hint...))
-	rows = append(rows, row(s("✓ onboarded  ◌ watched  ○ not watched  ▸ folder · removing only stops watching", theme.Dim)))
+	rows = append(rows, row(s("✓ added  ◌ watched (found through an agent)  ○ not added  ▸ folder · removing only stops watching", theme.Dim)))
 	return rows
 }
 
@@ -325,7 +330,7 @@ func (m *Model) browseKey(k tea.KeyMsg) tea.Cmd {
 	}
 	page := max(4, m.h-14)
 	switch k.String() {
-	case "esc", "q", "b":
+	case "esc", "q":
 		m.closeBrowser()
 	case "up", "k":
 		br.sel--
@@ -377,19 +382,12 @@ func (m *Model) browseKey(k tea.KeyMsg) tea.Cmd {
 			}
 		}
 		if n == 0 {
-			m.setFlash("every repository in "+config.Tilde(br.dir)+" is already onboarded", false)
+			m.setFlash("every repository in "+config.Tilde(br.dir)+" is already added", false)
 		} else {
-			m.setFlash(fmt.Sprintf("onboarded %s from %s", plural(n, "repository"), config.Tilde(br.dir)), false)
+			m.setFlash(fmt.Sprintf("added %s from %s", plural(n, "repository"), config.Tilde(br.dir)), false)
 		}
 	case "c", "/":
-		from := br.dir
-		ov := m.promptOverlay("GO TO A FOLDER", config.Tilde(from)+"/", "a folder to list · tab completes", func(m *Model, v string) tea.Cmd {
-			m.openBrowser(strings.TrimSpace(v))
-			return nil
-		})
-		ov.paths, ov.action = true, "open"
-		m.saveReposDir(from)
-		m.ov = ov
+		m.askLocation(br.dir)
 	}
 	if m.ov != nil && m.ov.br == br {
 		br.sel = clamp(br.sel, 0, max(0, len(br.entries)-1))
@@ -427,26 +425,15 @@ func (m *Model) browseToggle(e browseEntry) {
 	case err != nil:
 		m.setFlash("watching "+name+", but settings were not saved: "+err.Error(), true)
 	default:
-		m.setFlash("onboarded "+name+" · its worktrees join the Bridge", false)
+		m.setFlash("added "+name+" · its worktrees join the Bridge", false)
 		if m.nw != nil {
 			m.nwSetRepo(r)
 		}
 	}
 }
 
+// closeBrowser closes it. The location stays what you set (c), wherever
+// you walked to.
 func (m *Model) closeBrowser() {
-	if br := m.ov.br; br != nil {
-		m.saveReposDir(br.dir)
-	}
 	m.ov = nil
-}
-
-// saveReposDir remembers the folder the browser was last in.
-func (m *Model) saveReposDir(dir string) {
-	t := config.Tilde(dir)
-	if dir == "" || m.cfg.ReposDir == t {
-		return
-	}
-	m.cfg.ReposDir = t
-	_ = config.Save(m.cfg)
 }

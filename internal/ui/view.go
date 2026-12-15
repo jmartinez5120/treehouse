@@ -105,6 +105,10 @@ func (m *Model) header() string {
 		segs = append(segs, s(" ", theme.FG))
 	}
 	var right []Seg
+	if m.selectOn {
+		// Not just color: the glyph and the word say it too.
+		right = append(right, fillb(" ✂ SELECT · M ", theme.On, theme.Hi).z("key:M"), s(" ", theme.Dim))
+	}
 	if n := m.waitingCount(); n > 0 {
 		right = append(right, sb(fmt.Sprintf("◈ %d waiting on you", n), theme.Err), s(" · ", theme.Dim))
 	}
@@ -130,6 +134,9 @@ func shortErr(e string) string {
 type key struct{ k, label string }
 
 func (m *Model) footerKeys() ([]key, string) {
+	if m.nw != nil && m.nw.pick != nil {
+		return []key{{"type", "filter"}, {"↑↓", "move"}, {"⏎", "choose"}, {"esc", "close"}}, "CHOOSE REPOSITORY"
+	}
 	if m.nw != nil {
 		return []key{{"tab", "next field"}, {"space", "open/close autostart"}, {"⏎", "create"}, {"^s", "create only"}, {"esc", "cancel"}}, "INSERT"
 	}
@@ -138,19 +145,22 @@ func (m *Model) footerKeys() ([]key, string) {
 	}
 	switch m.scr {
 	case scrAgents:
-		return []key{{"←↑↓→", "move"}, {"⏎", "actions"}, {"i", "message"}, {"s", "stop"}, {"R", "restart"}, {"l", "full log"}, {"z", "zoom pane"}, {"n", "new worktree"}, {"q", "quit"}}, "NORMAL"
+		return []key{{"←↑↓→", "move"}, {"⏎", "actions"}, {"i", "message"}, {"s", "stop"}, {"R", "restart"}, {"l", "full log"}, {"z", "zoom pane"}, {"n", "new worktree"}, {"M", "select text"}, {"q", "quit"}}, "NORMAL"
 	case scrPRs:
-		return []key{{"↑↓", "select"}, {"⏎", "open in browser"}, {"h", "hand to agent"}, {"r", "rebase"}, {"m", "merge"}, {"c", "checkout"}, {"R", "request review"}, {"d", "diff"}, {"n", "new worktree"}, {"q", "quit"}}, "NORMAL"
+		return []key{{"↑↓", "select"}, {"⏎", "open in browser"}, {"h", "hand to agent"}, {"r", "rebase"}, {"m", "merge"}, {"c", "checkout"}, {"R", "request review"}, {"d", "diff"}, {"n", "new worktree"}, {"M", "select text"}, {"q", "quit"}}, "NORMAL"
 	case scrCI:
-		return []key{{"↑↓", "select run"}, {"⏎", "open run"}, {"w", "watch"}, {"R", "re-run"}, {"h", "hand log to agent"}, {"l", "log"}, {"o", "open on GitHub"}, {"n", "new worktree"}}, "NORMAL"
+		return []key{{"↑↓", "select run"}, {"⏎", "open run"}, {"w", "watch"}, {"R", "re-run"}, {"h", "hand log to agent"}, {"l", "log"}, {"o", "open on GitHub"}, {"n", "new worktree"}, {"M", "select text"}}, "NORMAL"
 	case scrSettings:
 		return []key{{"tab", "next field"}, {"space", "toggle"}, {"⏎", "save"}, {"esc", "back"}}, "SETTINGS"
 	}
-	return []key{{"n", "new worktree"}, {"a", "add repo"}, {"b", "browse repos"}, {"O", "repos"}, {"⏎", "actions"}, {"i", "message"}, {"r", "rebase"}, {"p", "open PR"}, {"m", "merge"}, {"x", "kill agent"}, {"/", "filter"}, {"?", "help"}, {"q", "quit"}}, "NORMAL"
+	return []key{{"n", "new worktree"}, {"a", "add repo"}, {"O", "repos"}, {"⏎", "actions"}, {"i", "message"}, {"r", "rebase"}, {"p", "open PR"}, {"m", "merge"}, {"x", "kill agent"}, {"/", "filter"}, {"M", "select text"}, {"?", "help"}, {"q", "quit"}}, "NORMAL"
 }
 
 func (m *Model) footer() string {
 	keys, mode := m.footerKeys()
+	if m.selectOn {
+		mode = "✂ SELECT"
+	}
 	segs := []Seg{s(" ", theme.On)}
 	for _, k := range keys {
 		id := ""
