@@ -225,6 +225,13 @@ func (m *Model) openMenu(w *WT) {
 
 	// NEW TERMINAL ─ a separate window, with a shell or any AI CLI.
 	tsec := "OPEN IN A NEW TERMINAL · " + term.TerminalLabel(m.cfg.Agents.Terminal)
+	if t, ok := m.termTheme(path); ok {
+		add(menuItem{section: tsec, key: "T", label: "terminal theme: " + t.Name, note: t.Kind + " · " + t.Note + " · ⏎ change",
+			run: func(m *Model, _ string) tea.Cmd {
+				m.openThemePick(path, t.Name, func(n string) { m.setTermTheme(path, n) }, func() { m.openMenu(m.wtByPath(path)) })
+				return nil
+			}})
+	}
 	add(menuItem{section: tsec, key: "t", label: "shell", note: "your $SHELL in the worktree",
 		run: func(m *Model, _ string) tea.Cmd { return m.openTerminal(path, name, "", "shell") }})
 	for i, t := range m.installedCLIs() {
@@ -371,8 +378,9 @@ func (m *Model) confirmDelete(path, branch string, withBranch bool, risk string)
 func (m *Model) openTerminal(path, name, command, label string) tea.Cmd {
 	t := m.cfg.Agents.Terminal
 	where := term.TerminalLabel(t)
+	st := m.termStyle(path)
 	return func() tea.Msg {
-		if err := term.OpenWindow(t, path, windowName(name), command); err != nil {
+		if err := term.OpenWindow(t, path, windowName(name), command, st); err != nil {
 			return doneMsg{err: err}
 		}
 		return doneMsg{text: "opened " + label + " in " + name + " · new " + where + " window", refresh: true}
@@ -406,6 +414,12 @@ func (m *Model) menuRows(inner int) []Row {
 	}
 	if mn.sess != nil {
 		rows = append(rows, row(mn.sess...))
+	}
+	if t, ok := m.termTheme(mn.path); ok && m.cfg.Agents.ColorTerminals {
+		segs := append([]Seg{s("terminal ", theme.Dim)}, m.swatch(mn.path)...)
+		segs = append(segs, sb(t.Name, theme.FG), s("  ", theme.FG))
+		segs = append(append(segs, themePreview(t)...), s("   ", theme.FG), sb("T", theme.Hi), s(" change", theme.Dim))
+		rows = append(rows, Row{S: segs, BG: theme.None, Z: "ovkey:T"}) // a click opens the picker
 	}
 	section := ""
 	lw := 0

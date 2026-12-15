@@ -177,6 +177,10 @@ func (m *Model) onMouse(msg tea.MouseMsg) tea.Cmd {
 		if strings.HasPrefix(id, "ovkey:") {
 			return m.onKey(keyMsg(strings.TrimPrefix(id, "ovkey:")))
 		}
+		if strings.HasPrefix(id, "ovtheme:") && m.ov.kind == ovThemes {
+			n, _ := strconv.Atoi(strings.TrimPrefix(id, "ovtheme:"))
+			return m.themeClick(n)
+		}
 		if strings.HasPrefix(id, "ovmenu:") && m.ov.kind == ovMenu {
 			n, _ := strconv.Atoi(strings.TrimPrefix(id, "ovmenu:"))
 			return m.menuClick(n)
@@ -348,6 +352,10 @@ func (m *Model) clickNW(arg string) tea.Cmd {
 	}
 	nw.focus = f
 	m.nwFocus()
+	if f == fTheme {
+		m.nwPickTheme()
+		return nil
+	}
 	if f == fRepo {
 		// A click on the field opens the list; on an entry, picks it.
 		switch {

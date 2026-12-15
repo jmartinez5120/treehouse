@@ -13,6 +13,7 @@ import (
 
 	"onet/internal/config"
 	"onet/internal/theme"
+	"onet/internal/wtheme"
 )
 
 type nwField int
@@ -28,6 +29,7 @@ const (
 	fSetup0
 	fSetup1
 	fSetup2
+	fTheme // the new worktree's terminal theme
 )
 
 var providers = []struct{ id, label string }{{"claude-code", "Claude Code"}, {"codex", "Codex"}, {"shell", "none, shell only"}}
@@ -58,6 +60,7 @@ type newWT struct {
 	checked string
 	check   branchStatus
 	pick    *repoPick // the repository list, while open
+	theme   string    // its terminal theme (wtheme)
 }
 
 // repoPick is the New worktree form's repository list.
@@ -83,7 +86,7 @@ func (m *Model) openNewWT(branch string) {
 		m.setFlash("add a repository first: worktrees are created in one", true)
 		return
 	}
-	nw := &newWT{repo: r}
+	nw := &newWT{repo: r, theme: wtheme.Pick(m.themeUse()).Name}
 	mk := func() textinput.Model {
 		t := textinput.New()
 		t.Prompt = ""
@@ -348,7 +351,7 @@ func (nw *newWT) fullPath() string {
 }
 
 func (nw *newWT) fields() []nwField {
-	f := []nwField{fRepo, fBase, fBranch, fPath, fProvider, fAuto}
+	f := []nwField{fRepo, fBase, fBranch, fPath, fProvider, fTheme, fAuto}
 	if nw.auto {
 		f = append(f, fTask, fSetup0, fSetup1, fSetup2)
 	}
@@ -452,6 +455,10 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 			m.openRepoPick()
 			return nil
 		}
+		if nw.focus == fTheme {
+			m.nwPickTheme()
+			return nil
+		}
 		return m.createWT(true)
 	case "alt+enter", "ctrl+j":
 		if nw.focus == fTask {
@@ -479,6 +486,8 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 				nw.baseIdx = (nw.baseIdx + 1) % len(nw.bases)
 			case nw.focus == fRepo:
 				m.openRepoPick()
+			case nw.focus == fTheme:
+				m.nwPickTheme()
 			}
 			return nil
 		case "left", "h":
@@ -575,6 +584,10 @@ func (m *Model) createWT(launch bool) tea.Cmd {
 		}
 	}
 	repo := m.nw.repo.repo
+	if m.nw.theme != "" {
+		m.st.Themes[p.path] = m.nw.theme // before its first terminal opens
+		m.st.save()
+	}
 	m.nw = nil
 	m.setFlash("creating "+p.branch+" in "+repo.Name+"…", false)
 	return func() tea.Msg {
@@ -722,6 +735,16 @@ func (m *Model) viewNewWT(W, H int) ([]string, int) {
 		prov = append(prov, s(mark, theme.Agent).z(zn("nw", int(fProvider), i)), s(" "+lbl, theme.FG).z(zn("nw", int(fProvider), i)), s("   ", theme.FG))
 	}
 	rows = append(rows, Row{S: prov, BG: theme.None, Z: zn("nw", int(fProvider), -1)})
+	if t, ok := wtheme.Get(nw.theme); ok {
+		tbg := theme.Panel
+		if nw.focus == fTheme {
+			tbg = theme.Sel
+		}
+		ts := []Seg{lab(fTheme, "terminal"), {T: "██", Hex: t.Accent, BG: tbg}, fillb(padTo(" "+t.Name+" ▾", 22), theme.FG, tbg), s("  ", theme.FG)}
+		ts = append(ts, themePreview(t)...)
+		ts = append(ts, s("  ⏎ choose · "+t.Kind, theme.Dim))
+		rows = append(rows, Row{S: ts, BG: theme.None, Z: zn("nw", int(fTheme), -1)})
+	}
 	rows = append(rows, rule(inner, theme.Line))
 	caret := "▸"
 	if nw.auto {
@@ -834,4 +857,14 @@ func setupScript(root string) string {
 		}
 	}
 	return ""
+}
+
+// nwPickTheme opens the theme picker for the worktree being created.
+func (m *Model) nwPickTheme() {
+	nw := m.nw
+	m.openThemePick("", nw.theme, func(n string) {
+		if m.nw != nil {
+			m.nw.theme = n
+		}
+	}, nil)
 }

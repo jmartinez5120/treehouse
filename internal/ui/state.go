@@ -110,6 +110,8 @@ type persisted struct {
 	Handed    map[int64]string `json:"handed"` // run id → when handed to an agent
 	// Made: branches and worktrees agents created, by the worktree they ran in.
 	Made map[string][]MadeRec `json:"made"`
+	// Themes: each worktree's terminal theme, by path (termthemes.go).
+	Themes map[string]string `json:"terminal_themes"`
 }
 
 // prKey names a branch or PR ("#12") within one repository.
@@ -127,6 +129,9 @@ func loadPersisted() persisted {
 	}
 	if p.DraftsMade == nil {
 		p.DraftsMade = map[string]bool{}
+	}
+	if p.Themes == nil {
+		p.Themes = map[string]string{}
 	}
 	if p.Made == nil {
 		p.Made = map[string][]MadeRec{}

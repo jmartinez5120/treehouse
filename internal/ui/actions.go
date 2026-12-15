@@ -165,7 +165,7 @@ func (m *Model) spawn(path, branch string, l *Launch) tea.Cmd {
 		})
 	}
 	return func() tea.Msg {
-		p, err := term.Launch(mode, path, windowName(branch), l.Command, env)
+		p, err := term.LaunchStyled(mode, path, windowName(branch), l.Command, env, m.termStyle(path))
 		if err != nil {
 			return doneMsg{err: err}
 		}
@@ -355,6 +355,7 @@ func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch bool) tea.Cm
 		_ = term.Kill(l.Pane)
 	}
 	delete(m.st.Launches, path)
+	delete(m.st.Themes, path) // its theme is free again
 	m.st.save()
 	for k, s := range m.sessions {
 		if s.Worktree == path {

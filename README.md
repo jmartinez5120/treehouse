@@ -91,6 +91,28 @@ waiting on you sorts to the top whichever repository it is in.
   `✂ SELECT` shows in the header while it's on, and `M` again brings clicks back.
 - `?` lists every key.
 
+### Terminal themes
+
+With many terminal windows open they all look alike, so each worktree gets a
+**terminal theme**: its windows (Terminal.app, iTerm2, Ghostty, WezTerm, kitty,
+Alacritty) and tmux panes take its background, text, cursor and selection colors,
+the window title says `repo · branch` (until a CLI like Claude Code sets its own),
+and the `▎` bar down its lane on the Bridge is in the same accent (the repository
+name keeps the repository's color).
+
+- Themes are handed out automatically, least used first, so worktrees differ.
+- Change one from the worktree's `⏎` menu (`T`), or pick it in the New worktree
+  form (**terminal**). A tmux pane changes at once; other windows get it the next
+  time they open.
+- 34 themes, all dark (agents' CLIs expect a dark terminal):
+  - **sci-fi:** Matrix, Blade Runner, Tron, Dune, HAL 9000, Interstellar,
+    Nostromo, Ghost in the Shell, Her, Ex Machina, Akira, Arrival
+  - **AI:** Neural Net, Deep Blue, AlphaGo, Transformer, Claude, Copilot, Codex,
+    Gemini, Turing
+  - **software:** Commodore 64, VT100, Solarized, Windows 95, VS Code, GitHub,
+    Darcula, Dracula, Nord, Monokai, Xcode, Sublime Text, Game Boy
+- Turn it off in Settings → *terminals* (`color_terminals = false`).
+
 ### Branches agents make
 
 Agents often create branches inside a worktree on the fly (a dynamic workflow

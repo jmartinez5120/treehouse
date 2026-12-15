@@ -467,6 +467,7 @@ func (m *Model) onGit(r *repoState, s GitSnap) tea.Cmd {
 		m.noticeSwitches(r.git.WTs, s.WTs)
 	}
 	r.git = s
+	m.assignThemes(r)
 	var branches []string
 	for _, w := range s.WTs {
 		if w.Branch != "" {

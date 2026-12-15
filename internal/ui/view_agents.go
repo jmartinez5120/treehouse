@@ -157,6 +157,7 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 	}
 	if wt != nil && len(m.repos) > 1 {
 		title = append(title, sb(wt.R.repo.Name, m.repoTok(wt.R)), s(" · ", theme.Dim))
+		title = append(title, m.swatch(wt.Path)...)
 	}
 	title = append(title, sb(branch, theme.WT))
 	var meta string

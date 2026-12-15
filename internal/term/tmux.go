@@ -94,6 +94,15 @@ func Launch(mode, dir, name, command string, env map[string]string) (Pane, error
 	return p, nil
 }
 
+// LaunchStyled is Launch, then the pane gets the worktree's theme.
+func LaunchStyled(mode, dir, name, command string, env map[string]string, st *Style) (Pane, error) {
+	p, err := Launch(mode, dir, name, command, env)
+	if err == nil {
+		StylePane(p.ID, st)
+	}
+	return p, err
+}
+
 // Panes lists all panes on the server, keyed by pane id.
 func Panes() map[string]Pane {
 	out, err := tmux("list-panes", "-a", "-F", paneFmt)

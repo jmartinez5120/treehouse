@@ -76,7 +76,7 @@ func Resolve(t string) string {
 // OpenWindow opens a new terminal window in dir running command (empty: just
 // a shell). The window keeps a shell open after the command exits, so its
 // output stays readable.
-func OpenWindow(terminal, dir, title, command string) error {
+func OpenWindow(terminal, dir, title, command string, st *Style) error {
 	shell := os.Getenv("SHELL")
 	if shell == "" {
 		shell = "/bin/sh"
@@ -86,10 +86,15 @@ func OpenWindow(terminal, dir, title, command string) error {
 	if command != "" {
 		script += " && " + command
 	}
+	t := Resolve(terminal)
+	if st != nil && t != "terminal" && t != "iterm" && t != "tmux" {
+		// Other terminals take the colors as escape codes (OSC 10/11/12)
+		// written by the window itself before the command starts.
+		script = st.osc() + "; " + script
+	}
 	full := script + "; exec " + ShellQuote(shell) + " -l"
 	argv := []string{shell, "-lc", full}
 
-	t := Resolve(terminal)
 	switch {
 	case strings.Contains(t, "{cmd}"):
 		c := strings.ReplaceAll(t, "{dir}", ShellQuote(dir))
@@ -97,10 +102,30 @@ func OpenWindow(terminal, dir, title, command string) error {
 		return start("sh", "-c", c)
 	case t == "terminal":
 		// Terminal runs the script in the user's own shell.
-		return osascript(`tell application "Terminal"`, `do script "`+asQuote(script)+`"`, `activate`, `end tell`)
+		lines := []string{`tell application "Terminal"`, `set t to do script "` + asQuote(script) + `"`}
+		if st != nil {
+			lines = append(lines,
+				`set background color of t to `+st.rgb(st.BG),
+				`set normal text color of t to `+st.rgb(st.FG),
+				`set bold text color of t to `+st.rgb(st.Accent),
+				`set cursor color of t to `+st.rgb(st.Accent),
+				`set custom title of t to "`+asQuote(st.Title)+`"`,
+				`set title displays custom title of t to true`)
+		}
+		return osascript(append(lines, `activate`, `end tell`)...)
 	case t == "iterm":
-		return osascript(`tell application "iTerm"`, `create window with default profile`,
-			`tell current session of current window to write text "`+asQuote(script)+`"`, `activate`, `end tell`)
+		lines := []string{`tell application "iTerm"`, `set w to (create window with default profile)`, `tell current session of w`}
+		if st != nil {
+			lines = append(lines,
+				`set background color to `+st.rgb(st.BG),
+				`set foreground color to `+st.rgb(st.FG),
+				`set bold color to `+st.rgb(st.Accent),
+				`set cursor color to `+st.rgb(st.Accent),
+				`set selection color to `+st.rgb(st.Sel),
+				`set name to "`+asQuote(st.Title)+`"`)
+		}
+		lines = append(lines, `write text "`+asQuote(script)+`"`, `end tell`, `activate`, `end tell`)
+		return osascript(lines...)
 	case t == "ghostty":
 		if runtime.GOOS == "darwin" {
 			return start(append([]string{"open", "-na", "Ghostty", "--args", "--working-directory=" + dir, "-e"}, argv...)...)
@@ -125,12 +150,18 @@ func OpenWindow(terminal, dir, title, command string) error {
 		target := []string{}
 		if !Inside() {
 			if _, err := tmux("has-session", "-t", "="+SessionName); err != nil {
-				_, err := tmux("new-session", "-d", "-s", SessionName, "-n", title, "-c", dir, full)
+				out, err := tmux("new-session", "-d", "-P", "-F", "#{pane_id}", "-s", SessionName, "-n", title, "-c", dir, full)
+				if err == nil {
+					StylePane(strings.TrimSpace(out), st)
+				}
 				return err
 			}
 			target = []string{"-t", "=" + SessionName + ":"}
 		}
-		_, err := tmux(append(append([]string{"new-window"}, target...), "-n", title, "-c", dir, full)...)
+		out, err := tmux(append(append([]string{"new-window", "-P", "-F", "#{pane_id}"}, target...), "-n", title, "-c", dir, full)...)
+		if err == nil {
+			StylePane(strings.TrimSpace(out), st)
+		}
 		return err
 	case t == "linux":
 		for _, c := range [][]string{
@@ -174,4 +205,42 @@ func osascript(lines ...string) error {
 // asQuote escapes s for an AppleScript string literal.
 func asQuote(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s)
+}
+
+// Style colors a terminal window or tmux pane (a worktree's terminal theme).
+type Style struct {
+	Title               string
+	BG, FG, Accent, Sel string // #RRGGBB
+	RGB16               func(hex string) string
+}
+
+func (s *Style) rgb(hex string) string {
+	if s.RGB16 != nil {
+		return s.RGB16(hex)
+	}
+	return "{0, 0, 0}"
+}
+
+// osc is the shell command that sets the colors and title through escape
+// codes: OSC 11 background, 10 text, 12 cursor, 17 selection, 2 title.
+func (s *Style) osc() string {
+	seq := "\\033]11;" + s.BG + "\\007\\033]10;" + s.FG + "\\007\\033]12;" + s.Accent + "\\007\\033]17;" + s.Sel + "\\007\\033]2;%s\\007"
+	return "printf '" + seq + "' " + ShellQuote(s.Title)
+}
+
+// StylePane gives a tmux pane the style's colors (its own pane style, so
+// panes split side by side keep theirs) and borders in its accent.
+func StylePane(pane string, st *Style) {
+	if pane == "" || st == nil {
+		return
+	}
+	style := "bg=" + st.BG + ",fg=" + st.FG
+	for _, opt := range []string{"window-style", "window-active-style"} {
+		if _, err := tmux("set-option", "-p", "-t", pane, opt, style); err != nil {
+			_, _ = tmux("select-pane", "-t", pane, "-P", style) // tmux before 3.0
+			break
+		}
+	}
+	_, _ = tmux("set-option", "-p", "-t", pane, "pane-active-border-style", "fg="+st.Accent)
+	_, _ = tmux("select-pane", "-t", pane, "-T", st.Title)
 }

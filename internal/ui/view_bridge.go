@@ -200,13 +200,12 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	}
 	var rows []Row
 	for i := first; i < len(ls) && i < first+visible; i++ {
-		many := len(m.repos) > 1
-		lane := m.laneRows(ls[i], i == sel, inner-btoi(many))
+		bar, hasBar := m.laneBar(ls[i])
+		lane := m.laneRows(ls[i], i == sel, inner-btoi(hasBar))
 		for k := range lane {
 			lane[k].Z = zf("wt", i)
-			if many {
-				// A bar in the repository's color runs down the lane.
-				lane[k].S = append([]Seg{s("▎", m.repoTok(ls[i].R))}, lane[k].S...)
+			if hasBar {
+				lane[k].S = append([]Seg{bar}, lane[k].S...)
 			}
 		}
 		rows = append(rows, lane...)
@@ -854,4 +853,14 @@ func (m *Model) lastEditOf(path, file string) time.Time {
 		}
 	}
 	return time.Time{}
+}
+
+// laneBar is the bar down a lane's left edge: in its terminal theme's accent
+// (so a window can be matched to its lane), else in its repository's color.
+// The repository's name keeps the repository's color either way.
+func (m *Model) laneBar(wt *WT) (Seg, bool) {
+	acc := m.accent(wt.Path)
+	b := s("▎", m.repoTok(wt.R))
+	b.Hex = acc
+	return b, len(m.repos) > 1 || acc != ""
 }

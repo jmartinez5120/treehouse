@@ -80,6 +80,7 @@ func (m *Model) openSettings() tea.Cmd {
 		radio(1, "open sessions in", &w.Agents.OpenIn, []string{"tmux-window", "tmux-split", "built-in"}, []string{"tmux window", "tmux split", "built-in pane"}),
 		radio(1, "new terminal", &w.Agents.Terminal, term.Terminals, []string{"auto (" + term.TerminalLabel("auto") + ")", "Terminal", "iTerm2", "Ghostty", "WezTerm", "kitty", "Alacritty", "tmux"}),
 		text(1, "max live agents", &f.maxLive, 6),
+		checks(1, "terminals", []*bool{&w.Agents.ColorTerminals}, []string{"color each worktree's terminals with its theme"}),
 		{kind: sfTheme, section: 2, label: "theme", str: &w.Theme},
 		text(3, "poll every", &w.GitHub.Poll, 8),
 		checks(3, "notify me on", []*bool{&w.GitHub.NotifyChecksFail, &w.GitHub.NotifyReviewRequested, &w.GitHub.NotifyConflict, &w.GitHub.NotifyPush},

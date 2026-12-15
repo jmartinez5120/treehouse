@@ -19,6 +19,7 @@ const (
 	ovRepos  // the repositories list (repos.go)
 	ovBrowse // the repository browser (browse.go)
 	ovMenu   // a worktree's menu (menu.go)
+	ovThemes // the terminal theme picker (termthemes.go)
 )
 
 type overlay struct {
@@ -38,6 +39,7 @@ type overlay struct {
 	action   string // ovPrompt: what ⏎ does ("send" when empty)
 	br       *browser
 	menu     *wtMenu
+	tp       *themePick
 }
 
 func confirmOverlay(title, question string, yes func(m *Model) tea.Cmd) *overlay {
@@ -106,6 +108,8 @@ func (m *Model) overlayKey(k tea.KeyMsg) tea.Cmd {
 		return m.browseKey(k)
 	case ovMenu:
 		return m.menuKey(k)
+	case ovThemes:
+		return m.themePickKey(k)
 	case ovText:
 		page := m.h - 8
 		switch k.String() {
@@ -139,7 +143,7 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 	if o.kind == ovRepos || o.kind == ovBrowse {
 		w = min(bw-4, 104)
 	}
-	if o.kind == ovMenu {
+	if o.kind == ovMenu || o.kind == ovThemes {
 		w = min(bw-4, 120) // session titles and notes need the room
 	}
 	if w < 20 {
@@ -179,6 +183,9 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 		h = len(rows) + 2
 	case ovMenu:
 		rows = m.menuRows(w - 4)
+		h = len(rows) + 2
+	case ovThemes:
+		rows = m.themePickRows(w-4, bh-2)
 		h = len(rows) + 2
 	case ovText:
 		h = bh - 2

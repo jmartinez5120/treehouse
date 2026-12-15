@@ -31,6 +31,9 @@ type Agents struct {
 	// alacritty, tmux, or a command template with {dir} and {cmd}.
 	Terminal string `toml:"terminal"`
 	MaxLive  int    `toml:"max_live"`
+	// ColorTerminals gives each worktree's terminal windows and tmux panes
+	// its own theme (picked per worktree), matching its lane's swatch.
+	ColorTerminals bool `toml:"color_terminals"`
 }
 
 type GitHub struct {
@@ -84,6 +87,7 @@ func Default() Config {
 			CodexCommand:    "codex",
 			OpenIn:          "tmux-window",
 			Terminal:        "auto",
+			ColorTerminals:  true,
 			MaxLive:         4,
 		},
 		GitHub: GitHub{
