@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="One Tree: mission control for AI coding agents across git worktrees" width="100%">
+  <img src="docs/assets/hero.svg?v=2" alt="One Tree: mission control for AI coding agents across git worktrees" width="100%">
 </p>
 
 <p align="center">
