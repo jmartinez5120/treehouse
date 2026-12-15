@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-// SessionName is the tmux session One Tree uses when it is not itself inside tmux.
-const SessionName = "onet"
+// SessionName is the tmux session Treehouse uses when it is not itself inside tmux.
+const SessionName = "th"
 
 // Pane is a tmux pane.
 type Pane struct {
@@ -31,7 +31,7 @@ func Available() bool {
 	return err == nil
 }
 
-// Inside reports whether One Tree runs inside tmux.
+// Inside reports whether Treehouse runs inside tmux.
 func Inside() bool { return os.Getenv("TMUX") != "" }
 
 func tmux(args ...string) (string, error) {
@@ -121,12 +121,12 @@ func Panes() map[string]Pane {
 // SendText pastes text into the pane (bracketed paste, so multi-line prompts
 // arrive as one message) and presses Enter.
 func SendText(pane, text string, enter bool) error {
-	cmd := exec.Command("tmux", "load-buffer", "-b", "onet", "-")
+	cmd := exec.Command("tmux", "load-buffer", "-b", "th", "-")
 	cmd.Stdin = strings.NewReader(text)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("tmux load-buffer: %s", strings.TrimSpace(string(out)))
 	}
-	if _, err := tmux("paste-buffer", "-p", "-d", "-b", "onet", "-t", pane); err != nil {
+	if _, err := tmux("paste-buffer", "-p", "-d", "-b", "th", "-t", pane); err != nil {
 		return err
 	}
 	if enter {
@@ -160,7 +160,7 @@ func Respawn(pane, dir, command string) error {
 	return err
 }
 
-// Focus switches the current tmux client to the pane (One Tree inside tmux).
+// Focus switches the current tmux client to the pane (Treehouse inside tmux).
 func Focus(p Pane) error {
 	if _, err := tmux("select-window", "-t", p.Window); err != nil {
 		return err
@@ -173,7 +173,7 @@ func Focus(p Pane) error {
 }
 
 // AttachCmd returns a command that hands the whole terminal to the pane's
-// tmux session (One Tree outside tmux). Detach (prefix d) returns to One Tree.
+// tmux session (Treehouse outside tmux). Detach (prefix d) returns to Treehouse.
 func AttachCmd(p Pane) *exec.Cmd {
 	return exec.Command("tmux", "attach-session", "-t", p.Session, ";", "select-window", "-t", p.Window, ";", "select-pane", "-t", p.ID)
 }

@@ -11,11 +11,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/git"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // addWebRepo adds a second repository with one worktree whose agent is
@@ -291,8 +291,8 @@ func TestCompleteDir(t *testing.T) {
 }
 
 func TestNoRepositoriesYet(t *testing.T) {
-	t.Setenv("ONET_HOME", t.TempDir())
-	t.Setenv("ONET_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
+	t.Setenv("TH_HOME", t.TempDir())
+	t.Setenv("TH_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
 	m := New(Options{Config: config.Default()})
 	m.w, m.h = 130, 40
 	for _, sc := range []screen{scrBridge, scrAgents, scrPRs, scrCI} {
@@ -516,7 +516,7 @@ func TestMenuRemovesTheRepository(t *testing.T) {
 	}
 	m.onKey(tea.KeyMsg{Type: tea.KeyEnter})
 	out := checkFrame(t, m, "menu")
-	if !strings.Contains(out, "REPOSITORY · "+r.repo.Name) || !strings.Contains(out, "from One Tree") {
+	if !strings.Contains(out, "REPOSITORY · "+r.repo.Name) || !strings.Contains(out, "from Treehouse") {
 		t.Fatal("the menu does not offer to remove the repository")
 	}
 	m.onKey(keyMsg("R"))

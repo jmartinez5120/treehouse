@@ -1,9 +1,9 @@
-// Package wtheme holds the terminal themes One Tree gives worktrees, so the
+// Package wtheme holds the terminal themes Treehouse gives worktrees, so the
 // many terminal windows of many worktrees can be told apart at a glance: each
 // worktree's windows (and tmux panes) get its theme, and its lane on the
 // Bridge shows the same accent.
 //
-// These are palettes for the terminals, not for One Tree's own UI (that is
+// These are palettes for the terminals, not for Treehouse's own UI (that is
 // internal/theme). Every background is dark: Claude Code, Codex and most
 // CLIs default to colors made for a dark terminal.
 package wtheme

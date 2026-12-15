@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // lanes returns the worktrees in display order (filtered and sorted).
@@ -215,9 +215,9 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	case len(m.repos) == 0:
 		rows = append(rows, row(s("No repositories yet.", theme.FG)), blank(),
 			row(sb("a", theme.Hi).z("onboard"), s(" add repositories", theme.FG).z("onboard")),
-			row(s("or run onet inside one · onet add <dir>", theme.Dim)), blank(),
+			row(s("or run th inside one · th add <dir>", theme.Dim)), blank(),
 			row(s("Agents in any repository show up here once", theme.Dim)),
-			row(s("their hooks report (onet install-hooks --global).", theme.Dim)))
+			row(s("their hooks report (th install-hooks --global).", theme.Dim)))
 	case len(ls) == 0 && m.filter != "":
 		rows = append(rows, row(s("no worktree matches "+m.filter+" · / then ⏎ clears", theme.Dim)))
 	case len(ls) == 0:
@@ -547,7 +547,7 @@ func (m *Model) paneAgent(w, h int) []string {
 		if id := sess.shortID(); id != "" {
 			meta += " · session " + id
 		} else {
-			meta += " · started by One Tree, waiting for its first hook"
+			meta += " · started by Treehouse, waiting for its first hook"
 		}
 		if sess.Pid > 0 {
 			meta += fmt.Sprintf(" · pid %d", sess.Pid)

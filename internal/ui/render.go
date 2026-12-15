@@ -9,7 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // Seg is a run of text in one theme token. Views build rows of segments; the

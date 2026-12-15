@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Terminals One Tree can open a new window in. "auto" picks the one One Tree
+// Terminals Treehouse can open a new window in. "auto" picks the one Treehouse
 // itself runs in; anything containing {cmd} is a custom command template
 // (with {dir} for the folder), run through sh.
 var Terminals = []string{"auto", "terminal", "iterm", "ghostty", "wezterm", "kitty", "alacritty", "tmux"}
@@ -38,7 +38,7 @@ func TerminalLabel(t string) string {
 	return "custom command"
 }
 
-// Resolve turns "auto" (or "") into the terminal One Tree runs in.
+// Resolve turns "auto" (or "") into the terminal Treehouse runs in.
 func Resolve(t string) string {
 	t = strings.TrimSpace(t)
 	if t != "" && t != "auto" {
@@ -179,7 +179,7 @@ func OpenWindow(terminal, dir, title, command string, st *Style) error {
 	return fmt.Errorf("can't open a terminal window here · set one in Settings (,) → new terminal")
 }
 
-// start runs a launcher detached: the window outlives One Tree.
+// start runs a launcher detached: the window outlives Treehouse.
 func start(argv ...string) error {
 	c := exec.Command(argv[0], argv[1:]...)
 	c.Stdin, c.Stdout, c.Stderr = nil, nil, nil

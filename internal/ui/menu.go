@@ -10,11 +10,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/agent"
-	"onet/internal/config"
-	"onet/internal/hook"
-	"onet/internal/term"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/agent"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/hook"
+	"github.com/jmartinez5120/treehouse/internal/term"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // ⏎ on a worktree opens this menu: what to do with it, from attaching to its
@@ -39,7 +39,7 @@ type wtMenu struct {
 	sess         []Seg // "session <id> · <model> · <provider>"
 }
 
-// cliTool is an AI coding CLI One Tree can open in a new terminal.
+// cliTool is an AI coding CLI Treehouse can open in a new terminal.
 type cliTool struct {
 	id, label, bin string
 	models         []string // values for --model; "" first = the CLI's default
@@ -135,7 +135,7 @@ func (m *Model) openMenu(w *WT) {
 	var items []menuItem
 	add := func(it menuItem) { items = append(items, it) }
 
-	// AGENT ─ the session One Tree runs (or watches) here.
+	// AGENT ─ the session Treehouse runs (or watches) here.
 	sess := m.sessionFor(path)
 	pane, hasPane := m.paneFor(path)
 	_ = pane
@@ -150,10 +150,10 @@ func (m *Model) openMenu(w *WT) {
 			run: func(m *Model, _ string) tea.Cmd { return m.attach(path, branch) }})
 	case sess != nil && sess.live():
 		add(menuItem{section: agentSec, key: "a", label: "attach to the running agent",
-			disabled: "it runs in a terminal One Tree did not open: switch to that window"})
+			disabled: "it runs in a terminal Treehouse did not open: switch to that window"})
 	default:
 		prov := providerLabel(m.cfg.Agents.DefaultProvider)
-		note := "in One Tree's tmux · ⏎ on the lane attaches"
+		note := "in Treehouse's tmux · ⏎ on the lane attaches"
 		if m.cfg.Agents.OpenIn == "built-in" || !term.Available() {
 			note = "takes this terminal until it exits"
 		}
@@ -167,7 +167,7 @@ func (m *Model) openMenu(w *WT) {
 				return m.msgIn.Focus()
 			}}
 		if !hasPane {
-			it.disabled = "only agents One Tree opened can be typed into"
+			it.disabled = "only agents Treehouse opened can be typed into"
 		}
 		add(it)
 	}
@@ -207,7 +207,7 @@ func (m *Model) openMenu(w *WT) {
 			run: func(m *Model, v string) tea.Cmd { return m.resume(path, branch, name, p, v == "here") }}
 		tracked := m.sessionByID(p.Provider, p.ID)
 		if tracked == nil && time.Since(p.Last) < 5*time.Minute {
-			// Written to moments ago by a session One Tree doesn't track:
+			// Written to moments ago by a session Treehouse doesn't track:
 			// it may be open in some terminal; resuming would run it twice.
 			note = "⚠ active " + ago(p.Last) + " ago · may still be open · " + note
 		}
@@ -296,7 +296,7 @@ func (m *Model) openMenu(w *WT) {
 
 	// REPOSITORY ─ stop watching it (nothing on disk changes).
 	if r := w.R; r != nil {
-		add(menuItem{section: "REPOSITORY · " + r.repo.Name, key: "R", label: "remove " + r.label() + " from One Tree",
+		add(menuItem{section: "REPOSITORY · " + r.repo.Name, key: "R", label: "remove " + r.label() + " from Treehouse",
 			note: "stops watching it · nothing on disk changes",
 			run:  func(m *Model, _ string) tea.Cmd { m.confirmRemoveRepo(r); return nil }})
 	}
@@ -556,7 +556,7 @@ func (m *Model) menuClick(i int) tea.Cmd {
 }
 
 // pastFor lists the sessions that ran in a worktree, newest first: what
-// the CLIs keep on disk, plus sessions One Tree is tracking right now.
+// the CLIs keep on disk, plus sessions Treehouse is tracking right now.
 func (m *Model) pastFor(path string) []agent.Past {
 	past := agent.PastSessions(path, 30*24*time.Hour, 6)
 	have := map[string]bool{}
@@ -584,7 +584,7 @@ func (m *Model) pastFor(path string) []agent.Past {
 	return past
 }
 
-// resume continues a session: in a new terminal window, or in One Tree's
+// resume continues a session: in a new terminal window, or in Treehouse's
 // tmux like a fresh agent (queued past the live limit, hooks installed).
 func (m *Model) resume(path, branch, name string, p agent.Past, here bool) tea.Cmd {
 	if here {

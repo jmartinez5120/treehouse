@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" width="1280" height="470" role="img" aria-label="How One Tree works: repositories, worktrees, agents, signals, the Bridge">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" width="1280" height="470" role="img" aria-label="How Treehouse works: repositories, worktrees, agents, signals, the Bridge">
   <style>
     text { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
     .h { font-size: 13px; font-weight: 800; letter-spacing: 2.5px; }
@@ -62,7 +62,7 @@
   <!-- 4 signals -->
   <text x="790" y="58" class="n">04</text><text x="814" y="58" class="h" fill="#63B3ED">SIGNALS</text>
   <rect x="790" y="76" width="200" height="250" rx="12" fill="#14161C" stroke="#2D3240"/>
-  <text x="808" y="112" class="t">hooks → onet.sock</text><text x="808" y="130" class="d">every tool call, live</text>
+  <text x="808" y="112" class="t">hooks → th.sock</text><text x="808" y="130" class="d">every tool call, live</text>
   <text x="808" y="162" class="t">transcripts</text><text x="808" y="180" class="d">tokens · cost · context</text>
   <text x="808" y="212" class="t">git</text><text x="808" y="230" class="d">status · reflog · conflicts</text>
   <text x="808" y="262" class="t">GitHub</text><text x="808" y="280" class="d">PRs · checks · CI (ETag)</text>

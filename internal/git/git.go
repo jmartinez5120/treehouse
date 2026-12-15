@@ -1,4 +1,4 @@
-// Package git wraps the git commands One Tree needs.
+// Package git wraps the git commands Treehouse needs.
 package git
 
 import (
@@ -50,7 +50,7 @@ func exitCode(err error) int {
 	return -1
 }
 
-// Repo describes the repository One Tree manages.
+// Repo describes the repository Treehouse manages.
 type Repo struct {
 	Root   string // main worktree
 	Name   string // directory name, used in path templates

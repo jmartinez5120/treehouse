@@ -11,10 +11,10 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/config"
-	"onet/internal/git"
-	"onet/internal/term"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/term"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 type sfKind int
@@ -73,7 +73,7 @@ func (m *Model) openSettings() tea.Cmd {
 		text(0, "path template", &w.Worktrees.PathTemplate, 34),
 		text(0, "branch prefix", &w.Worktrees.BranchPrefix, 16),
 		radio(0, "after PR merges", &w.Worktrees.AfterMerge, []string{"remove", "keep", "ask"}, []string{"remove worktree + branch", "keep", "ask"}),
-		checks(0, "on create", []*bool{&w.Worktrees.RunSetupScript, &w.Worktrees.CopyEnv}, []string{"run .onet/setup.sh if present", "copy .env* from base"}),
+		checks(0, "on create", []*bool{&w.Worktrees.RunSetupScript, &w.Worktrees.CopyEnv}, []string{"run .th/setup.sh if present", "copy .env* from base"}),
 		radio(1, "default provider", &w.Agents.DefaultProvider, []string{"claude-code", "codex", "shell"}, []string{"Claude Code", "Codex", "shell only"}),
 		text(1, "claude command", &w.Agents.ClaudeCommand, 30),
 		text(1, "codex command", &w.Agents.CodexCommand, 30),

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"onet/internal/event"
-	"onet/internal/hook"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/hook"
 )
 
 // codexTail follows one Codex rollout file (~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl).

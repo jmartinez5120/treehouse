@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/git"
 )
 
 func gitAt(t *testing.T, dir string, args ...string) {

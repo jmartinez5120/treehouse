@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"onet/internal/agent"
+	"github.com/jmartinez5120/treehouse/internal/agent"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -83,7 +83,7 @@ func TestEnterOpensTheWorktreeMenu(t *testing.T) {
 
 func TestMenuDoesNotStartASecondAgent(t *testing.T) {
 	m := fixture(t)
-	// s2 (codex on fix/rate-limit-race) runs in a terminal One Tree did not open.
+	// s2 (codex on fix/rate-limit-race) runs in a terminal Treehouse did not open.
 	if cmd := m.sendToAgent("/wt/fix-rate-limit-race", "fix/rate-limit-race", "hi"); cmd != nil {
 		t.Error("sendToAgent started an agent next to a live one")
 	}

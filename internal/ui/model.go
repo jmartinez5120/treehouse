@@ -1,4 +1,4 @@
-// Package ui is the One Tree TUI (Bubble Tea).
+// Package ui is the Treehouse TUI (Bubble Tea).
 package ui
 
 import (
@@ -13,14 +13,14 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/agent"
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/git"
-	"onet/internal/server"
-	"onet/internal/term"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/agent"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/server"
+	"github.com/jmartinez5120/treehouse/internal/term"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 type screen int
@@ -104,7 +104,7 @@ type Model struct {
 
 // Options configure the TUI.
 type Options struct {
-	// Repo is the repository One Tree was started in, if any; it is
+	// Repo is the repository Treehouse was started in, if any; it is
 	// onboarded. Config.Repos lists the others.
 	Repo   *git.Repo
 	Config config.Config
@@ -567,7 +567,7 @@ func (m *Model) newSession(key, id, provider, wt string, started time.Time) *Ses
 	return s
 }
 
-// launchKey prefixes placeholder sessions for agents One Tree started that
+// launchKey prefixes placeholder sessions for agents Treehouse started that
 // have not reported through a hook or transcript yet.
 const launchKey = "launch:"
 

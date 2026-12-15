@@ -6,9 +6,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/term"
-	"onet/internal/theme"
-	"onet/internal/wtheme"
+	"github.com/jmartinez5120/treehouse/internal/term"
+	"github.com/jmartinez5120/treehouse/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/wtheme"
 )
 
 // Each worktree has a terminal theme: its terminal windows and tmux panes
@@ -17,7 +17,7 @@ import (
 // (least used first) and changed from the ⏎ menu or the New worktree form.
 //
 // The swatches below draw a terminal palette's own colors (Seg.Hex), like
-// Settings' theme previews do: they show a palette, not One Tree's UI.
+// Settings' theme previews do: they show a palette, not Treehouse's UI.
 
 // assignThemes gives every worktree of r without a theme one.
 func (m *Model) assignThemes(r *repoState) {

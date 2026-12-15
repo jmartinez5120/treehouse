@@ -1,4 +1,4 @@
-// One Tree: one place to create git worktrees, run AI coding agents in them,
+// Treehouse: one place to create git worktrees, run AI coding agents in them,
 // and watch git, GitHub PRs, conflicts and CI for all of them at once.
 package main
 
@@ -12,37 +12,37 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/git"
-	"onet/internal/hook"
-	"onet/internal/server"
-	"onet/internal/ui"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/hook"
+	"github.com/jmartinez5120/treehouse/internal/server"
+	"github.com/jmartinez5120/treehouse/internal/ui"
 )
 
 var version = "0.1.0"
 
-const usage = `One Tree — manage AI coding agents across git worktrees
+const usage = `Treehouse — manage AI coding agents across git worktrees
 
 usage:
-  onet [-C dir]                 open the TUI on every onboarded repository; started
-                                    inside a repository (or -C dir), it onboards that one too
-  onet add <dir>...             onboard repositories (any folder inside one)
-  onet remove <dir>...          stop watching repositories (nothing on disk is touched)
-  onet repos                    list onboarded repositories
-  onet hook                     Claude Code hook entry point (reads the hook JSON on stdin)
-  onet codex-notify <json>      Codex notify entry point
-  onet install-hooks [--global | <worktree>]
-                                    write One Tree's Claude Code hooks into a worktree's
-                                    .claude/settings.local.json (default: .) or ~/.claude/settings.json
-  onet emit                     forward NDJSON events from stdin to the running TUI
-  onet version
+  th [-C dir]                 open the TUI on every onboarded repository; started
+                              inside a repository (or -C dir), it onboards that one too
+  th add <dir>...             onboard repositories (any folder inside one)
+  th remove <dir>...          stop watching repositories (nothing on disk is touched)
+  th repos                    list onboarded repositories
+  th hook                     Claude Code hook entry point (reads the hook JSON on stdin)
+  th codex-notify <json>      Codex notify entry point
+  th install-hooks [--global | <worktree>]
+                              write Treehouse's Claude Code hooks into a worktree's
+                              .claude/settings.local.json (default: .) or ~/.claude/settings.json
+  th emit                     forward NDJSON events from stdin to the running TUI
+  th version
 
 files:
-  ~/.config/onet/config.toml    settings (per-repo overrides: <repo>/.onet.toml)
-  ~/.onet/onet.sock         event socket
-  ~/.onet/events.ndjson         event history
-  ~/.onet/state.json            sessions One Tree started
+  ~/.config/th/config.toml    settings (per-repo overrides: <repo>/.th.toml)
+  ~/.th/th.sock               event socket
+  ~/.th/events.ndjson         event history
+  ~/.th/state.json            sessions Treehouse started
 `
 
 func main() {
@@ -68,14 +68,14 @@ func main() {
 			manageRepos(os.Args[1], os.Args[2:])
 			return
 		case "version", "--version", "-v":
-			fmt.Println("onet", version)
+			fmt.Println("th", version)
 			return
 		case "help", "--help", "-h":
 			fmt.Print(usage)
 			return
 		}
 	}
-	fs := flag.NewFlagSet("onet", flag.ExitOnError)
+	fs := flag.NewFlagSet("th", flag.ExitOnError)
 	dir := fs.String("C", "", "repository directory")
 	fs.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	_ = fs.Parse(os.Args[1:])
@@ -83,7 +83,8 @@ func main() {
 }
 
 func run(dir string) {
-	// One Tree was called deckhand: move an existing install over (once).
+	// Treehouse was called One Tree (onet) and deckhand: move an existing
+	// install over (once).
 	start, _ := filepath.Abs(firstNonEmptyStr(dir, "."))
 	if r, err := git.Discover(start); err == nil {
 		start = r.Root
@@ -91,14 +92,14 @@ func run(dir string) {
 		start = ""
 	}
 	for _, n := range migrate(start) {
-		fmt.Fprintln(os.Stderr, "onet: "+n)
+		fmt.Fprintln(os.Stderr, "th: "+n)
 	}
-	// The global settings only: each repository adds its own .onet.toml.
+	// The global settings only: each repository adds its own .th.toml.
 	cfg, err := config.Load("")
 	if err != nil {
 		fail(fmt.Errorf("config: %w", err))
 	}
-	// Started inside a repository (or pointed at one with -C), One Tree
+	// Started inside a repository (or pointed at one with -C), Treehouse
 	// onboards it. Started anywhere else, it opens the onboarded ones.
 	var repo *git.Repo
 	explicit := dir != ""
@@ -138,7 +139,7 @@ func run(dir string) {
 	}
 }
 
-// manageRepos runs onet add | remove | repos.
+// manageRepos runs th add | remove | repos.
 func manageRepos(cmd string, args []string) {
 	cfg, err := config.Load("")
 	if err != nil {
@@ -165,7 +166,7 @@ func manageRepos(cmd string, args []string) {
 		}
 	case "remove":
 		if len(args) == 0 {
-			fail(errors.New("usage: onet remove <dir>..."))
+			fail(errors.New("usage: th remove <dir>..."))
 		}
 		for _, a := range args {
 			abs, _ := filepath.Abs(config.ExpandHome(a))
@@ -182,7 +183,7 @@ func manageRepos(cmd string, args []string) {
 		}
 	case "repos":
 		if len(cfg.Repos) == 0 {
-			fmt.Println("no repositories onboarded · onet add <dir>, or run onet inside one")
+			fmt.Println("no repositories onboarded · th add <dir>, or run th inside one")
 		}
 		for _, r := range cfg.Repos {
 			mark := "✓"
@@ -205,8 +206,8 @@ func installHooks(args []string) {
 		if err := hook.Install(p); err != nil {
 			fail(err)
 		}
-		fmt.Println("One Tree hooks installed in", p)
-		fmt.Println("Every Claude Code session now reports to One Tree while it runs; with One Tree closed the hooks do nothing.")
+		fmt.Println("Treehouse hooks installed in", p)
+		fmt.Println("Every Claude Code session now reports to Treehouse while it runs; with Treehouse closed the hooks do nothing.")
 		return
 	}
 	target := "."
@@ -217,11 +218,11 @@ func installHooks(args []string) {
 	if err := hook.InstallWorktree(abs); err != nil {
 		fail(err)
 	}
-	fmt.Println("One Tree hooks installed in", filepath.Join(abs, ".claude", "settings.local.json"))
+	fmt.Println("Treehouse hooks installed in", filepath.Join(abs, ".claude", "settings.local.json"))
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "onet:", err)
+	fmt.Fprintln(os.Stderr, "th:", err)
 	os.Exit(1)
 }
 

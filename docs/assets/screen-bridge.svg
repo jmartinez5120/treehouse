@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1316 772" width="1316" height="772" role="img" aria-label="onet — Bridge">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1316 772" width="1316" height="772" role="img" aria-label="th — Bridge">
 <style>
 text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:13.3px;white-space:pre}
 .b{font-weight:700}
@@ -10,20 +10,19 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <clipPath id="scr"><rect x="0" y="0" width="1316" height="772" rx="12"/></clipPath></defs>
 <rect width="1316" height="772" rx="12" fill="#0E0F13" stroke="#2D3240"/>
 <circle cx="22" cy="20" r="6" fill="#FC8181"/><circle cx="42" cy="20" r="6" fill="#F6E05E"/><circle cx="62" cy="20" r="6" fill="#68D391"/>
-<text x="658" y="25" text-anchor="middle" fill="#8A93A6">onet — Bridge</text>
+<text x="658" y="25" text-anchor="middle" fill="#8A93A6">th — Bridge</text>
 <rect x="18.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="26.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="34.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="42.0" y="40.0" width="64.0" height="17.0" fill="#14161C"/>
-<rect x="106.0" y="40.0" width="176.0" height="17.0" fill="#14161C"/>
-<rect x="282.0" y="40.0" width="80.0" height="17.0" fill="#D8DEE9"/>
-<rect x="362.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="370.0" y="40.0" width="80.0" height="17.0" fill="#14161C"/>
-<rect x="450.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="458.0" y="40.0" width="56.0" height="17.0" fill="#14161C"/>
-<rect x="514.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="522.0" y="40.0" width="48.0" height="17.0" fill="#14161C"/>
-<rect x="570.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="42.0" y="40.0" width="72.0" height="17.0" fill="#14161C"/>
+<rect x="114.0" y="40.0" width="176.0" height="17.0" fill="#14161C"/>
+<rect x="290.0" y="40.0" width="80.0" height="17.0" fill="#D8DEE9"/>
+<rect x="370.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="378.0" y="40.0" width="80.0" height="17.0" fill="#14161C"/>
+<rect x="458.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="466.0" y="40.0" width="56.0" height="17.0" fill="#14161C"/>
+<rect x="522.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="530.0" y="40.0" width="48.0" height="17.0" fill="#14161C"/>
 <rect x="578.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="586.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="594.0" y="40.0" width="144.0" height="17.0" fill="#14161C"/>
@@ -33,19 +32,19 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <rect x="794.0" y="40.0" width="192.0" height="17.0" fill="#14161C"/>
 <rect x="986.0" y="40.0" width="312.0" height="17.0" fill="#14161C"/>
 <text x="26.0" y="52.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">◈</text>
-<text x="42.0" y="52.9" fill="#D8DEE9" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">One Tree</text>
-<text x="106.0" y="52.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs"> ▸ acme/payments-api  </text>
-<text x="282.0" y="52.9" fill="#0E0F13" class="b" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 1 Bridge </text>
-<text x="370.0" y="52.9" fill="#D8DEE9" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 2 Agents </text>
-<text x="458.0" y="52.9" fill="#D8DEE9" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 3 PRs </text>
-<text x="522.0" y="52.9" fill="#D8DEE9" textLength="48.0" lengthAdjust="spacingAndGlyphs"> 4 CI </text>
+<text x="42.0" y="52.9" fill="#D8DEE9" class="b" textLength="72.0" lengthAdjust="spacingAndGlyphs">Treehouse</text>
+<text x="114.0" y="52.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs"> ▸ acme/payments-api  </text>
+<text x="290.0" y="52.9" fill="#0E0F13" class="b" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 1 Bridge </text>
+<text x="378.0" y="52.9" fill="#D8DEE9" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 2 Agents </text>
+<text x="466.0" y="52.9" fill="#D8DEE9" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 3 PRs </text>
+<text x="530.0" y="52.9" fill="#D8DEE9" textLength="48.0" lengthAdjust="spacingAndGlyphs"> 4 CI </text>
 <text x="578.0" y="52.9" fill="#D8DEE9" textLength="8.0" lengthAdjust="spacingAndGlyphs">…</text>
 <text x="594.0" y="52.9" fill="#FC8181" class="b" textLength="144.0" lengthAdjust="spacingAndGlyphs">◈ 1 waiting on you</text>
 <text x="738.0" y="52.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs"> · </text>
 <text x="762.0" y="52.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs">gh </text>
 <text x="786.0" y="52.9" fill="#68D391" textLength="8.0" lengthAdjust="spacingAndGlyphs">✓</text>
 <text x="794.0" y="52.9" fill="#8A93A6" textLength="192.0" lengthAdjust="spacingAndGlyphs"> authed · synced 14s ago</text>
-<text x="986.0" y="52.9" fill="#8A93A6" textLength="312.0" lengthAdjust="spacingAndGlyphs"> · 4 worktrees · 2 agents live · 13:42 </text>
+<text x="986.0" y="52.9" fill="#8A93A6" textLength="312.0" lengthAdjust="spacingAndGlyphs"> · 4 worktrees · 2 agents live · 14:01 </text>
 <text x="18.0" y="69.9" fill="#4FD1C5" textLength="24.0" lengthAdjust="spacingAndGlyphs">┌─ </text>
 <text x="42.0" y="69.9" fill="#4FD1C5" class="b" textLength="72.0" lengthAdjust="spacingAndGlyphs">WORKTREES</text>
 <text x="114.0" y="69.9" fill="#8A93A6" textLength="32.0" lengthAdjust="spacingAndGlyphs"> (4)</text>
@@ -152,7 +151,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="378.0" y="137.9" fill="#8A93A6" textLength="8.0" lengthAdjust="spacingAndGlyphs">…</text>
 <text x="394.0" y="137.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="137.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="137.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:32:17  </text>
+<text x="418.0" y="137.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:51:56  </text>
 <text x="498.0" y="137.9" fill="#90CDF3" textLength="56.0" lengthAdjust="spacingAndGlyphs">READ   </text>
 <text x="554.0" y="137.9" fill="#D8DEE9" textLength="128.0" lengthAdjust="spacingAndGlyphs">src/auth/pkce.ts</text>
 <text x="938.0" y="137.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
@@ -163,7 +162,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="18.0" y="154.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="394.0" y="154.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="154.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="154.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:33:17  </text>
+<text x="418.0" y="154.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:52:56  </text>
 <text x="498.0" y="154.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs">THINK  </text>
 <text x="554.0" y="154.9" fill="#8A93A6" textLength="368.0" lengthAdjust="spacingAndGlyphs">store code_verifier in session; S256 challenge</text>
 <text x="922.0" y="154.9" fill="#8A93A6" textLength="8.0" lengthAdjust="spacingAndGlyphs">…</text>
@@ -178,7 +177,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="314.0" y="171.9" fill="#68D391" class="b" textLength="72.0" lengthAdjust="spacingAndGlyphs">● WORKING</text>
 <text x="394.0" y="171.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="171.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="171.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:34:17  </text>
+<text x="418.0" y="171.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:53:56  </text>
 <text x="498.0" y="171.9" fill="#F6AD55" textLength="56.0" lengthAdjust="spacingAndGlyphs">EDIT   </text>
 <text x="554.0" y="171.9" fill="#D8DEE9" textLength="136.0" lengthAdjust="spacingAndGlyphs">src/auth/pkce.ts </text>
 <text x="690.0" y="171.9" fill="#68D391" textLength="24.0" lengthAdjust="spacingAndGlyphs">+42</text>
@@ -193,7 +192,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="42.0" y="188.9" fill="#8A93A6" textLength="200.0" lengthAdjust="spacingAndGlyphs">codex · 31m · 1 tool call</text>
 <text x="394.0" y="188.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="188.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="188.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:35:17  </text>
+<text x="418.0" y="188.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:54:56  </text>
 <text x="498.0" y="188.9" fill="#E2E8F0" textLength="56.0" lengthAdjust="spacingAndGlyphs">BASH   </text>
 <text x="554.0" y="188.9" fill="#D8DEE9" textLength="136.0" lengthAdjust="spacingAndGlyphs">pnpm test auth → </text>
 <text x="690.0" y="188.9" fill="#FC8181" textLength="152.0" lengthAdjust="spacingAndGlyphs">31 passed, 2 failed</text>
@@ -212,7 +211,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="226.0" y="205.9" fill="#D8DEE9" textLength="40.0" lengthAdjust="spacingAndGlyphs">↑5 ↓2</text>
 <text x="394.0" y="205.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="205.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="205.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:36:17  </text>
+<text x="418.0" y="205.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:55:56  </text>
 <text x="498.0" y="205.9" fill="#E2E8F0" textLength="56.0" lengthAdjust="spacingAndGlyphs">BASH   </text>
 <text x="554.0" y="205.9" fill="#D8DEE9" textLength="136.0" lengthAdjust="spacingAndGlyphs">pnpm test auth → </text>
 <text x="690.0" y="205.9" fill="#68D391" textLength="72.0" lengthAdjust="spacingAndGlyphs">33 passed</text>
@@ -227,7 +226,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="146.0" y="222.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">  edit src/middleware/auth.ts</text>
 <text x="394.0" y="222.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="222.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="222.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:37:17  </text>
+<text x="418.0" y="222.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:56:56  </text>
 <text x="498.0" y="222.9" fill="#F6AD55" textLength="56.0" lengthAdjust="spacingAndGlyphs">WRITE  </text>
 <text x="554.0" y="222.9" fill="#D8DEE9" textLength="272.0" lengthAdjust="spacingAndGlyphs">migrations/0042_pkce_verifier.sql </text>
 <text x="826.0" y="222.9" fill="#68D391" textLength="24.0" lengthAdjust="spacingAndGlyphs">+14</text>
@@ -239,7 +238,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="18.0" y="239.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="394.0" y="239.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="402.0" y="239.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="418.0" y="239.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:40:06  </text>
+<text x="418.0" y="239.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">13:59:45  </text>
 <text x="498.0" y="239.9" fill="#FC8181" class="b" textLength="56.0" lengthAdjust="spacingAndGlyphs">WAIT   </text>
 <text x="554.0" y="239.9" fill="#FFFFFF" textLength="320.0" lengthAdjust="spacingAndGlyphs">Claude needs your permission to use Bash</text>
 <text x="938.0" y="239.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
@@ -358,7 +357,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="402.0" y="426.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="938.0" y="426.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="946.0" y="426.9" fill="#F6AD55" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="962.0" y="426.9" fill="#8A93A6" textLength="48.0" lengthAdjust="spacingAndGlyphs">13:42 </text>
+<text x="962.0" y="426.9" fill="#8A93A6" textLength="48.0" lengthAdjust="spacingAndGlyphs">14:01 </text>
 <text x="1010.0" y="426.9" fill="#D8DEE9" textLength="232.0" lengthAdjust="spacingAndGlyphs">#409 2 commits pushed (codex)</text>
 <text x="1290.0" y="426.9" fill="#F6AD55" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="18.0" y="443.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
@@ -366,7 +365,7 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="402.0" y="443.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="938.0" y="443.9" fill="#FC8181" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="946.0" y="443.9" fill="#F6AD55" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
-<text x="962.0" y="443.9" fill="#8A93A6" textLength="48.0" lengthAdjust="spacingAndGlyphs">13:42 </text>
+<text x="962.0" y="443.9" fill="#8A93A6" textLength="48.0" lengthAdjust="spacingAndGlyphs">14:01 </text>
 <text x="1010.0" y="443.9" fill="#D8DEE9" textLength="176.0" lengthAdjust="spacingAndGlyphs">#409 approved by @mlee</text>
 <text x="1290.0" y="443.9" fill="#F6AD55" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="18.0" y="460.9" fill="#4FD1C5" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
@@ -512,10 +511,10 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="402.0" y="715.9" fill="#FC8181" textLength="544.0" lengthAdjust="spacingAndGlyphs">└──────────────────────────────────────────────────────────────────┘</text>
 <text x="946.0" y="715.9" fill="#F6AD55" textLength="352.0" lengthAdjust="spacingAndGlyphs">└──────────────────────────────────────────┘</text>
 <text x="26.0" y="732.9" fill="#D8DEE9" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">EVENTS ▸</text>
-<text x="90.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 13:42 </text>
+<text x="90.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 14:01 </text>
 <text x="146.0" y="732.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">#409 2 commits pushed (codex)</text>
 <text x="378.0" y="732.9" fill="#8A93A6" textLength="16.0" lengthAdjust="spacingAndGlyphs"> ·</text>
-<text x="394.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 13:42 </text>
+<text x="394.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 14:01 </text>
 <text x="450.0" y="732.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs">#409 approved by @mlee</text>
 <rect x="18.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
 <rect x="26.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>

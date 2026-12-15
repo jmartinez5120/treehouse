@@ -1,9 +1,10 @@
-// Package config loads and saves ~/.config/onet/config.toml, with per-repo
-// overrides from <repo>/.onet.toml.
+// Package config loads and saves ~/.config/th/config.toml, with per-repo
+// overrides from <repo>/.th.toml.
 package config
 
 import (
 	"bytes"
+	"github.com/jmartinez5120/treehouse/internal/env"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,7 +28,7 @@ type Agents struct {
 	CodexCommand    string `toml:"codex_command"`
 	OpenIn          string `toml:"open_in"` // tmux-window | tmux-split | built-in
 	// Terminal is where "open in a new terminal" opens a window: auto (the
-	// one One Tree runs in), terminal, iterm, ghostty, wezterm, kitty,
+	// one Treehouse runs in), terminal, iterm, ghostty, wezterm, kitty,
 	// alacritty, tmux, or a command template with {dir} and {cmd}.
 	Terminal string `toml:"terminal"`
 	MaxLive  int    `toml:"max_live"`
@@ -104,14 +105,14 @@ func Default() Config {
 
 // Path is the global config file.
 func Path() string {
-	if p := os.Getenv("ONET_CONFIG"); p != "" {
+	if p := env.Get("CONFIG"); p != "" {
 		return p
 	}
 	if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
-		return filepath.Join(x, "onet", "config.toml")
+		return filepath.Join(x, "th", "config.toml")
 	}
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, ".config", "onet", "config.toml")
+	return filepath.Join(h, ".config", "th", "config.toml")
 }
 
 // Load reads the global config and then the repo override (if repoRoot != "").
@@ -123,11 +124,15 @@ func Load(repoRoot string) (Config, error) {
 		}
 	}
 	if repoRoot != "" {
-		p := filepath.Join(repoRoot, ".onet.toml")
-		if _, err := os.Stat(p); err != nil {
-			p = filepath.Join(repoRoot, ".deckhand.toml") // One Tree's old name
+		// .th.toml, or the names Treehouse had before (One Tree, deckhand).
+		p := ""
+		for _, n := range []string{".th.toml", ".onet.toml", ".deckhand.toml"} {
+			if _, err := os.Stat(filepath.Join(repoRoot, n)); err == nil {
+				p = filepath.Join(repoRoot, n)
+				break
+			}
 		}
-		if _, err := os.Stat(p); err == nil {
+		if p != "" {
 			if _, err := toml.DecodeFile(p, &c); err != nil {
 				return c, err
 			}
@@ -145,7 +150,7 @@ func Save(c Config) error {
 		return err
 	}
 	var buf bytes.Buffer
-	buf.WriteString("# One Tree settings · per-repo overrides go in <repo>/.onet.toml\n")
+	buf.WriteString("# Treehouse settings · per-repo overrides go in <repo>/.th.toml\n")
 	if err := toml.NewEncoder(&buf).Encode(c); err != nil {
 		return err
 	}

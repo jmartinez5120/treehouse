@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/wtheme"
+	"github.com/jmartinez5120/treehouse/internal/wtheme"
 )
 
 func TestWorktreesGetDistinctTerminalThemes(t *testing.T) {

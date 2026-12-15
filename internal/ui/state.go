@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/git"
 )
 
 // WT is a worktree with everything the Bridge shows about it.
@@ -87,7 +87,7 @@ const (
 	stExited  = "exited"
 )
 
-// Launch is what One Tree started in a worktree (persisted).
+// Launch is what Treehouse started in a worktree (persisted).
 type Launch struct {
 	Provider    string    `json:"provider"`
 	Pane        string    `json:"pane,omitempty"`
@@ -100,7 +100,7 @@ type Launch struct {
 	Resume      string    `json:"resume,omitempty"` // a session id to resume instead of starting fresh
 }
 
-// persisted is ~/.onet/state.json.
+// persisted is ~/.th/state.json.
 type persisted struct {
 	Launches   map[string]*Launch `json:"launches"`
 	DraftsMade map[string]bool    `json:"drafts_made"` // key: prKey(root, branch)
@@ -154,7 +154,7 @@ func (p persisted) save() {
 	}
 }
 
-// eventLog appends every event to ~/.onet/events.ndjson.
+// eventLog appends every event to ~/.th/events.ndjson.
 type eventLog struct {
 	mu sync.Mutex
 	f  *os.File

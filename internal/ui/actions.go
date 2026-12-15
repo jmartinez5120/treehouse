@@ -12,13 +12,13 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/git"
-	"onet/internal/hook"
-	"onet/internal/notify"
-	"onet/internal/term"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/hook"
+	"github.com/jmartinez5120/treehouse/internal/notify"
+	"github.com/jmartinez5120/treehouse/internal/term"
 )
 
 func providerLabel(p string) string {
@@ -103,7 +103,7 @@ func windowName(branch string) string {
 	return n
 }
 
-// alivePanes counts onet-launched sessions whose terminal is still open.
+// alivePanes counts th-launched sessions whose terminal is still open.
 func (m *Model) alivePanes() int {
 	n := 0
 	for _, l := range m.st.Launches {
@@ -149,12 +149,12 @@ func (m *Model) launch(path, branch string, l *Launch, setup []string) tea.Cmd {
 }
 
 func (m *Model) spawn(path, branch string, l *Launch) tea.Cmd {
-	env := map[string]string{"ONET_WORKTREE": path}
+	env := map[string]string{"TH_WORKTREE": path}
 	mode := m.cfg.Agents.OpenIn
 	if mode == "built-in" || !term.Available() {
 		c := exec.Command("sh", "-c", l.Command)
 		c.Dir = path
-		c.Env = append(os.Environ(), "ONET_WORKTREE="+path)
+		c.Env = append(os.Environ(), "TH_WORKTREE="+path)
 		note := ""
 		if mode != "built-in" {
 			note = " (tmux not found)"
@@ -250,8 +250,8 @@ func (m *Model) sendToAgent(path, branch, text string) tea.Cmd {
 		}
 	}
 	if s := m.sessionFor(path); s != nil && s.live() && !strings.HasPrefix(s.Key, launchKey) {
-		// It runs in a terminal One Tree did not open (a new window, your own
-		// tab): One Tree can't type there, and must not start a second agent.
+		// It runs in a terminal Treehouse did not open (a new window, your own
+		// tab): Treehouse can't type there, and must not start a second agent.
 		m.setFlash("the agent in "+branch+" runs in its own terminal window · type there", true)
 		return nil
 	}
@@ -340,12 +340,12 @@ func (m *Model) removeWorktree(path, branch string) tea.Cmd {
 	return m.removeWorktreeAnd(path, branch, true)
 }
 
-// removeWorktreeAnd removes a worktree (closing its One Tree terminal) and,
+// removeWorktreeAnd removes a worktree (closing its Treehouse terminal) and,
 // if deleteBranch, its local branch.
 func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch bool) tea.Cmd {
 	r := m.repoOf(path)
 	if r == nil {
-		m.setFlash(config.Tilde(path)+" is not a worktree One Tree watches", true)
+		m.setFlash(config.Tilde(path)+" is not a worktree Treehouse watches", true)
 		return nil
 	}
 	repo := r.repo
@@ -376,7 +376,7 @@ func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch bool) tea.Cm
 func (m *Model) killAgent(path, branch string) tea.Cmd {
 	p, ok := m.paneFor(path)
 	if !ok {
-		m.setFlash("no live tmux pane for "+branch+" (started outside One Tree?)", true)
+		m.setFlash("no live tmux pane for "+branch+" (started outside Treehouse?)", true)
 		return nil
 	}
 	return func() tea.Msg {

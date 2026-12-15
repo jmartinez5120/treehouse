@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"onet/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/event"
 )
 
 // Pending is an awaiting event: call Reply exactly once. Gone closes when the
@@ -42,8 +42,8 @@ type Server struct {
 	path string
 }
 
-// ErrRunning means another One Tree already owns the socket.
-var ErrRunning = errors.New("another One Tree is already running")
+// ErrRunning means another Treehouse already owns the socket.
+var ErrRunning = errors.New("another Treehouse is already running")
 
 // Listen opens the socket, clearing a stale one.
 func Listen(path string) (*Server, error) {

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Treehouse logo"><style>
+.lg-grow{stroke-dasharray:1;stroke-dashoffset:1;animation:lg-grow 1.6s cubic-bezier(.6,0,.2,1) forwards}
+.lg-node{transform-box:fill-box;transform-origin:center;animation:lg-pulse 2.4s ease-in-out infinite}
+.lg-win{animation:lg-flicker 4s ease-in-out infinite}
+.lg-fade{opacity:0;animation:lg-fade .8s ease-out forwards}
+@keyframes lg-grow{to{stroke-dashoffset:0}}
+@keyframes lg-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@keyframes lg-flicker{0%,100%{opacity:1}46%{opacity:1}48%{opacity:.55}50%{opacity:1}72%{opacity:.85}}
+@keyframes lg-fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.lg-grow{stroke-dashoffset:0;animation:none}.lg-fade{opacity:1;animation:none}.lg-node,.lg-win{animation:none}}
+</style><defs>
+<linearGradient id="lgtrunk" gradientUnits="userSpaceOnUse" x1="0" y1="480" x2="0" y2="290"><stop offset="0" stop-color="#4FD1C5"/><stop offset="1" stop-color="#B794F6"/></linearGradient>
+<linearGradient id="lgroof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6E05E"/><stop offset="1" stop-color="#F6AD55"/></linearGradient>
+<radialGradient id="lglight" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F6E05E" stop-opacity=".55"/><stop offset="1" stop-color="#F6AD55" stop-opacity="0"/></radialGradient>
+<filter id="lgneon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="lgsoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="lgvig" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#1C2130"/><stop offset="1" stop-color="#0E0F13"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="#0E0F13"/><rect width="512" height="512" rx="112" fill="url(#lgvig)"/><rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#2D3240" stroke-width="3"/><circle cx="96" cy="150" r="2" fill="#8A93A6" opacity=".7"/>
+<circle cx="180" cy="110" r="1.6" fill="#8A93A6" opacity=".7"/>
+<circle cx="330" cy="104" r="2" fill="#8A93A6" opacity=".7"/>
+<circle cx="420" cy="150" r="1.6" fill="#8A93A6" opacity=".7"/>
+<circle cx="72" cy="250" r="1.4" fill="#8A93A6" opacity=".7"/>
+<circle cx="444" cy="250" r="2" fill="#8A93A6" opacity=".7"/>
+<circle cx="206" cy="64" r="1.4" fill="#8A93A6" opacity=".7"/>
+<circle cx="312" cy="58" r="1.6" fill="#8A93A6" opacity=".7"/>
+<g filter="url(#lgneon)" fill="none" stroke-width="9" stroke-linecap="round">
+<path pathLength="1" class="lg-grow" style="animation-delay:0.5s" stroke="#18DCFF" d="M256 330 C214 318 168 280 138 196"/>
+<path pathLength="1" class="lg-grow" style="animation-delay:0.7s" stroke="#FF7A1A" d="M256 330 C298 318 344 280 374 196"/>
+<path pathLength="1" class="lg-grow" style="animation-delay:0.9s" stroke="#B794F6" d="M256 330 V92"/>
+<path pathLength="1" class="lg-grow" style="animation-delay:1.1s" stroke="#00FF41" d="M256 410 C214 404 158 390 116 330"/>
+<path pathLength="1" class="lg-grow" style="animation-delay:1.3s" stroke="#FC8181" d="M256 396 C298 392 354 378 396 318"/>
+</g>
+<g filter="url(#lgsoft)" fill="none" stroke="url(#lgtrunk)" stroke-linecap="round"><path d="M256 470 V300" stroke-width="22"/><path d="M256 466 C236 474 214 478 188 480" stroke-width="10"/><path d="M256 466 C276 474 298 478 324 480" stroke-width="10"/></g>
+<circle r="5" fill="#18DCFF" opacity="0" filter="url(#lgsoft)"><set attributeName="opacity" to="1" begin="1.80s"/><animateMotion dur="2.2s" begin="1.80s" repeatCount="indefinite" path="M256 330 C214 318 168 280 138 196"/></circle>
+<circle r="5" fill="#FF7A1A" opacity="0" filter="url(#lgsoft)"><set attributeName="opacity" to="1" begin="2.15s"/><animateMotion dur="2.5s" begin="2.15s" repeatCount="indefinite" path="M256 330 C298 318 344 280 374 196"/></circle>
+<circle r="5" fill="#B794F6" opacity="0" filter="url(#lgsoft)"><set attributeName="opacity" to="1" begin="2.50s"/><animateMotion dur="2.8s" begin="2.50s" repeatCount="indefinite" path="M256 330 V92"/></circle>
+<circle r="5" fill="#00FF41" opacity="0" filter="url(#lgsoft)"><set attributeName="opacity" to="1" begin="2.85s"/><animateMotion dur="3.1s" begin="2.85s" repeatCount="indefinite" path="M256 410 C214 404 158 390 116 330"/></circle>
+<circle r="5" fill="#FC8181" opacity="0" filter="url(#lgsoft)"><set attributeName="opacity" to="1" begin="3.20s"/><animateMotion dur="3.4s" begin="3.20s" repeatCount="indefinite" path="M256 396 C298 392 354 378 396 318"/></circle>
+<g class="lg-fade" style="animation-delay:1.5s"><circle cx="138" cy="196" r="15" fill="#0E0F13" stroke="#18DCFF" stroke-width="5" filter="url(#lgsoft)"/><circle class="lg-node" cx="138" cy="196" r="6" fill="#18DCFF"/></g>
+<g class="lg-fade" style="animation-delay:1.7s"><circle cx="374" cy="196" r="15" fill="#0E0F13" stroke="#FF7A1A" stroke-width="5" filter="url(#lgsoft)"/><circle class="lg-node" cx="374" cy="196" r="6" fill="#FF7A1A"/></g>
+<g class="lg-fade" style="animation-delay:1.9s"><circle cx="256" cy="92" r="15" fill="#0E0F13" stroke="#B794F6" stroke-width="5" filter="url(#lgsoft)"/><circle class="lg-node" cx="256" cy="92" r="6" fill="#B794F6"/></g>
+<g class="lg-fade" style="animation-delay:2.1s"><circle cx="116" cy="330" r="15" fill="#0E0F13" stroke="#00FF41" stroke-width="5" filter="url(#lgsoft)"/><circle class="lg-node" cx="116" cy="330" r="6" fill="#00FF41"/></g>
+<g class="lg-fade" style="animation-delay:2.3s"><circle cx="396" cy="318" r="15" fill="#0E0F13" stroke="#FC8181" stroke-width="5" filter="url(#lgsoft)"/><circle class="lg-node" cx="396" cy="318" r="6" fill="#FC8181"/></g>
+<g stroke="#8A93A6" stroke-width="5" stroke-linecap="round"><path d="M196 312 V462 M222 312 V462"/><path d="M196 334 H222"/><path d="M196 358 H222"/><path d="M196 382 H222"/><path d="M196 406 H222"/><path d="M196 430 H222"/><path d="M196 454 H222"/></g>
+<rect x="170" y="296" width="172" height="16" rx="5" fill="#F6AD55" filter="url(#lgsoft)"/>
+<path d="M186 312 L214 340 M326 312 L298 340" stroke="#F6AD55" stroke-width="6" stroke-linecap="round"/>
+<circle cx="256" cy="248" r="92" fill="url(#lglight)" class="lg-win"/>
+<rect x="196" y="222" width="120" height="76" rx="6" fill="#14161C" stroke="#F6AD55" stroke-width="5"/>
+<path d="M182 228 L256 164 L330 228 Z" fill="#14161C" stroke="url(#lgroof)" stroke-width="7" stroke-linejoin="round" filter="url(#lgsoft)"/>
+<circle cx="256" cy="204" r="9" fill="#F6E05E" class="lg-win"/>
+<g class="lg-win"><rect x="214" y="238" width="40" height="32" rx="4" fill="#F6E05E"/><path d="M234 238 V270 M214 254 H254" stroke="#14161C" stroke-width="4"/></g>
+<rect x="270" y="244" width="30" height="54" rx="4" fill="#1C2130" stroke="#F6AD55" stroke-width="4"/>
+<circle cx="292" cy="272" r="3" fill="#F6E05E"/></svg>

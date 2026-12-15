@@ -8,20 +8,20 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/git"
-	"onet/internal/term"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/term"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
-const helpText = `One Tree · keys
+const helpText = `Treehouse · keys
 
   1 2 3 4 ,      Bridge · Agents · PRs · CI · Settings
   n              new worktree (pick the repository in the form)
   a              add repositories: the ones in your repositories folder, added
                  with space (the first time, it asks where that folder is;
-                 c changes it) · O lists the ones One Tree watches
+                 c changes it) · O lists the ones Treehouse watches
   ⏎              the worktree's menu: attach or start its agent, open it in a new
                  terminal (shell, Claude Code with a model, Codex, …), editor,
                  Finder, PR, rebase, delete the worktree (keep or drop the branch)
@@ -35,7 +35,7 @@ const helpText = `One Tree · keys
   t              cycle theme
   M              select mode: the mouse goes to your terminal so you can
                  highlight and copy text (anywhere, pop-ups too); M again
-                 gives it back to One Tree for clicks
+                 gives it back to Treehouse for clicks
   ? q            help · quit
 
 Agents   ←↑↓→ move · s stop the current turn · l full log · z zoom
@@ -44,12 +44,12 @@ PRs      c checkout (worktree for the PR branch) · d diff · o $EDITOR · f all
 CI       w watch (5s refresh) · l full job log · o open on GitHub
 
 States: ● WORKING  ◈ WAITING (the agent asks you something in its own
-terminal: ⏎ then a attaches)  ○ IDLE  ■ ERROR. One Tree only watches: it never
+terminal: ⏎ then a attaches)  ○ IDLE  ■ ERROR. Treehouse only watches: it never
 approves, denies or holds a tool call.
 
-Agents report through Claude Code hooks One Tree writes into each worktree's
+Agents report through Claude Code hooks Treehouse writes into each worktree's
 .claude/settings.local.json. To see sessions started anywhere, run once:
-    onet install-hooks --global
+    th install-hooks --global
 `
 
 func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {
@@ -510,7 +510,7 @@ func (m *Model) typing() bool {
 }
 
 // toggleSelect hands the mouse to the terminal so text can be highlighted and
-// copied, and back. Clicks do nothing in One Tree while it is on.
+// copied, and back. Clicks do nothing in Treehouse while it is on.
 func (m *Model) toggleSelect() tea.Cmd {
 	m.selectOn = !m.selectOn
 	if m.selectOn {

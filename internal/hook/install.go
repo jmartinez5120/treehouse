@@ -8,10 +8,10 @@ import (
 	"strings"
 )
 
-// hookEvents are the Claude Code hook events One Tree listens to.
+// hookEvents are the Claude Code hook events Treehouse listens to.
 var hookEvents = []string{"PreToolUse", "PostToolUse", "PostToolUseFailure", "Notification", "Stop", "UserPromptSubmit", "SessionStart", "SessionEnd", "PreCompact"}
 
-// SelfPath returns the absolute path of the running One Tree binary.
+// SelfPath returns the absolute path of the running Treehouse binary.
 func SelfPath() string {
 	if p, err := os.Executable(); err == nil {
 		if r, err := filepath.EvalSymlinks(p); err == nil {
@@ -19,11 +19,11 @@ func SelfPath() string {
 		}
 		return p
 	}
-	return "onet"
+	return "th"
 }
 
-// Install merges One Tree's hooks into a Claude Code settings JSON file,
-// replacing earlier One Tree entries and keeping everything else.
+// Install merges Treehouse's hooks into a Claude Code settings JSON file,
+// replacing earlier Treehouse entries and keeping everything else.
 func Install(settingsPath string) error {
 	settings := map[string]any{}
 	if b, err := os.ReadFile(settingsPath); err == nil && len(strings.TrimSpace(string(b))) > 0 {
@@ -67,7 +67,7 @@ func isOnetEntry(entry any, cmd string) bool {
 	list, _ := m["hooks"].([]any)
 	for _, h := range list {
 		hm, _ := h.(map[string]any)
-		if c, _ := hm["command"].(string); c == cmd || isHookCmd(c, "onet") || isHookCmd(c, "deckhand") { // deckhand: One Tree's old name
+		if c, _ := hm["command"].(string); c == cmd || isHookCmd(c, "th") || isHookCmd(c, "onet") || isHookCmd(c, "deckhand") { // onet, deckhand: Treehouse's old names
 			return true
 		}
 	}
@@ -98,7 +98,7 @@ func InstallWorktree(wt string) error {
 	if len(b) > 0 && !strings.HasSuffix(string(b), "\n") {
 		f.WriteString("\n")
 	}
-	_, err = f.WriteString("# One Tree hooks\n.claude/settings.local.json\n")
+	_, err = f.WriteString("# Treehouse hooks\n.claude/settings.local.json\n")
 	return err
 }
 

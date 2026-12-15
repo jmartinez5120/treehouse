@@ -11,9 +11,9 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/config"
-	"onet/internal/theme"
-	"onet/internal/wtheme"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/wtheme"
 )
 
 type nwField int
@@ -151,7 +151,7 @@ func (m *Model) nwSetRepo(r *repoState) {
 	} else if c := detectInstall(root); c != "" {
 		nw.setup[0] = setupItem{label: "run " + c, cmd: c, on: r.cfg.Worktrees.RunSetupScript, ok: true}
 	} else {
-		nw.setup[0] = setupItem{label: "run setup (no .onet/setup.sh or lockfile found)"}
+		nw.setup[0] = setupItem{label: "run setup (no .th/setup.sh or lockfile found)"}
 	}
 	nw.envFiles = envFiles(root)
 	if len(nw.envFiles) > 0 {
@@ -756,7 +756,7 @@ func (m *Model) viewNewWT(W, H int) ([]string, int) {
 	}
 	rows = append(rows, Row{S: []Seg{s(am, theme.Hi), sb(caret+" START WORKING RIGHT AWAY", theme.Agent), s("  optional · task, setup", theme.Dim)}, BG: theme.None, Z: zn("nw", int(fAuto), -1)})
 	if !nw.auto {
-		for _, l := range wrap(fmt.Sprintf("Left closed, One Tree creates the worktree, opens a terminal in it and starts %s there, waiting for you. Nothing is sent to the agent.", providerLabel(p.provider)), inner-2) {
+		for _, l := range wrap(fmt.Sprintf("Left closed, Treehouse creates the worktree, opens a terminal in it and starts %s there, waiting for you. Nothing is sent to the agent.", providerLabel(p.provider)), inner-2) {
 			rows = append(rows, rowBG(theme.Sel, s(" "+l, theme.Dim)))
 		}
 	} else {
@@ -797,7 +797,7 @@ func (m *Model) viewNewWT(W, H int) ([]string, int) {
 	}
 	note := ""
 	if p.provider == "claude-code" {
-		note = "   # hooks → onet.sock"
+		note = "   # hooks → th.sock"
 	}
 	switch m.cfg.Agents.OpenIn {
 	case "built-in":
@@ -848,10 +848,10 @@ func modelFromCommand(c string) string {
 	return ""
 }
 
-// setupScript is the repository's setup script: .onet/setup.sh, or
-// .deckhand/setup.sh from before One Tree was renamed ("" = none).
+// setupScript is the repository's setup script: .th/setup.sh, or
+// .deckhand/setup.sh from before Treehouse was renamed ("" = none).
 func setupScript(root string) string {
-	for _, sc := range []string{".onet/setup.sh", ".deckhand/setup.sh"} {
+	for _, sc := range []string{".th/setup.sh", ".onet/setup.sh", ".deckhand/setup.sh"} {
 		if _, err := os.Stat(filepath.Join(root, sc)); err == nil {
 			return sc
 		}

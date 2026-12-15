@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1316 772" width="1316" height="772" role="img" aria-label="onet — worktree menu">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1316 772" width="1316" height="772" role="img" aria-label="th — worktree menu">
 <style>
 text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:13.3px;white-space:pre}
 .b{font-weight:700}
@@ -10,20 +10,19 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <clipPath id="scr"><rect x="0" y="0" width="1316" height="772" rx="12"/></clipPath></defs>
 <rect width="1316" height="772" rx="12" fill="#0E0F13" stroke="#2D3240"/>
 <circle cx="22" cy="20" r="6" fill="#FC8181"/><circle cx="42" cy="20" r="6" fill="#F6E05E"/><circle cx="62" cy="20" r="6" fill="#68D391"/>
-<text x="658" y="25" text-anchor="middle" fill="#8A93A6">onet — worktree menu</text>
+<text x="658" y="25" text-anchor="middle" fill="#8A93A6">th — worktree menu</text>
 <rect x="18.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="26.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="34.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="42.0" y="40.0" width="64.0" height="17.0" fill="#14161C"/>
-<rect x="106.0" y="40.0" width="176.0" height="17.0" fill="#14161C"/>
-<rect x="282.0" y="40.0" width="80.0" height="17.0" fill="#D8DEE9"/>
-<rect x="362.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="370.0" y="40.0" width="80.0" height="17.0" fill="#14161C"/>
-<rect x="450.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="458.0" y="40.0" width="56.0" height="17.0" fill="#14161C"/>
-<rect x="514.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
-<rect x="522.0" y="40.0" width="48.0" height="17.0" fill="#14161C"/>
-<rect x="570.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="42.0" y="40.0" width="72.0" height="17.0" fill="#14161C"/>
+<rect x="114.0" y="40.0" width="176.0" height="17.0" fill="#14161C"/>
+<rect x="290.0" y="40.0" width="80.0" height="17.0" fill="#D8DEE9"/>
+<rect x="370.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="378.0" y="40.0" width="80.0" height="17.0" fill="#14161C"/>
+<rect x="458.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="466.0" y="40.0" width="56.0" height="17.0" fill="#14161C"/>
+<rect x="522.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="530.0" y="40.0" width="48.0" height="17.0" fill="#14161C"/>
 <rect x="578.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="586.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="594.0" y="40.0" width="144.0" height="17.0" fill="#14161C"/>
@@ -33,19 +32,19 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <rect x="794.0" y="40.0" width="192.0" height="17.0" fill="#14161C"/>
 <rect x="986.0" y="40.0" width="312.0" height="17.0" fill="#14161C"/>
 <text x="26.0" y="52.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">◈</text>
-<text x="42.0" y="52.9" fill="#D8DEE9" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">One Tree</text>
-<text x="106.0" y="52.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs"> ▸ acme/payments-api  </text>
-<text x="282.0" y="52.9" fill="#0E0F13" class="b" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 1 Bridge </text>
-<text x="370.0" y="52.9" fill="#D8DEE9" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 2 Agents </text>
-<text x="458.0" y="52.9" fill="#D8DEE9" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 3 PRs </text>
-<text x="522.0" y="52.9" fill="#D8DEE9" textLength="48.0" lengthAdjust="spacingAndGlyphs"> 4 CI </text>
+<text x="42.0" y="52.9" fill="#D8DEE9" class="b" textLength="72.0" lengthAdjust="spacingAndGlyphs">Treehouse</text>
+<text x="114.0" y="52.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs"> ▸ acme/payments-api  </text>
+<text x="290.0" y="52.9" fill="#0E0F13" class="b" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 1 Bridge </text>
+<text x="378.0" y="52.9" fill="#D8DEE9" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 2 Agents </text>
+<text x="466.0" y="52.9" fill="#D8DEE9" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 3 PRs </text>
+<text x="530.0" y="52.9" fill="#D8DEE9" textLength="48.0" lengthAdjust="spacingAndGlyphs"> 4 CI </text>
 <text x="578.0" y="52.9" fill="#D8DEE9" textLength="8.0" lengthAdjust="spacingAndGlyphs">…</text>
 <text x="594.0" y="52.9" fill="#FC8181" class="b" textLength="144.0" lengthAdjust="spacingAndGlyphs">◈ 1 waiting on you</text>
 <text x="738.0" y="52.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs"> · </text>
 <text x="762.0" y="52.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs">gh </text>
 <text x="786.0" y="52.9" fill="#68D391" textLength="8.0" lengthAdjust="spacingAndGlyphs">✓</text>
 <text x="794.0" y="52.9" fill="#8A93A6" textLength="192.0" lengthAdjust="spacingAndGlyphs"> authed · synced 14s ago</text>
-<text x="986.0" y="52.9" fill="#8A93A6" textLength="312.0" lengthAdjust="spacingAndGlyphs"> · 4 worktrees · 2 agents live · 13:42 </text>
+<text x="986.0" y="52.9" fill="#8A93A6" textLength="312.0" lengthAdjust="spacingAndGlyphs"> · 4 worktrees · 2 agents live · 14:01 </text>
 <text x="18.0" y="69.9" fill="#2C3240" textLength="1280.0" lengthAdjust="spacingAndGlyphs">┌─ WORKTREES (4) ──────────────────────────────┐┌─ AGENT ─ feat/oauth-pkce ────────────────────────────────────────┐┌─ GIT ─ GITHUB ───────────────────────────┐</text>
 <rect x="178.0" y="74.0" width="24.0" height="17.0" fill="#14161C"/>
 <rect x="202.0" y="74.0" width="152.0" height="17.0" fill="#14161C"/>
@@ -145,15 +144,15 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <rect x="194.0" y="176.0" width="16.0" height="17.0" fill="#14161C"/>
 <rect x="210.0" y="176.0" width="16.0" height="17.0" fill="#14161C"/>
 <rect x="226.0" y="176.0" width="272.0" height="17.0" fill="#14161C"/>
-<rect x="498.0" y="176.0" width="544.0" height="17.0" fill="#14161C"/>
-<rect x="1042.0" y="176.0" width="80.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="176.0" width="552.0" height="17.0" fill="#14161C"/>
+<rect x="1050.0" y="176.0" width="72.0" height="17.0" fill="#14161C"/>
 <rect x="1122.0" y="176.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="1130.0" y="176.0" width="8.0" height="17.0" fill="#14161C"/>
 <text x="18.0" y="188.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎codex · 31m · 1 t</text>
 <text x="178.0" y="188.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="210.0" y="188.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">a </text>
 <text x="226.0" y="188.9" fill="#8A93A6" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">attach to the running agent       </text>
-<text x="498.0" y="188.9" fill="#8A93A6" textLength="544.0" lengthAdjust="spacingAndGlyphs">  it runs in a terminal One Tree did not open: switch to that window</text>
+<text x="498.0" y="188.9" fill="#8A93A6" textLength="552.0" lengthAdjust="spacingAndGlyphs">  it runs in a terminal Treehouse did not open: switch to that window</text>
 <text x="1130.0" y="188.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="1138.0" y="188.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">_verifier.sql      │</text>
 <rect x="178.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
@@ -161,15 +160,15 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <rect x="194.0" y="193.0" width="16.0" height="17.0" fill="#14161C"/>
 <rect x="210.0" y="193.0" width="16.0" height="17.0" fill="#14161C"/>
 <rect x="226.0" y="193.0" width="272.0" height="17.0" fill="#14161C"/>
-<rect x="498.0" y="193.0" width="376.0" height="17.0" fill="#14161C"/>
-<rect x="874.0" y="193.0" width="248.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="193.0" width="384.0" height="17.0" fill="#14161C"/>
+<rect x="882.0" y="193.0" width="240.0" height="17.0" fill="#14161C"/>
 <rect x="1122.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="1130.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
 <text x="18.0" y="205.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎PR #409 · ✓ appro</text>
 <text x="178.0" y="205.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="210.0" y="205.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">i </text>
 <text x="226.0" y="205.9" fill="#8A93A6" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">message the agent                 </text>
-<text x="498.0" y="205.9" fill="#8A93A6" textLength="376.0" lengthAdjust="spacingAndGlyphs">  only agents One Tree opened can be typed into</text>
+<text x="498.0" y="205.9" fill="#8A93A6" textLength="384.0" lengthAdjust="spacingAndGlyphs">  only agents Treehouse opened can be typed into</text>
 <text x="1130.0" y="205.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="1138.0" y="205.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ │</text>
 <rect x="178.0" y="210.0" width="8.0" height="17.0" fill="#14161C"/>
@@ -448,16 +447,16 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <rect x="186.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="194.0" y="550.0" width="16.0" height="17.0" fill="#14161C"/>
 <rect x="210.0" y="550.0" width="16.0" height="17.0" fill="#14161C"/>
-<rect x="226.0" y="550.0" width="312.0" height="17.0" fill="#14161C"/>
-<rect x="538.0" y="550.0" width="360.0" height="17.0" fill="#14161C"/>
-<rect x="898.0" y="550.0" width="224.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="550.0" width="320.0" height="17.0" fill="#14161C"/>
+<rect x="546.0" y="550.0" width="360.0" height="17.0" fill="#14161C"/>
+<rect x="906.0" y="550.0" width="216.0" height="17.0" fill="#14161C"/>
 <rect x="1122.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
 <rect x="1130.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
 <text x="18.0" y="562.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
 <text x="178.0" y="562.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="210.0" y="562.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">R </text>
-<text x="226.0" y="562.9" fill="#D8DEE9" class="b" textLength="312.0" lengthAdjust="spacingAndGlyphs">remove acme/payments-api from One Tree </text>
-<text x="538.0" y="562.9" fill="#8A93A6" textLength="360.0" lengthAdjust="spacingAndGlyphs">  stops watching it · nothing on disk changes</text>
+<text x="226.0" y="562.9" fill="#D8DEE9" class="b" textLength="320.0" lengthAdjust="spacingAndGlyphs">remove acme/payments-api from Treehouse </text>
+<text x="546.0" y="562.9" fill="#8A93A6" textLength="360.0" lengthAdjust="spacingAndGlyphs">  stops watching it · nothing on disk changes</text>
 <text x="1130.0" y="562.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="1138.0" y="562.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
 <rect x="178.0" y="567.0" width="8.0" height="17.0" fill="#14161C"/>
@@ -557,10 +556,10 @@ text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",mo
 <text x="18.0" y="698.9" fill="#2C3240" textLength="1280.0" lengthAdjust="spacingAndGlyphs">│ / filter · s sort: activity · ⏎ actions      ││ › message agent… (i)                                             ││                                          │</text>
 <text x="18.0" y="715.9" fill="#2C3240" textLength="1280.0" lengthAdjust="spacingAndGlyphs">└──────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────┘└──────────────────────────────────────────┘</text>
 <text x="26.0" y="732.9" fill="#D8DEE9" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">EVENTS ▸</text>
-<text x="90.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 13:42 </text>
+<text x="90.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 14:01 </text>
 <text x="146.0" y="732.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">#409 2 commits pushed (codex)</text>
 <text x="378.0" y="732.9" fill="#8A93A6" textLength="16.0" lengthAdjust="spacingAndGlyphs"> ·</text>
-<text x="394.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 13:42 </text>
+<text x="394.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 14:01 </text>
 <text x="450.0" y="732.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs">#409 approved by @mlee</text>
 <rect x="18.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
 <rect x="26.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>

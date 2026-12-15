@@ -2,7 +2,7 @@
 package notify
 
 import (
-	"os"
+	"github.com/jmartinez5120/treehouse/internal/env"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -11,9 +11,9 @@ import (
 
 // Muted says whether Send stays silent: always inside a test binary (test
 // fixtures replay "needs your permission" events, which must never reach the
-// desktop), and when ONET_NOTIFY=off.
+// desktop), and when TH_NOTIFY=off.
 func Muted() bool {
-	return testing.Testing() || strings.EqualFold(os.Getenv("ONET_NOTIFY"), "off")
+	return testing.Testing() || strings.EqualFold(env.Get("NOTIFY"), "off")
 }
 
 // Send shows a desktop notification (best effort, never blocks the UI).

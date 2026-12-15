@@ -4,6 +4,7 @@ package event
 
 import (
 	"encoding/json"
+	"github.com/jmartinez5120/treehouse/internal/env"
 	"os"
 	"path/filepath"
 	"time"
@@ -71,21 +72,21 @@ type Decision struct {
 	UpdatedInput map[string]any `json:"updated_input,omitempty"`
 }
 
-// Dir is One Tree's runtime directory (~/.onet), overridable by ONET_HOME.
+// Dir is Treehouse's runtime directory (~/.th), overridable by TH_HOME.
 func Dir() string {
-	if d := os.Getenv("ONET_HOME"); d != "" {
+	if d := env.Get("HOME"); d != "" {
 		return d
 	}
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, ".onet")
+	return filepath.Join(h, ".th")
 }
 
 // SocketPath is where the TUI listens.
 func SocketPath() string {
-	if p := os.Getenv("ONET_SOCK"); p != "" {
+	if p := env.Get("SOCK"); p != "" {
 		return p
 	}
-	return filepath.Join(Dir(), "onet.sock")
+	return filepath.Join(Dir(), "th.sock")
 }
 
 // Marshal encodes an event as one NDJSON line (with trailing newline).

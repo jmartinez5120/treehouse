@@ -1,4 +1,4 @@
-module onet
+module github.com/jmartinez5120/treehouse
 
 go 1.24.4
 

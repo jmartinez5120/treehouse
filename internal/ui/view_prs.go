@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"onet/internal/gh"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // prList: open PRs plus PRs merged today, filtered to agent worktrees + mine
@@ -117,7 +117,7 @@ func (m *Model) mergeCell(p *gh.PR) Seg {
 func (m *Model) viewPRs(W, H int) []string {
 	if ok, _, errText := m.ghStatus(); !ok {
 		rows := []Row{row(s("✗ ", theme.Err), s("GitHub is not connected: "+firstNonEmpty(errText, "connecting…"), theme.FG)), blank(),
-			row(s("One Tree uses the token from the gh CLI. Run ", theme.Dim), sb("gh auth login", theme.Hi), s(" and it connects within a minute.", theme.Dim))}
+			row(s("Treehouse uses the token from the gh CLI. Run ", theme.Dim), sb("gh auth login", theme.Hi), s(" and it connects within a minute.", theme.Dim))}
 		return m.r.pane(W, H, theme.BGH, []Seg{sb("PULL REQUESTS", theme.GH)}, rows, theme.BG)
 	}
 	list := m.prList()

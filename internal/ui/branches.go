@@ -7,18 +7,18 @@ import (
 	"strings"
 	"time"
 
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/git"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // Agents create branches on the fly inside a worktree: a dynamic workflow
 // splits work onto feat/x-tests, a subagent gets its own worktree, a fix
-// lands on a side branch and gets its own PR. One Tree tracks them from
+// lands on a side branch and gets its own PR. Treehouse tracks them from
 //
 //   - the worktree's HEAD reflog: every checkout/switch made in it, even
-//     while One Tree was closed;
+//     while Treehouse was closed;
 //   - the agents' own commands (hooks and transcripts): git checkout -b,
 //     switch -c, branch <name>, worktree add — attributed to the session;
 //   - nesting: a worktree inside another (.claude/worktrees/…) is its child.

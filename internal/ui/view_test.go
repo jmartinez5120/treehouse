@@ -11,19 +11,19 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"onet/internal/config"
-	"onet/internal/event"
-	"onet/internal/gh"
-	"onet/internal/git"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/gh"
+	"github.com/jmartinez5120/treehouse/internal/git"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 // fixture builds a model with sample data like the mockups'.
 func fixture(t *testing.T) *Model {
 	t.Helper()
-	t.Setenv("ONET_HOME", t.TempDir())
+	t.Setenv("TH_HOME", t.TempDir())
 	// Keys like t save settings; never let a test write the real config.
-	t.Setenv("ONET_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
+	t.Setenv("TH_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
 	repo := git.Repo{Root: "/w/payments-api", Name: "payments-api", Remote: "origin"}
 	m := New(Options{Repo: &repo, Config: config.Default()})
 	r := m.repos[0]
@@ -156,11 +156,11 @@ func TestScreensFillTheTerminal(t *testing.T) {
 	}
 }
 
-// TestDump writes plain-text screens to $ONET_DUMP for eyeballing.
+// TestDump writes plain-text screens to $TH_DUMP for eyeballing.
 func TestDump(t *testing.T) {
-	dir := os.Getenv("ONET_DUMP")
+	dir := os.Getenv("TH_DUMP")
 	if dir == "" {
-		t.Skip("set ONET_DUMP to a directory")
+		t.Skip("set TH_DUMP to a directory")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -213,7 +213,7 @@ func TestMultilineTextKeepsFrameHeight(t *testing.T) {
 	}
 }
 
-// The full permission round-trip as Claude's hooks report it: One Tree only
+// The full permission round-trip as Claude's hooks report it: Treehouse only
 // follows along, from idle through working and waiting back to idle.
 func TestStatesFollowPermissionRoundTrip(t *testing.T) {
 	m := fixture(t)

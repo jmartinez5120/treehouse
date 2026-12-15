@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"onet/internal/event"
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 func (m *Model) selectedAgent() *Session {
@@ -32,8 +32,8 @@ func (m *Model) viewAgents(W, H int) []string {
 	if len(ss) == 0 {
 		rows := []Row{row(s("no agent sessions yet", theme.Dim)), blank(),
 			row(sb("n", theme.Hi), s(" new worktree with an agent  ·  ", theme.Dim), sb("1", theme.Hi), s(" Bridge, then ⏎ on a worktree to start one", theme.Dim)),
-			blank(), row(s("Claude Code sessions report through hooks One Tree installs in each worktree", theme.Dim)),
-			row(s("(or run `onet install-hooks --global` once to see every session).", theme.Dim))}
+			blank(), row(s("Claude Code sessions report through hooks Treehouse installs in each worktree", theme.Dim)),
+			row(s("(or run `th install-hooks --global` once to see every session).", theme.Dim))}
 		return append(out, m.r.pane(W, H, theme.BAgent, []Seg{sb("AGENTS", theme.Agent)}, rows, theme.BG)...)
 	}
 	sel := clamp(m.agSel, 0, len(ss)-1)

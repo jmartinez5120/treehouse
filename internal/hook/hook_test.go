@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"onet/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/event"
 )
 
 func TestTranslatePostEdit(t *testing.T) {
@@ -37,10 +37,10 @@ func TestTranslatePre(t *testing.T) {
 	}
 }
 
-// One Tree only monitors: the hook must never print a decision, even when
-// One Tree is running and listening.
+// Treehouse only monitors: the hook must never print a decision, even when
+// Treehouse is running and listening.
 func TestHookNeverAnswers(t *testing.T) {
-	t.Setenv("ONET_SOCK", filepath.Join(t.TempDir(), "none.sock"))
+	t.Setenv("TH_SOCK", filepath.Join(t.TempDir(), "none.sock"))
 	in, _ := json.Marshal(map[string]any{"hook_event_name": "PreToolUse", "tool_name": "Bash",
 		"tool_input": map[string]any{"command": "git push --force"}})
 	var out strings.Builder
@@ -67,11 +67,11 @@ func TestInstallMerges(t *testing.T) {
 	}
 	stop := s["hooks"].(map[string]any)["Stop"].([]any)
 	if len(stop) != 2 {
-		t.Fatalf("Stop hooks = %d, want 2 (user's + One Tree's)", len(stop))
+		t.Fatalf("Stop hooks = %d, want 2 (user's + Treehouse's)", len(stop))
 	}
 }
 
-// One Tree was called deckhand: its hook entries are replaced, not doubled.
+// Treehouse was called deckhand: its hook entries are replaced, not doubled.
 func TestInstallReplacesDeckhandHooks(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "settings.json")
 	old := `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"/Users/x/.local/bin/deckhand hook"}]},{"hooks":[{"type":"command","command":"say done"}]}]}}`

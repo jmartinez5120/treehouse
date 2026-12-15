@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner-1tree.svg" alt="One Tree: mission control for AI coding agents across git worktrees" width="100%">
+  <img src="docs/assets/banner-treehouse.svg" alt="Treehouse: mission control for AI coding agents across git worktrees" width="100%">
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <b>One Tree</b> (<code>onet</code>) is a terminal app for running AI coding agents in parallel,<br>
+  <b>Treehouse</b> (<code>th</code>) is a terminal app for running AI coding agents in parallel,<br>
   one <b>git worktree</b> each, across all your repositories, and watching every one of them from a single screen.
 </p>
 
@@ -27,7 +27,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/assets/bridge.svg" alt="The Bridge: every worktree, its agent's state, PR and CI at a glance" width="100%">
+  <img src="docs/assets/screen-bridge.svg" alt="The Bridge: every worktree, its agent's state, PR and CI at a glance" width="100%">
 </p>
 
 ---
@@ -40,7 +40,7 @@ An AI agent edits files, runs tests, switches branches and installs packages. Pu
   <img src="docs/assets/why-worktrees.svg" alt="One checkout with many agents collides; one worktree per agent stays isolated" width="100%">
 </p>
 
-These advantages come from git itself. They hold whichever editor, terminal, AI model or vendor you use, with or without One Tree:
+These advantages come from git itself. They hold whichever editor, terminal, AI model or vendor you use, with or without Treehouse:
 
 | | Advantage | What it means day to day |
 |---|---|---|
@@ -51,13 +51,13 @@ These advantages come from git itself. They hold whichever editor, terminal, AI 
 | 🔍 | **One task, one branch, one PR** | Every change set is reviewable on its own, and CI results belong to exactly one task. |
 | 🎲 | **Safe experiments** | Try a risky refactor, or give the same task to two agents and keep the better result. Deleting the worktree throws the attempt away. |
 | 🚑 | **Hotfixes never wait** | A long agent run doesn't block an urgent fix: open another worktree off `main` and ship it. |
-| 🔓 | **No lock-in** | It's plain `git worktree`. `git worktree list` shows everything, any editor opens it, and any CLI runs in it. Remove One Tree and every worktree, branch and commit is still there. |
+| 🔓 | **No lock-in** | It's plain `git worktree`. `git worktree list` shows everything, any editor opens it, and any CLI runs in it. Remove Treehouse and every worktree, branch and commit is still there. |
 
-The catch: with five agents in five folders across three repositories, **you lose track**. Who is waiting on a permission prompt? Which PR is red? Which branch conflicts with `main`? That's what One Tree is for.
+The catch: with five agents in five folders across three repositories, **you lose track**. Who is waiting on a permission prompt? Which PR is red? Which branch conflicts with `main`? That's what Treehouse is for.
 
 ---
 
-## ◈ What One Tree adds
+## ◈ What Treehouse adds
 
 <table>
 <tr>
@@ -70,19 +70,19 @@ Every worktree of every repository in one list. Each lane shows its agent's stat
 `● WORKING` · `◈ WAITING` · `○ IDLE` · `■ ERROR`. The state comes from the agent's own hooks, so the moment Claude asks for a permission you see it, get a desktop notification, and press `⏎ a` to answer.
 
 ### 🌳 One-key worktrees
-`n` → pick a repository from a list → name the branch → done. One Tree checks the branch name, runs `.onet/setup.sh`, copies `.env*`, and can start an agent with a task right away.
+`n` → pick a repository from a list → name the branch → done. Treehouse checks the branch name, runs `.th/setup.sh`, copies `.env*`, and can start an agent with a task right away.
 
 ### 🧭 The worktree menu
 `⏎` on any lane: attach or start its agent, message it, open a **new terminal** with a shell or any installed AI CLI, resume an old session, open the editor, Finder or PR, rebase, merge, or delete the worktree with or without its branch.
 
 ### ⏮️ Resume any session
-The last sessions that ran in a worktree, read from Claude Code's and Codex's own files (including sessions from before One Tree), with id, model, age and first prompt. `c` continues the latest, in a new terminal or right there.
+The last sessions that ran in a worktree, read from Claude Code's and Codex's own files (including sessions from before Treehouse), with id, model, age and first prompt. `c` continues the latest, in a new terminal or right there.
 
 </td>
 <td width="50%" valign="top">
 
 ### ⑂ Branches agents make
-Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. One Tree tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳`.
+Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. Treehouse tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳`.
 
 ### 🐙 GitHub, built in
 PRs, review state, checks and Actions runs for every repository, polled with ETags so idle polling doesn't use up your API limit. Open or check out PRs, request reviews, **hand a failing CI log or a conflict straight to the agent**, re-run failed jobs, spot flaky workflows.
@@ -105,14 +105,14 @@ Everything has a key, and everything is clickable. `M` hands the mouse back to y
 </p>
 
 <p align="center">
-  <img src="docs/assets/menu.svg" alt="The worktree menu: agent, resume a session, open in a new terminal, worktree actions" width="100%">
+  <img src="docs/assets/screen-menu.svg" alt="The worktree menu: agent, resume a session, open in a new terminal, worktree actions" width="100%">
 </p>
 
 ---
 
 ## 🤖 Supported AI agents
 
-One Tree works with any agent you can run in a terminal. How much it can see depends on what the agent reports:
+Treehouse works with any agent you can run in a terminal. How much it can see depends on what the agent reports:
 
 | Agent | Launch in a worktree | Live state | Activity feed | Tokens · cost · context | Resume sessions |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -133,7 +133,7 @@ The worktree menu lists every CLI it finds on your `PATH` (keys `1`–`9`). Git,
 
 ### Terminals
 
-New windows open in the terminal One Tree runs in, or one you choose:
+New windows open in the terminal Treehouse runs in, or one you choose:
 
 **Terminal.app** · **iTerm2** · **Ghostty** · **WezTerm** · **kitty** · **Alacritty** · **tmux** (windows or splits) · **Linux:** x-terminal-emulator, GNOME Terminal, Konsole, xterm · or any terminal through a command template, e.g. `terminal = "my-term --cwd {dir} -e sh -c {cmd}"`
 
@@ -160,25 +160,30 @@ Themes are handed out automatically, least used first, so neighbors always look 
 **Requirements:** Go 1.24+ and git 2.38+ (for `git merge-tree --write-tree`). **Recommended:** tmux, and the GitHub CLI signed in (`gh auth login`).
 
 ```sh
-git clone https://github.com/jmartinez5120/worktree-manager.git
-cd worktree-manager
-go install ./cmd/onet          # or: go build -o ~/.local/bin/onet ./cmd/onet
+go install github.com/jmartinez5120/treehouse/cmd/th@latest
+```
+
+or from a clone:
+
+```sh
+git clone https://github.com/jmartinez5120/treehouse.git
+cd treehouse && go build -o ~/.local/bin/th ./cmd/th
 ```
 
 ## 🚀 Quick start
 
 ```sh
-cd ~/code/my-repo && onet      # adds this repository and opens the Bridge
-onet                           # anywhere else: every repository you've added
+cd ~/code/my-repo && th      # adds this repository and opens the Bridge
+th                           # anywhere else: every repository you've added
 ```
 
-1. Press **`a`** and point One Tree at your projects folder (say `~/git`). Add repositories with `space`, or all of them with `A`.
+1. Press **`a`** and point Treehouse at your projects folder (say `~/git`). Add repositories with `space`, or all of them with `A`.
 2. Press **`n`** for a new worktree: pick the repository, name the branch, choose the agent.
 3. Watch the Bridge. When a lane turns **`◈ WAITING`**, press **`⏎`** then **`a`** to answer it.
 4. Optional: see Claude sessions you start yourself, too:
 
 ```sh
-onet install-hooks --global
+th install-hooks --global
 ```
 
 ---
@@ -206,15 +211,15 @@ onet install-hooks --global
 ## 🧬 How it works
 
 <p align="center">
-  <img src="docs/assets/how-it-works.svg" alt="Repositories, worktrees, agents and signals flowing into the Bridge" width="100%">
+  <img src="docs/assets/diagram-flow.svg" alt="Repositories, worktrees, agents and signals flowing into the Bridge" width="100%">
 </p>
 
-- **Claude Code** reports through **hooks**. When One Tree starts Claude in a worktree, it writes the hooks into that worktree's `.claude/settings.local.json`, which it also lists in `.git/info/exclude`. Each hook sends one line to a Unix socket and returns immediately. Token use, cost, context and history come from Claude's transcripts.
-- **Codex** is tracked from its rollout files in `~/.codex/sessions`, and through its `notify` hook when One Tree starts it.
+- **Claude Code** reports through **hooks**. When Treehouse starts Claude in a worktree, it writes the hooks into that worktree's `.claude/settings.local.json`, which it also lists in `.git/info/exclude`. Each hook sends one line to a Unix socket and returns immediately. Token use, cost, context and history come from Claude's transcripts.
+- **Codex** is tracked from its rollout files in `~/.codex/sessions`, and through its `notify` hook when Treehouse starts it.
 - **git** is polled every few seconds and right after an agent edits, writes or runs a command. Remotes are fetched every 90 seconds, and the reflog shows which branches each worktree made.
 - **GitHub** comes through your `gh` token: pull requests via GraphQL, Actions via REST, with ETags so an unchanged poll doesn't count against your 5,000 requests per hour.
 
-> **🛡️ One Tree only watches.** Hooks report and return. They never approve, deny or hold a tool call, so Claude Code's own permission prompts and settings stay in charge. When One Tree isn't running, the hooks do nothing.
+> **🛡️ Treehouse only watches.** Hooks report and return. They never approve, deny or hold a tool call, so Claude Code's own permission prompts and settings stay in charge. When Treehouse isn't running, the hooks do nothing.
 
 ---
 
@@ -225,11 +230,11 @@ onet install-hooks --global
 
 <br>
 
-- **Add** with `a`. The first time, One Tree asks where your repositories live (tab completes) and remembers it (`repos_dir`). Then `a` lists every repository there with its branch: `space` adds or removes one, `A` adds all, `→`/`←` walk into folders and back, `c` changes the location. Linked worktrees show as "worktree of …". From the shell: `onet add ~/src/api ~/src/web`.
-- **Remove** from a lane's `⏎` menu (`R`), the add list (`space` again), `O` then `d`, or `onet remove <dir>`. This only stops watching; nothing on disk changes.
-- **Agents anywhere**: when an agent reports from a repository you haven't added, One Tree starts watching it (marked `◌` in `O`; `k` keeps it).
+- **Add** with `a`. The first time, Treehouse asks where your repositories live (tab completes) and remembers it (`repos_dir`). Then `a` lists every repository there with its branch: `space` adds or removes one, `A` adds all, `→`/`←` walk into folders and back, `c` changes the location. Linked worktrees show as "worktree of …". From the shell: `th add ~/src/api ~/src/web`.
+- **Remove** from a lane's `⏎` menu (`R`), the add list (`space` again), `O` then `d`, or `th remove <dir>`. This only stops watching; nothing on disk changes.
+- **Agents anywhere**: when an agent reports from a repository you haven't added, Treehouse starts watching it (marked `◌` in `O`; `k` keeps it).
 - `s` sorts by activity, name, state or **repo**; `/` filters by repository, branch or path.
-- Each repository can override settings in its own `<repo>/.onet.toml`.
+- Each repository can override settings in its own `<repo>/.th.toml`.
 
 </details>
 
@@ -242,8 +247,8 @@ onet install-hooks --global
 - **Branch and path:** the branch name is checked as you type, and the path follows your `path_template`.
 - **Agent:** Claude Code (with your model), Codex, or a plain shell.
 - **Terminal theme:** pick one, or keep the automatic choice.
-- **Start working right away:** send a first task, run `.onet/setup.sh`, copy `.env*` from the base.
-- New PRs can open as drafts, and after a PR merges, One Tree can remove the worktree and branch, keep them, or ask.
+- **Start working right away:** send a first task, run `.th/setup.sh`, copy `.env*` from the base.
+- New PRs can open as drafts, and after a PR merges, Treehouse can remove the worktree and branch, keep them, or ask.
 
 </details>
 
@@ -252,7 +257,7 @@ onet install-hooks --global
 
 <br>
 
-The `⏎` menu lists the last five Claude Code and Codex sessions that ran in the worktree, read from the CLIs' own files, so sessions from before One Tree count too. Each shows the session id, model, age and first prompt. `c` continues the latest, and `←→` chooses a new terminal or *here* (One Tree's tmux). A session that's still running isn't offered, and one active a few minutes ago that One Tree isn't tracking is flagged. The menu header shows the current session's full id and model, and `Y` copies it.
+The `⏎` menu lists the last five Claude Code and Codex sessions that ran in the worktree, read from the CLIs' own files, so sessions from before Treehouse count too. Each shows the session id, model, age and first prompt. `c` continues the latest, and `←→` chooses a new terminal or *here* (Treehouse's tmux). A session that's still running isn't offered, and one active a few minutes ago that Treehouse isn't tracking is flagged. The menu header shows the current session's full id and model, and `Y` copies it.
 
 </details>
 
@@ -272,7 +277,7 @@ The `⏎` menu lists the last five Claude Code and Codex sessions that ran in th
 
 <br>
 
-Desktop notifications fire when an agent waits on you, and, if you choose in Settings, when checks fail, a review is requested, a new conflict appears or a branch is pushed. Set `ONET_NOTIFY=off` to silence them all.
+Desktop notifications fire when an agent waits on you, and, if you choose in Settings, when checks fail, a review is requested, a new conflict appears or a branch is pushed. Set `TH_NOTIFY=off` to silence them all.
 
 </details>
 
@@ -282,14 +287,14 @@ Desktop notifications fire when an agent waits on you, and, if you choose in Set
 <br>
 
 ```text
-onet [-C dir]                 open the TUI; inside a repository (or -C dir), add it too
-onet add <dir>...             add repositories
-onet remove <dir>...          stop watching repositories (nothing on disk is touched)
-onet repos                    list repositories
-onet install-hooks [--global | <worktree>]
-onet emit                     forward NDJSON events from stdin to the running TUI
-onet hook · onet codex-notify hook entry points (called by the agents)
-onet version
+th [-C dir]                 open the TUI; inside a repository (or -C dir), add it too
+th add <dir>...             add repositories
+th remove <dir>...          stop watching repositories (nothing on disk is touched)
+th repos                    list repositories
+th install-hooks [--global | <worktree>]
+th emit                     forward NDJSON events from stdin to the running TUI
+th hook, th codex-notify   entry points the agents call
+th version
 ```
 
 </details>
@@ -301,12 +306,12 @@ onet version
 
 | Path | |
 |---|---|
-| `~/.config/onet/config.toml` | settings and the `repos` list (the `,` screen writes it). Per-repo overrides go in `<repo>/.onet.toml` |
-| `~/.onet/onet.sock` | the socket hooks report to |
-| `~/.onet/events.ndjson` | every event, appended (rotates at 20 MB) |
-| `~/.onet/state.json` | agents One Tree started, and each worktree's terminal theme |
+| `~/.config/th/config.toml` | settings and the `repos` list (the `,` screen writes it). Per-repo overrides go in `<repo>/.th.toml` |
+| `~/.th/th.sock` | the socket hooks report to |
+| `~/.th/events.ndjson` | every event, appended (rotates at 20 MB) |
+| `~/.th/state.json` | agents Treehouse started, and each worktree's terminal theme |
 
-`ONET_HOME`, `ONET_SOCK` and `ONET_CONFIG` override these paths. Model prices for the cost column are built in, and can be overridden under `[pricing."<model-prefix>"]` with `input`, `output`, `cache_read`, `cache_write` (USD per million tokens) and `context`.
+`TH_HOME`, `TH_SOCK` and `TH_CONFIG` override these paths. Model prices for the cost column are built in, and can be overridden under `[pricing."<model-prefix>"]` with `input`, `output`, `cache_read`, `cache_write` (USD per million tokens) and `context`.
 
 </details>
 
@@ -318,18 +323,18 @@ onet version
 - **In-progress CI logs:** GitHub only serves a job's log once the job finishes, so a running job shows its steps and timing, and `o` opens the live log on GitHub.
 - **Flaky detection** works per run: it counts how often the same workflow failed on the base branch recently, not individual tests.
 - **Live state** needs hooks, which only Claude Code and Codex provide. Other CLIs launch and get git, PR and CI tracking.
-- **Terminal colors** apply to windows One Tree opens. Windows that are already open keep theirs, though tmux panes change immediately. CLIs that set their own window title (like Claude Code) replace One Tree's.
-- **The built-in pane** hands the whole terminal to the agent until it exits; it isn't a split inside One Tree.
+- **Terminal colors** apply to windows Treehouse opens. Windows that are already open keep theirs, though tmux panes change immediately. CLIs that set their own window title (like Claude Code) replace Treehouse's.
+- **The built-in pane** hands the whole terminal to the agent until it exits; it isn't a split inside Treehouse.
 - **Platforms:** macOS and Linux.
 
 </details>
 
 <details>
-<summary><b>Coming from deckhand</b></summary>
+<summary><b>Coming from One Tree (onet) or deckhand</b></summary>
 
 <br>
 
-One Tree used to be called deckhand. Opening `onet` once moves an existing install over: `~/.deckhand` → `~/.onet`, `~/.config/deckhand` → `~/.config/onet`, the Claude Code hooks in your worktrees, and the tmux session. A repository's `.deckhand.toml` and `.deckhand/setup.sh` are still read.
+Treehouse used to be called One Tree (command `onet`), and before that deckhand. Running `th` once moves an existing install over: `~/.onet` (or `~/.deckhand`) → `~/.th`, `~/.config/onet` → `~/.config/th`, the Claude Code hooks in your worktrees and in `~/.claude/settings.json`, and the tmux session. A repository's `.onet.toml`, `.onet/setup.sh` and their deckhand versions are still read, and `ONET_*` environment variables still work.
 
 </details>
 
@@ -338,8 +343,8 @@ One Tree used to be called deckhand. Opening `onet` once moves an existing insta
 ## 🛠️ Develop
 
 ```sh
-go test ./...                                         # includes a render check of every screen, size and theme
-ONET_DUMP=/tmp/onet go test ./internal/ui -run TestDump   # writes each screen as text
+go test ./...                                      # includes a render check of every screen, size and theme
+TH_DUMP=/tmp/th go test ./internal/ui -run TestDump # writes each screen as text
 ```
 
 Written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lip Gloss](https://github.com/charmbracelet/lipgloss). The product spec is [`design/HANDOFF.md`](design/HANDOFF.md), and the screen mockups are `design/*.dc.html`.

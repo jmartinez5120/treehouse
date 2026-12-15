@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"onet/internal/theme"
+	"github.com/jmartinez5120/treehouse/internal/theme"
 )
 
 type ovKind int

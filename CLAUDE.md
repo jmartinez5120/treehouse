@@ -1,6 +1,7 @@
-# worktree-manager
+# treehouse
 
-This repo is building **One Tree**, a TUI for managing AI coding agents across git worktrees.
+This repo is building **Treehouse** (command `th`), a TUI for managing AI coding agents across git worktrees.
+It was called One Tree (`onet`) and, before that, deckhand; old names are still read for migration.
 
 - The product spec is `design/HANDOFF.md`. Read it before designing or writing code.
 - Screen mockups are `design/*.dc.html` (HTML at 1440×900). Use them for exact text,

@@ -1,4 +1,4 @@
-// Package hook is the client side of the event socket: the `onet hook`
+// Package hook is the client side of the event socket: the `th hook`
 // command Claude Code runs for its hooks, the Codex notify command, and the
 // installer that writes the hook configuration.
 package hook
@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"onet/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/event"
 )
 
 // claudeInput is what Claude Code writes to a hook's stdin.
@@ -63,7 +63,7 @@ func Send(ev event.Event, wait time.Duration) (d event.Decision, ok bool) {
 }
 
 // RunClaude handles one Claude Code hook invocation: stdin JSON in, nothing
-// out. One Tree only watches: it never answers a hook, so Claude Code's own
+// out. Treehouse only watches: it never answers a hook, so Claude Code's own
 // permission settings and prompts stay in charge of every tool call.
 func RunClaude(stdin io.Reader, stdout io.Writer) {
 	raw, _ := io.ReadAll(stdin)
@@ -347,7 +347,7 @@ func Emit(r io.Reader) error {
 		}
 		ev.Await = false
 		if _, ok := Send(ev, 0); !ok {
-			return fmt.Errorf("One Tree is not running (no socket at %s)", event.SocketPath())
+			return fmt.Errorf("Treehouse is not running (no socket at %s)", event.SocketPath())
 		}
 	}
 	return sc.Err()
