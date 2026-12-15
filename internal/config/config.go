@@ -21,31 +21,16 @@ type Worktrees struct {
 	CopyEnv        bool   `toml:"copy_env"`
 }
 
-type Policy struct {
-	Name  string   `toml:"name"`
-	Match string   `toml:"match"` // regexp over the Bash command (or file path for file tools)
-	Tools []string `toml:"tools"` // empty = Bash
-}
-
-type Gates struct {
-	BashOutsideAllowlist  bool `toml:"bash_outside_allowlist"`
-	GitPush               bool `toml:"git_push"`
-	Network               bool `toml:"network"`
-	WritesOutsideWorktree bool `toml:"writes_outside_worktree"`
-}
-
 type Agents struct {
-	DefaultProvider string   `toml:"default_provider"` // claude-code | codex | shell
-	ClaudeCommand   string   `toml:"claude_command"`
-	CodexCommand    string   `toml:"codex_command"`
-	OpenIn          string   `toml:"open_in"` // tmux-window | tmux-split | built-in
-	MaxLive         int      `toml:"max_live"`
-	Gates           Gates    `toml:"gates"`
-	BashAllowlist   []string `toml:"bash_allowlist"`
-	Policies        []Policy `toml:"policies"`
-	// AlwaysAllow is keyed by repository root path; entries are exact Bash
-	// commands or tool names that "A always allow" added.
-	AlwaysAllow map[string][]string `toml:"always_allow"`
+	DefaultProvider string `toml:"default_provider"` // claude-code | codex | shell
+	ClaudeCommand   string `toml:"claude_command"`
+	CodexCommand    string `toml:"codex_command"`
+	OpenIn          string `toml:"open_in"` // tmux-window | tmux-split | built-in
+	// Terminal is where "open in a new terminal" opens a window: auto (the
+	// one deckhand runs in), terminal, iterm, ghostty, wezterm, kitty,
+	// alacritty, tmux, or a command template with {dir} and {cmd}.
+	Terminal string `toml:"terminal"`
+	MaxLive  int    `toml:"max_live"`
 }
 
 type GitHub struct {
@@ -68,7 +53,12 @@ type Price struct {
 }
 
 type Config struct {
-	Theme     string           `toml:"theme"`
+	Theme string `toml:"theme"`
+	// Repos are the onboarded repositories (their main checkouts), shown
+	// together on the Bridge. Stored with ~ for the home directory.
+	Repos []string `toml:"repos"`
+	// ReposDir is the folder the repository browser (b) opens in.
+	ReposDir  string           `toml:"repos_dir"`
 	Base      string           `toml:"base"` // base branch; empty = remote default
 	Worktrees Worktrees        `toml:"worktrees"`
 	Agents    Agents           `toml:"agents"`
@@ -93,21 +83,8 @@ func Default() Config {
 			ClaudeCommand:   "claude",
 			CodexCommand:    "codex",
 			OpenIn:          "tmux-window",
+			Terminal:        "auto",
 			MaxLive:         4,
-			Gates:           Gates{true, true, true, true},
-			BashAllowlist: []string{
-				"ls", "cat", "head", "tail", "wc", "pwd", "echo", "grep", "rg", "find", "fd", "sed -n", "jq", "tree", "diff",
-				"git status", "git diff", "git log", "git show", "git branch", "git add", "git commit", "git checkout", "git switch",
-				"git stash", "git rev-parse", "git restore", "git fetch", "git merge-base",
-				"go build", "go test", "go vet", "go run", "gofmt", "cargo build", "cargo test", "cargo check", "cargo clippy",
-				"npm test", "npm run", "pnpm test", "pnpm run test", "pnpm lint", "pnpm build", "pnpm typecheck", "pnpm exec", "yarn test",
-				"npx tsc", "npx vitest", "npx jest", "pytest", "python -m pytest", "make", "mkdir", "touch",
-			},
-			Policies: []Policy{
-				{Name: "db-write", Match: `migrat(e|ion)|psql|prisma (db|migrate)|DROP |TRUNCATE `},
-				{Name: "destructive", Match: `rm -rf|git reset --hard|git clean -[a-z]*f|git push .*--force`},
-			},
-			AlwaysAllow: map[string][]string{},
 		},
 		GitHub: GitHub{
 			Poll:                  "15s",
@@ -149,9 +126,6 @@ func Load(repoRoot string) (Config, error) {
 			}
 		}
 	}
-	if c.Agents.AlwaysAllow == nil {
-		c.Agents.AlwaysAllow = map[string][]string{}
-	}
 	if c.Agents.MaxLive <= 0 {
 		c.Agents.MaxLive = 4
 	}
@@ -173,6 +147,50 @@ func Save(c Config) error {
 		return err
 	}
 	return os.Rename(tmp, Path())
+}
+
+// HasRepo reports whether root is onboarded.
+func (c Config) HasRepo(root string) bool {
+	root = filepath.Clean(ExpandHome(root))
+	for _, r := range c.Repos {
+		if filepath.Clean(ExpandHome(r)) == root {
+			return true
+		}
+	}
+	return false
+}
+
+// AddRepo onboards root (no-op when already there). It reports whether the
+// list changed.
+func (c *Config) AddRepo(root string) bool {
+	if c.HasRepo(root) {
+		return false
+	}
+	c.Repos = append(c.Repos, Tilde(filepath.Clean(ExpandHome(root))))
+	return true
+}
+
+// RemoveRepo drops root from the onboarded list.
+func (c *Config) RemoveRepo(root string) bool {
+	root = filepath.Clean(ExpandHome(root))
+	var kept []string
+	for _, r := range c.Repos {
+		if filepath.Clean(ExpandHome(r)) != root {
+			kept = append(kept, r)
+		}
+	}
+	changed := len(kept) != len(c.Repos)
+	c.Repos = kept
+	return changed
+}
+
+// RepoRoots returns the onboarded repositories as absolute paths.
+func (c Config) RepoRoots() []string {
+	var out []string
+	for _, r := range c.Repos {
+		out = append(out, filepath.Clean(ExpandHome(r)))
+	}
+	return out
 }
 
 // PollInterval parses GitHub.Poll (default 15s, minimum 5s).

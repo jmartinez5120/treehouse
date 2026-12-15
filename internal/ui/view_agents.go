@@ -83,7 +83,7 @@ func (m *Model) agentSummary(ss []*Session) Row {
 	tools := 0
 	for _, s := range ss {
 		switch {
-		case m.hasApproval(s) || s.State == stWait:
+		case s.State == stWait:
 			waiting++
 		case s.State == stRunning:
 			running++
@@ -108,15 +108,18 @@ func (m *Model) agentSummary(ss []*Session) Row {
 			}
 		}
 	}
-	prs := 0
-	for _, p := range m.gh.PRs {
+	prs, commits := 0, 0
+	for _, p := range m.allPRs() {
 		if p.Created.After(midnight) {
 			prs++
 		}
 	}
+	for _, r := range m.repos {
+		commits += r.git.Commits
+	}
 	segs := []Seg{sb(fmt.Sprintf(" %s", strings.ToUpper(plural(len(ss), "session"))), theme.FG), s("   ", theme.FG),
-		s(fmt.Sprintf("● %d running", running), theme.OK), s("   ", theme.FG),
-		s(fmt.Sprintf("◈ %d awaiting approval", waiting), theme.Approve), s("   ", theme.FG),
+		s(fmt.Sprintf("● %d working", running), theme.OK), s("   ", theme.FG),
+		s(fmt.Sprintf("◈ %d waiting on you", waiting), theme.Err), s("   ", theme.FG),
 		s(fmt.Sprintf("■ %d errored", errored), theme.Err), s("   ", theme.FG)}
 	idleT := fmt.Sprintf("○ %d idle", idle)
 	if len(idleNames) > 0 && len(idleNames) <= 2 {
@@ -124,7 +127,7 @@ func (m *Model) agentSummary(ss []*Session) Row {
 	}
 	segs = append(segs, s(idleT, theme.Dim))
 	right := []Seg{s("today ", theme.Dim), s(tokens(tok), theme.FG), s(" tokens · ", theme.Dim), s(money(cost), theme.FG),
-		s(" · ", theme.Dim), s(fmt.Sprint(tools), theme.FG), s(" tool calls · ", theme.Dim), s(fmt.Sprint(m.git.Commits), theme.FG),
+		s(" · ", theme.Dim), s(fmt.Sprint(tools), theme.FG), s(" tool calls · ", theme.Dim), s(fmt.Sprint(commits), theme.FG),
 		s(" commits · ", theme.Dim), s(fmt.Sprint(prs), theme.FG), s(" PRs opened ", theme.Dim)}
 	return Row{S: segs, BG: theme.None, Right: right}
 }
@@ -136,25 +139,26 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 		branch = wt.Branch
 	}
 	inner := w - 4
-	as := m.approvalsFor(sess.Worktree)
 	border := theme.BAgent
 	state := "running"
 	switch {
-	case len(as) > 0:
-		border, state = theme.Approve, "approve"
 	case sess.State == stError:
 		border, state = theme.Err, "error"
 	case sess.State == stWait:
-		state = "wait"
+		border, state = theme.Err, "wait"
 	case sess.State == stIdle:
 		state = "idle"
 	case sess.State == stExited:
 		state = "done"
 	}
-	title := []Seg{sb(branch, theme.WT)}
+	var title []Seg
 	if selected {
-		title = []Seg{sb("▶ "+branch, theme.WT)}
+		title = append(title, sb("▶ ", theme.WT))
 	}
+	if wt != nil && len(m.repos) > 1 {
+		title = append(title, sb(wt.R.repo.Name, m.repoTok(wt.R)), s(" · ", theme.Dim))
+	}
+	title = append(title, sb(branch, theme.WT))
 	var meta string
 	switch {
 	case sess.State == stError || sess.State == stExited:
@@ -181,6 +185,14 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 	met := []Seg{s("tokens ", theme.Dim), s(tokens(sess.In)+" / "+tokens(sess.Out)+"  ", theme.FG), s("cost ", theme.Dim), s(cost+"  ", theme.FG),
 		s("tools ", theme.Dim), s(fmt.Sprintf("%d  ", sess.Tools), theme.FG), s("files ", theme.Dim), s(fmt.Sprintf("%d  ", len(sess.Files)), theme.FG), s("ctx ", theme.Dim)}
 	rows = append(rows, row(append(met, ctxBar(sess.ctxPct())...)...))
+	if w := m.wtByPath(sess.Worktree); w != nil {
+		// Where the agent is now, and the branches it made on the way.
+		on := []Seg{s("on ", theme.Dim), s(firstNonEmpty(w.Branch, "(detached)"), theme.FG)}
+		if side := m.sideSummary(w, inner-segsWidth(on)-3); side != nil {
+			on = append(append(on, s(" · ", theme.Dim)), side...)
+		}
+		rows = append(rows, row(on...))
+	}
 	rows = append(rows, rule(inner, theme.Line))
 	logH := h - 2 - len(rows) - 1
 	start := max(0, len(sess.Log)-logH)
@@ -202,13 +214,9 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 		return []Seg{sb(k, tok).z(id), s(label, tok).z(id)}
 	}
 	switch state {
-	case "approve":
-		segs := []Seg{s(fmt.Sprintf("◈ waiting %s · ", waitFor(time.Since(as[0].Since))), theme.Approve)}
-		segs = append(segs, btn("a", "a", " approve", theme.Approve)...)
-		segs = append(segs, s(" · ", theme.Approve))
-		segs = append(segs, btn("d", "d", " deny", theme.Approve)...)
-		segs = append(segs, s(" · ", theme.Approve))
-		segs = append(segs, btn("⏎", "enter", " attach", theme.Approve)...)
+	case "wait":
+		segs := []Seg{s(fmt.Sprintf("◈ waiting on you %s · %s · ", waitFor(time.Since(sess.NowSince)), firstNonEmpty(sess.Now, "needs input")), theme.Err)}
+		segs = append(segs, btn("⏎", "enter", " then a attaches to answer", theme.Err)...)
 		rows = append(rows, rowBG(theme.Sel, segs...))
 	case "error":
 		segs := btn("r", "r", " resume with summary", theme.Err)
@@ -225,7 +233,7 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 		segs := []Seg{s("now: ", theme.Dim), s(now, theme.FG)}
 		if wt != nil {
 			segs = append(segs, s(fmt.Sprintf(" · ↑%d ↓%d", wt.Ahead, wt.Behind), theme.Dim))
-			if p := m.prFor(wt.Branch); p != nil {
+			if p := m.prFor(wt); p != nil {
 				t := fmt.Sprintf(" · PR #%d", p.Number)
 				if p.ReviewDecision == "APPROVED" {
 					t += " ✓ approved"

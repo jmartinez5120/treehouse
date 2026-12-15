@@ -18,7 +18,8 @@ import (
 type nwField int
 
 const (
-	fBase nwField = iota
+	fRepo nwField = iota
+	fBase
 	fBranch
 	fPath
 	fProvider
@@ -27,10 +28,6 @@ const (
 	fSetup0
 	fSetup1
 	fSetup2
-	fGate0
-	fGate1
-	fGate2
-	fGate3
 )
 
 var providers = []struct{ id, label string }{{"claude-code", "Claude Code"}, {"codex", "Codex"}, {"shell", "none, shell only"}}
@@ -44,6 +41,7 @@ type setupItem struct {
 
 type newWT struct {
 	focus      nwField
+	repo       *repoState // where the worktree is created
 	bases      []string
 	baseIdx    int
 	branch     textinput.Model
@@ -54,7 +52,6 @@ type newWT struct {
 	auto       bool
 	task       textarea.Model
 	setup      [3]setupItem
-	gates      [4]bool
 	envFiles   []string
 	err        string
 	// branch check cache: git is not run on every frame
@@ -69,15 +66,16 @@ type branchStatus struct {
 	local, remote bool
 }
 
+// openNewWT opens the New worktree form on the repository the user is
+// looking at (the selected lane's); the repository field changes it.
 func (m *Model) openNewWT(branch string) {
-	nw := &newWT{}
-	base := m.git.Base
-	nw.bases = []string{base}
-	for _, b := range m.git.Branches {
-		if b != base && len(nw.bases) < 12 {
-			nw.bases = append(nw.bases, b)
-		}
+	r := m.curRepo()
+	if r == nil {
+		m.openOnboard()
+		m.setFlash("onboard a repository first: worktrees are created in one", true)
+		return
 	}
+	nw := &newWT{repo: r}
 	mk := func() textinput.Model {
 		t := textinput.New()
 		t.Prompt = ""
@@ -90,15 +88,14 @@ func (m *Model) openNewWT(branch string) {
 	}
 	nw.branch = mk()
 	if branch == "" {
-		branch = m.cfg.Worktrees.BranchPrefix
+		branch = r.cfg.Worktrees.BranchPrefix
 	}
 	nw.branch.SetValue(branch)
 	nw.branch.CursorEnd()
 	nw.branch.TextStyle = m.r.style(theme.WT, theme.BG, false, false)
 	nw.path = mk()
-	nw.root = strings.TrimRight(config.ExpandHome(m.cfg.Worktrees.Root), "/")
 	nw.task = textarea.New()
-	nw.task.Placeholder = "leave blank to open " + providerLabel(m.cfg.Agents.DefaultProvider) + " interactively"
+	nw.task.Placeholder = "leave blank to open " + providerLabel(r.cfg.Agents.DefaultProvider) + " interactively"
 	nw.task.ShowLineNumbers = false
 	nw.task.Prompt = ""
 	nw.task.CharLimit = 8000
@@ -114,40 +111,68 @@ func (m *Model) openNewWT(branch string) {
 	nw.task.FocusedStyle, nw.task.BlurredStyle = st, st
 	nw.task.Cursor.Style = m.r.style(theme.BG, theme.FG, false, false)
 	for i, p := range providers {
-		if p.id == m.cfg.Agents.DefaultProvider {
+		if p.id == r.cfg.Agents.DefaultProvider {
 			nw.provider = i
 		}
 	}
-	g := m.cfg.Agents.Gates
-	nw.gates = [4]bool{g.BashOutsideAllowlist, g.GitPush, g.Network, g.WritesOutsideWorktree}
-	// setup items
-	root := m.repo.Root
+	nw.focus = fBranch
+	m.nw = nw
+	m.nwSetRepo(r)
+	m.nwFocus()
+}
+
+// nwSetRepo points the form at repository r: its bases, worktree root and
+// template, setup script, .env files and GitHub connection all differ.
+func (m *Model) nwSetRepo(r *repoState) {
+	nw := m.nw
+	nw.repo = r
+	base := r.git.Base
+	nw.bases, nw.baseIdx = []string{base}, 0
+	for _, b := range r.git.Branches {
+		if b != base && len(nw.bases) < 12 {
+			nw.bases = append(nw.bases, b)
+		}
+	}
+	nw.root = strings.TrimRight(config.ExpandHome(r.cfg.Worktrees.Root), "/")
+	root := r.root()
 	if _, err := os.Stat(filepath.Join(root, ".deckhand", "setup.sh")); err == nil {
-		nw.setup[0] = setupItem{label: "run .deckhand/setup.sh", cmd: "sh .deckhand/setup.sh", on: m.cfg.Worktrees.RunSetupScript, ok: true}
+		nw.setup[0] = setupItem{label: "run .deckhand/setup.sh", cmd: "sh .deckhand/setup.sh", on: r.cfg.Worktrees.RunSetupScript, ok: true}
 	} else if c := detectInstall(root); c != "" {
-		nw.setup[0] = setupItem{label: "run " + c, cmd: c, on: m.cfg.Worktrees.RunSetupScript, ok: true}
+		nw.setup[0] = setupItem{label: "run " + c, cmd: c, on: r.cfg.Worktrees.RunSetupScript, ok: true}
 	} else {
 		nw.setup[0] = setupItem{label: "run setup (no .deckhand/setup.sh or lockfile found)"}
 	}
 	nw.envFiles = envFiles(root)
 	if len(nw.envFiles) > 0 {
-		nw.setup[1] = setupItem{label: "copy " + strings.Join(nw.envFiles, ", ") + " from " + m.git.Base, on: m.cfg.Worktrees.CopyEnv, ok: true}
+		nw.setup[1] = setupItem{label: "copy " + strings.Join(nw.envFiles, ", ") + " from " + base, on: r.cfg.Worktrees.CopyEnv, ok: true}
 	} else {
-		nw.setup[1] = setupItem{label: "copy .env* from " + m.git.Base + " (none found)"}
+		nw.setup[1] = setupItem{label: "copy .env* from " + base + " (none found)"}
 	}
 	kind := "draft PR"
 	if m.cfg.GitHub.NewPR == "ready" {
 		kind = "PR"
 	}
-	if m.ghc != nil {
+	if r.ghc != nil {
 		nw.setup[2] = setupItem{label: "open " + kind + " on first push", ok: true, on: true}
 	} else {
 		nw.setup[2] = setupItem{label: "open " + kind + " on first push (GitHub not connected)"}
 	}
-	nw.focus = fBranch
-	m.nw = nw
+	nw.checked, nw.check = "", branchStatus{}
 	m.syncNWPath()
-	m.nwFocus()
+}
+
+// nwCycleRepo moves the repository field by d.
+func (m *Model) nwCycleRepo(d int) {
+	if len(m.repos) < 2 {
+		return
+	}
+	i := 0
+	for k, r := range m.repos {
+		if r == m.nw.repo {
+			i = k
+		}
+	}
+	m.nwSetRepo(m.repos[(i+d+len(m.repos))%len(m.repos)])
 }
 
 func detectInstall(root string) string {
@@ -181,7 +206,7 @@ func (m *Model) syncNWPath() {
 	if nw.pathEdited {
 		return
 	}
-	full := m.cfg.WorktreePath(m.repo.Name, strings.TrimSpace(nw.branch.Value()))
+	full := nw.repo.cfg.WorktreePath(nw.repo.repo.Name, strings.TrimSpace(nw.branch.Value()))
 	if strings.HasPrefix(full, nw.root+"/") {
 		nw.path.SetValue(strings.TrimPrefix(full, nw.root+"/"))
 	} else {
@@ -199,9 +224,9 @@ func (nw *newWT) fullPath() string {
 }
 
 func (nw *newWT) fields() []nwField {
-	f := []nwField{fBase, fBranch, fPath, fProvider, fAuto}
+	f := []nwField{fRepo, fBase, fBranch, fPath, fProvider, fAuto}
 	if nw.auto {
-		f = append(f, fTask, fSetup0, fSetup1, fSetup2, fGate0, fGate1, fGate2, fGate3)
+		f = append(f, fTask, fSetup0, fSetup1, fSetup2)
 	}
 	return f
 }
@@ -246,18 +271,19 @@ func (m *Model) branchStatus() branchStatus {
 		if b == "" || strings.HasSuffix(b, "/") {
 			return branchStatus{msg: "type a branch name", tok: theme.Dim}
 		}
-		if !m.repo.ValidBranchName(b) {
+		repo := nw.repo.repo
+		if !repo.ValidBranchName(b) {
 			return branchStatus{msg: "✗ invalid name", tok: theme.Err}
 		}
-		if w := m.wtByBranch(b); w != nil {
+		if w := m.wtIn(repo.Root, b); w != nil {
 			return branchStatus{msg: "✗ checked out in " + config.Tilde(w.Path), tok: theme.Err}
 		}
-		local, remote := m.repo.BranchExists(b)
+		local, remote := repo.BranchExists(b)
 		switch {
 		case local:
 			return branchStatus{msg: "● exists · will check it out", tok: theme.Warn, ok: true, local: true}
 		case remote:
-			return branchStatus{msg: "● on " + m.repo.Remote + " · will track it", tok: theme.Warn, ok: true, remote: true}
+			return branchStatus{msg: "● on " + repo.Remote + " · will track it", tok: theme.Warn, ok: true, remote: true}
 		}
 		return branchStatus{msg: "✓ available", tok: theme.OK, ok: true}
 	}()
@@ -316,12 +342,12 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 				if it.ok {
 					it.on = !it.on
 				}
-			case nw.focus >= fGate0:
-				nw.gates[nw.focus-fGate0] = !nw.gates[nw.focus-fGate0]
 			case nw.focus == fProvider:
 				nw.provider = (nw.provider + 1) % len(providers)
 			case nw.focus == fBase:
 				nw.baseIdx = (nw.baseIdx + 1) % len(nw.bases)
+			case nw.focus == fRepo:
+				m.nwCycleRepo(1)
 			}
 			return nil
 		case "left", "h":
@@ -331,6 +357,9 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 			if nw.focus == fBase {
 				nw.baseIdx = (nw.baseIdx - 1 + len(nw.bases)) % len(nw.bases)
 			}
+			if nw.focus == fRepo {
+				m.nwCycleRepo(-1)
+			}
 			return nil
 		case "right", "l":
 			if nw.focus == fProvider {
@@ -339,6 +368,12 @@ func (m *Model) nwKey(k tea.KeyMsg) tea.Cmd {
 			if nw.focus == fBase {
 				nw.baseIdx = (nw.baseIdx + 1) % len(nw.bases)
 			}
+			if nw.focus == fRepo {
+				m.nwCycleRepo(1)
+			}
+			return nil
+		case "a":
+			m.openOnboard()
 			return nil
 		}
 		// space opens/closes autostart from any non-text field per the footer
@@ -367,7 +402,6 @@ type nwPlan struct {
 	setupCmds                                   []string
 	copyEnv                                     []string
 	draft                                       bool
-	gates                                       config.Gates
 }
 
 func (m *Model) plan() nwPlan {
@@ -375,7 +409,7 @@ func (m *Model) plan() nwPlan {
 	base := nw.bases[nw.baseIdx]
 	p := nwPlan{
 		branch: strings.TrimSpace(nw.branch.Value()), path: nw.fullPath(), base: base,
-		baseRef: m.repo.BaseRef(base), provider: providers[nw.provider].id,
+		baseRef: nw.repo.repo.BaseRef(base), provider: providers[nw.provider].id,
 	}
 	if nw.auto {
 		p.task = strings.TrimSpace(nw.task.Value())
@@ -386,17 +420,15 @@ func (m *Model) plan() nwPlan {
 			p.copyEnv = nw.envFiles
 		}
 		p.draft = nw.setup[2].on
-		p.gates = config.Gates{BashOutsideAllowlist: nw.gates[0], GitPush: nw.gates[1], Network: nw.gates[2], WritesOutsideWorktree: nw.gates[3]}
 	} else {
-		if m.cfg.Worktrees.RunSetupScript {
-			if _, err := os.Stat(filepath.Join(m.repo.Root, ".deckhand", "setup.sh")); err == nil {
+		if nw.repo.cfg.Worktrees.RunSetupScript {
+			if _, err := os.Stat(filepath.Join(nw.repo.root(), ".deckhand", "setup.sh")); err == nil {
 				p.setupCmds = append(p.setupCmds, "sh .deckhand/setup.sh")
 			}
 		}
-		if m.cfg.Worktrees.CopyEnv {
+		if nw.repo.cfg.Worktrees.CopyEnv {
 			p.copyEnv = nw.envFiles
 		}
-		p.gates = m.cfg.Agents.Gates
 	}
 	return p
 }
@@ -414,9 +446,9 @@ func (m *Model) createWT(launch bool) tea.Cmd {
 			return nil
 		}
 	}
+	repo := m.nw.repo.repo
 	m.nw = nil
-	repo := m.repo
-	m.setFlash("creating "+p.branch+"…", false)
+	m.setFlash("creating "+p.branch+" in "+repo.Name+"…", false)
 	return func() tea.Msg {
 		if err := os.MkdirAll(filepath.Dir(p.path), 0o755); err != nil {
 			return doneMsg{err: err}
@@ -432,7 +464,7 @@ func (m *Model) createWT(launch bool) tea.Cmd {
 			return doneMsg{text: text + " · ⏎ on it starts " + providerLabel(p.provider), refresh: true}
 		}
 		return doneMsg{text: text, refresh: true, after: func(m *Model) tea.Cmd {
-			l := &Launch{Provider: p.provider, Task: p.task, Gates: p.gates, DraftOnPush: p.draft}
+			l := &Launch{Provider: p.provider, Task: p.task, DraftOnPush: p.draft}
 			m.scr = scrBridge
 			m.selectPath(p.path)
 			return m.launch(p.path, p.branch, l, p.setupCmds)
@@ -468,7 +500,8 @@ func copyFile(src, dst string) error {
 
 // --- view ---------------------------------------------------------------
 
-func (m *Model) viewNewWT(W, H int) []string {
+// viewNewWT renders the form's box (View centers it over the screen).
+func (m *Model) viewNewWT(W, H int) ([]string, int) {
 	nw := m.nw
 	w := min(W-4, 100)
 	inner := w - 4
@@ -507,14 +540,30 @@ func (m *Model) viewNewWT(W, H int) []string {
 	}
 	p := m.plan()
 	var rows []Row
-	rows = append(rows, row(lab(-1, "repository"), fill(m.slug+strings.Repeat(" ", max(0, 30-width(m.slug))), theme.Dim, theme.Panel)))
+	rr := nw.repo
+	rbg := theme.Panel
+	if nw.focus == fRepo {
+		rbg = theme.Sel
+	}
+	rlabel := rr.label()
+	if len(m.repos) > 1 {
+		rlabel = "‹ " + rlabel + " ›"
+	}
+	repoSegs := []Seg{lab(fRepo, "repository"), fillb(padTo(rlabel, 30), m.repoTok(rr), rbg)}
+	if len(m.repos) > 1 {
+		repoSegs = append(repoSegs, s(fmt.Sprintf("  %d of %d · ←→ change · ", m.repoIndex(rr)+1, len(m.repos)), theme.Dim))
+	} else {
+		repoSegs = append(repoSegs, s("  ", theme.Dim))
+	}
+	repoSegs = append(repoSegs, s("a onboard another", theme.Hi).z("onboard"))
+	rows = append(rows, Row{S: repoSegs, BG: theme.None, Z: zn("nw", int(fRepo), -1)})
 	baseSegs := []Seg{lab(fBase, "base")}
 	bs := "‹ " + nw.bases[nw.baseIdx] + " ›"
 	bbg := theme.Panel
 	if nw.focus == fBase {
 		bbg = theme.Sel
 	}
-	baseSegs = append(baseSegs, fill(padTo(bs, 24), theme.FG, bbg), s(fmt.Sprintf("  %s @ %s · fetched %s ago", m.repo.BaseRef(nw.bases[nw.baseIdx]), shortRef(m, nw.bases[nw.baseIdx]), ago(m.git.Fetched)), theme.Dim))
+	baseSegs = append(baseSegs, fill(padTo(bs, 24), theme.FG, bbg), s(fmt.Sprintf("  %s @ %s · fetched %s ago", rr.repo.BaseRef(nw.bases[nw.baseIdx]), shortRef(rr, nw.bases[nw.baseIdx]), ago(rr.git.Fetched)), theme.Dim))
 	rows = append(rows, Row{S: baseSegs, BG: theme.None, Z: zn("nw", int(fBase), -1)})
 	chk, chkTok, _ := m.branchCheck()
 	rows = append(rows, Row{S: append(append([]Seg{lab(fBranch, "branch")}, input(fBranch, &nw.branch, theme.WT, inner-13-len(chk)-3)...), s("  "+chk, chkTok)), BG: theme.None, Z: zn("nw", int(fBranch), -1)})
@@ -523,7 +572,7 @@ func (m *Model) viewNewWT(W, H int) []string {
 		prefix = config.Tilde(nw.root) + "/"
 	}
 	rows = append(rows, Row{S: append([]Seg{lab(fPath, "path"), s(prefix, theme.Dim)}, input(fPath, &nw.path, theme.FG, inner-13-width(prefix))...), BG: theme.None, Z: zn("nw", int(fPath), -1)})
-	rows = append(rows, row(s(padTo("", 13), theme.FG), s("root "+config.Tilde(firstNonEmpty(nw.root, m.cfg.Worktrees.Root))+" is your default · ", theme.Dim), s("change it in settings (,)", theme.Hi).z("nwsettings")))
+	rows = append(rows, row(s(padTo("", 13), theme.FG), s("root "+config.Tilde(firstNonEmpty(nw.root, rr.cfg.Worktrees.Root))+" is your default · ", theme.Dim), s("change it in settings (,)", theme.Hi).z("nwsettings")))
 	var prov []Seg
 	prov = append(prov, lab(fProvider, "provider"))
 	for i, pr := range providers {
@@ -549,7 +598,7 @@ func (m *Model) viewNewWT(W, H int) []string {
 	if nw.focus == fAuto {
 		am = "▶ "
 	}
-	rows = append(rows, Row{S: []Seg{s(am, theme.Hi), sb(caret+" START WORKING RIGHT AWAY", theme.Agent), s("  optional · task, setup, approvals", theme.Dim)}, BG: theme.None, Z: zn("nw", int(fAuto), -1)})
+	rows = append(rows, Row{S: []Seg{s(am, theme.Hi), sb(caret+" START WORKING RIGHT AWAY", theme.Agent), s("  optional · task, setup", theme.Dim)}, BG: theme.None, Z: zn("nw", int(fAuto), -1)})
 	if !nw.auto {
 		for _, l := range wrap(fmt.Sprintf("Left closed, deckhand creates the worktree, opens a terminal in it and starts %s there, waiting for you. Nothing is sent to the agent.", providerLabel(p.provider)), inner-2) {
 			rows = append(rows, rowBG(theme.Sel, s(" "+l, theme.Dim)))
@@ -569,11 +618,6 @@ func (m *Model) viewNewWT(W, H int) []string {
 			it := nw.setup[i]
 			rows = append(rows, check(fSetup0+nwField(i), it.on && it.ok, it.ok, it.label, theme.Git))
 		}
-		rows = append(rows, row(s(padTo("  ◈ approve", 13), theme.Approve)))
-		gl := []string{"Bash outside allowlist", "git push", "network calls", "writes outside the worktree"}
-		for i, l := range gl {
-			rows = append(rows, check(fGate0+nwField(i), nw.gates[i], true, l, theme.Approve))
-		}
 	}
 	rows = append(rows, blank())
 	var pre []Row
@@ -581,12 +625,12 @@ func (m *Model) viewNewWT(W, H int) []string {
 	if bs := m.branchStatus(); bs.local {
 		add(fmt.Sprintf("$ git worktree add %s %s", config.Tilde(p.path), p.branch))
 	} else if bs.remote {
-		add(fmt.Sprintf("$ git worktree add --track -b %s %s %s/%s", p.branch, config.Tilde(p.path), m.repo.Remote, p.branch))
+		add(fmt.Sprintf("$ git worktree add --track -b %s %s %s/%s", p.branch, config.Tilde(p.path), rr.repo.Remote, p.branch))
 	} else {
 		add(fmt.Sprintf("$ git worktree add -b %s %s %s", p.branch, config.Tilde(p.path), p.baseRef))
 	}
 	for _, f := range p.copyEnv {
-		add(fmt.Sprintf("$ cp %s/%s .", config.Tilde(m.repo.Root), f))
+		add(fmt.Sprintf("$ cp %s/%s .", config.Tilde(rr.root()), f))
 	}
 	for _, c := range p.setupCmds {
 		add("$ " + c)
@@ -624,25 +668,13 @@ func (m *Model) viewNewWT(W, H int) []string {
 		sb("^s", theme.Hi).z("key:ctrl+s"), s(" create only", theme.FG).z("key:ctrl+s"), s("     ", theme.FG),
 		fillb(" "+primary+" ", theme.On, theme.WT).z("key:enter")))
 	h := min(H, len(rows)+2)
-	box := m.r.pane(w, h, theme.BWT, []Seg{sb("NEW WORKTREE", theme.WT)}, rows, theme.Panel)
-	left := (W - w) / 2
-	out := make([]string, 0, H)
-	pad := m.r.line(blank(), left, theme.BG)
-	padR := m.r.line(blank(), W-w-left, theme.BG)
-	top := max(0, (H-h)/2)
-	for i := 0; i < top; i++ {
-		out = append(out, m.r.line(blank(), W, theme.BG))
-	}
-	for _, l := range box {
-		out = append(out, pad+l+padR)
-	}
-	return out
+	return m.r.pane(w, h, theme.BWT, []Seg{sb("NEW WORKTREE", theme.WT)}, rows, theme.Panel), w
 }
 
-func shortRef(m *Model, base string) string {
-	h := m.git.BaseShort
-	if base != m.git.Base {
-		h = shortHash(m, m.repo.BaseRef(base))
+func shortRef(r *repoState, base string) string {
+	h := r.git.BaseShort
+	if base != r.git.Base {
+		h = shortHash(r, r.repo.BaseRef(base))
 	}
 	return h
 }

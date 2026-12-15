@@ -56,7 +56,7 @@ type Event struct {
 	Removed    int            `json:"removed,omitempty"`
 	File       string         `json:"file,omitempty"`
 	Reason     string         `json:"reason,omitempty"` // agent's stated reason (Bash description)
-	Input      map[string]any `json:"input,omitempty"`  // raw tool input for held calls
+	Input      map[string]any `json:"input,omitempty"`  // raw tool input (optional)
 	Await      bool           `json:"await,omitempty"`  // sender waits for a Decision line
 	Pid        int            `json:"pid,omitempty"`
 	Hook       string         `json:"hook,omitempty"` // PreToolUse, PostToolUse, ...

@@ -45,12 +45,9 @@ func Install(settingsPath string) error {
 				}
 			}
 		}
-		h := map[string]any{"type": "command", "command": cmd}
-		if name == "PreToolUse" {
-			h["timeout"] = 86400 // held calls wait for you
-		} else {
-			h["timeout"] = 10
-		}
+		// The hook only reports and returns at once; the timeout just bounds a
+		// stuck socket so it can never slow Claude down.
+		h := map[string]any{"type": "command", "command": cmd, "timeout": 10}
 		entry := map[string]any{"hooks": []any{h}}
 		if strings.Contains(name, "ToolUse") {
 			entry["matcher"] = "*"

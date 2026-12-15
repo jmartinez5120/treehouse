@@ -177,6 +177,18 @@ func (m *Model) onMouse(msg tea.MouseMsg) tea.Cmd {
 		if strings.HasPrefix(id, "ovkey:") {
 			return m.onKey(keyMsg(strings.TrimPrefix(id, "ovkey:")))
 		}
+		if strings.HasPrefix(id, "ovmenu:") && m.ov.kind == ovMenu {
+			n, _ := strconv.Atoi(strings.TrimPrefix(id, "ovmenu:"))
+			return m.menuClick(n)
+		}
+		if strings.HasPrefix(id, "ovbrowse:") && m.ov.kind == ovBrowse {
+			n, _ := strconv.Atoi(strings.TrimPrefix(id, "ovbrowse:"))
+			return m.browseClick(n)
+		}
+		if strings.HasPrefix(id, "ovrepo:") && m.ov.kind == ovRepos {
+			n, _ := strconv.Atoi(strings.TrimPrefix(id, "ovrepo:"))
+			m.ov.sel = n
+		}
 		return nil
 	}
 	if id == "" {
@@ -187,6 +199,12 @@ func (m *Model) onMouse(msg tea.MouseMsg) tea.Cmd {
 	switch kind {
 	case "key":
 		return m.onKey(keyMsg(arg))
+	case "onboard":
+		m.openOnboard()
+		return nil
+	case "repos":
+		m.openRepos()
+		return nil
 	case "scr":
 		if m.nw != nil {
 			return nil
@@ -194,6 +212,11 @@ func (m *Model) onMouse(msg tea.MouseMsg) tea.Cmd {
 		return m.goScreen(screen(n))
 	case "wt":
 		m.msgBlur()
+		if m.sel == n {
+			// A click on the selected lane opens its menu.
+			m.openMenu(m.selectedWT())
+			return nil
+		}
 		m.sel = n
 	case "ag":
 		m.agSel = n
@@ -338,8 +361,6 @@ func (m *Model) clickNW(arg string) tea.Cmd {
 		if it := &nw.setup[f-fSetup0]; it.ok {
 			it.on = !it.on
 		}
-	case f >= fGate0 && f <= fGate3:
-		nw.gates[f-fGate0] = !nw.gates[f-fGate0]
 	}
 	return nil
 }

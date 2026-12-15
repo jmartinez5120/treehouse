@@ -13,7 +13,6 @@ import (
 	"deckhand/internal/event"
 	"deckhand/internal/gh"
 	"deckhand/internal/notify"
-	"deckhand/internal/policy"
 	"deckhand/internal/server"
 )
 
@@ -27,12 +26,20 @@ func (m *Model) ingest(ev event.Event, p *server.Pending) tea.Cmd {
 		w = m.wtByBranch(ev.Worktree)
 	}
 	if w == nil {
-		// Not one of ours: answer "no opinion" so the agent isn't blocked.
+		// Not a worktree we know (yet). A sender that waits gets "no
+		// opinion" at once.
 		if p != nil {
 			p.Reply(event.Decision{Decision: "pass"})
 		}
 		if ev.Kind == event.GH || ev.Kind == event.CI || ev.Kind == event.Git {
 			m.pushTicker(tickerItem{TS: ev.TS, Text: ev.Detail, Bad: ev.Failed})
+			return nil
+		}
+		// An agent in a repository nobody onboarded: find the repository,
+		// watch it, and replay this event once its worktrees are known.
+		if ev.Cwd != "" && !m.dismissed(ev.Cwd) {
+			m.holdOrphan(ev)
+			return m.discoverRepo(ev.Cwd)
 		}
 		return nil
 	}
@@ -70,52 +77,43 @@ func (m *Model) ingest(ev event.Event, p *server.Pending) tea.Cmd {
 		m.watcher.Kick()
 	}
 
+	// deckhand only watches. Anything that still asks for an answer (an old
+	// hook, a script using emit) gets "no opinion" at once.
 	if p != nil {
-		return m.onHeld(s, w, ev, p)
+		p.Reply(event.Decision{Decision: "pass"})
+	}
+	if ev.Kind == event.Hook && ev.Hook == "PreToolUse" {
+		m.onToolStart(s, ev)
+		return nil
 	}
 	m.applyEvent(s, ev, true)
 	switch ev.Kind {
 	case event.Edit, event.Write, event.Bash:
-		m.sh.kickGit()
+		w.R.sh.kickGit()
 	}
 	return nil
 }
 
-// onHeld evaluates a PreToolUse call against the gates.
-func (m *Model) onHeld(s *Session, w *WT, ev event.Event, p *server.Pending) tea.Cmd {
-	rules := m.rulesFor(w.Path)
-	pol := policy.Evaluate(policy.Request{Tool: ev.Tool, Input: ev.Input, WorktreeRoot: w.Path, Cwd: ev.Cwd}, rules)
-	if pol == "" {
-		p.Reply(event.Decision{Decision: "pass"})
+// onToolStart marks a session working when a tool call starts.
+func (m *Model) onToolStart(s *Session, ev event.Event) {
+	if s.State != stError {
 		s.State = stRunning
-		s.Now = "running " + strings.ToLower(ev.Tool) + " " + ev.Detail
-		if ev.Tool != "Bash" {
-			s.Now = nowText(event.Event{Kind: kindOf(ev.Tool), Detail: ev.Detail})
-		}
-		s.NowSince = time.Now()
-		if ev.TS.After(s.LastEvent) {
-			s.LastEvent = ev.TS
-		}
-		return nil
 	}
-	a := &Approval{ID: p.ID, Ev: ev, P: p, Since: time.Now(), Policy: pol, WT: w.Path, Session: s.Key}
-	m.approvals[a.ID] = a
-	ev.State, ev.Policy = event.StateHeld, pol
-	hookEv := ev
-	hookEv.Detail = fmt.Sprintf("PreToolUse ▸ %s(%s) held by policy %s", ev.Tool, ev.Detail, pol)
-	s.addLog(hookEv)
-	s.addLog(event.Event{TS: ev.TS, Kind: event.Wait, Detail: "◈ awaiting your approval", State: event.StateHeld})
-	s.State = stWait
-	s.Now = fmt.Sprintf("waiting: %s(%s)", ev.Tool, ev.Detail)
+	s.Now = nowText(event.Event{Kind: kindOf(ev.Tool), Detail: ev.Detail})
+	if ev.Tool == "Bash" {
+		s.Now = "running " + ev.Detail
+		m.recordMade(s, ev.Detail, firstTime(ev.TS, time.Now()), true)
+	}
 	s.NowSince = time.Now()
-	m.elog.write(hookEv)
-	m.pushTicker(tickerItem{TS: ev.TS, Text: w.Branch + " ◈ " + ev.Tool + " held · " + pol})
-	notify.Send("deckhand · approval needed", w.Branch+": "+ev.Tool+"("+ev.Detail+") · "+pol)
-	go func() {
-		<-p.Gone
-		m.send(goneMsg(a.ID))
-	}()
-	return nil
+	if ev.TS.After(s.LastEvent) {
+		s.LastEvent = ev.TS
+	}
+}
+
+// needsYou reports whether a Claude notification asks the user for something.
+func needsYou(msg string) bool {
+	l := strings.ToLower(msg)
+	return strings.Contains(l, "permission") || strings.Contains(l, "approve") || strings.Contains(l, "needs your")
 }
 
 func kindOf(tool string) string {
@@ -130,35 +128,17 @@ func kindOf(tool string) string {
 	return event.Read
 }
 
-// rulesFor builds the gates for a worktree: the launch's gates (from the New
-// worktree dialog) or the defaults from settings.
-func (m *Model) rulesFor(path string) policy.Rules {
-	g := m.cfg.Agents.Gates
-	if l := m.st.Launches[path]; l != nil {
-		g = l.Gates
-	}
-	return policy.Rules{
-		Gates:       g,
-		Allowlist:   m.cfg.Agents.BashAllowlist,
-		Policies:    m.cfg.Agents.Policies,
-		AlwaysAllow: m.cfg.Agents.AlwaysAllow[m.repo.Root],
-	}
-}
-
 // applyEvent folds an agent event into its session. live=false for back-fill.
 func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 	switch ev.Kind {
 	case event.Session:
 		switch ev.State {
 		case event.StateStart:
-			if s.State == stExited || s.State == stError {
-				s.State = stIdle
-			}
+			// A session that just started has no prompt yet: idle, not working.
+			s.State = stIdle
 			s.Now = "waiting for a prompt"
 		case event.StateIdle:
-			if !m.hasApproval(s) {
-				s.State = stIdle
-			}
+			s.State = stIdle
 			s.Now = "idle"
 		case event.StateEnded:
 			s.State, s.Ended, s.Reason = stExited, ev.TS, strings.TrimPrefix(ev.Detail, "session ended · ")
@@ -181,14 +161,14 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 		return
 	case event.Wait:
 		s.addLog(ev)
-		if !m.hasApproval(s) {
+		// Claude asks for permission or an answer in its own terminal:
+		// waiting on you. Its idle reminder means the turn is over: idle.
+		s.State = stIdle
+		if needsYou(ev.Detail) {
 			s.State = stWait
-			if !strings.Contains(strings.ToLower(ev.Detail), "permission") {
-				s.State = stIdle
-			}
 		}
 		s.Now, s.NowSince = ev.Detail, ev.TS
-		if live && strings.Contains(strings.ToLower(ev.Detail), "permission") {
+		if live && s.State == stWait {
 			notify.Send("deckhand · "+ev.Worktree, ev.Detail)
 		}
 		return
@@ -204,7 +184,12 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 		return
 	}
 	s.addLog(ev)
-	if live && !m.hasApproval(s) && s.State != stError {
+	if ev.Kind == event.Bash {
+		// Branches and worktrees the agent creates (back-fill included, so
+		// a restart recovers them from the transcript).
+		m.recordMade(s, ev.Detail, ev.TS, live)
+	}
+	if live && s.State != stError {
 		s.State = stRunning
 	}
 	if ev.Kind != event.Think || s.Now == "" || live {
@@ -214,26 +199,9 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 		m.pushTicker(tickerItem{TS: ev.TS, Text: ev.Worktree + " ran " + ev.Detail, Bad: ev.Failed})
 	}
 	if live && ev.Kind == event.Bash && strings.HasPrefix(ev.Detail, "git push") {
-		m.sh.kickGH()
-	}
-}
-
-func (m *Model) hasApproval(s *Session) bool {
-	for _, a := range m.approvals {
-		if a.Session == s.Key {
-			return true
+		if w := m.wtByPath(s.Worktree); w != nil {
+			w.R.sh.kickGH()
 		}
-	}
-	return false
-}
-
-func (m *Model) refreshSessionState(s *Session) {
-	if m.hasApproval(s) {
-		s.State = stWait
-		return
-	}
-	if s.State == stWait {
-		s.State = stRunning
 	}
 }
 
@@ -246,27 +214,37 @@ func (m *Model) notifyOnce(key, title, body string) {
 }
 
 // onGH folds a GitHub snapshot in and reacts to changes.
-func (m *Model) onGH(s gh.Snapshot) tea.Cmd {
-	first := !m.ghSynced
-	prev := m.gh
-	m.gh = s
+func (m *Model) onGH(rs *repoState, s gh.Snapshot) tea.Cmd {
+	for i := range s.PRs {
+		s.PRs[i].Root = rs.root()
+	}
+	for i := range s.Runs {
+		s.Runs[i].Root = rs.root()
+	}
+	first := !rs.ghSynced
+	prev := rs.gh
+	rs.gh = s
 	if s.Err == nil || len(s.PRs) > 0 {
-		m.ghSynced = true
+		rs.ghSynced = true
 	}
 	for _, r := range s.Runs {
 		if len(r.Jobs) > 0 {
 			m.jobs[r.ID] = r.Jobs
 			if r.Status == "completed" {
-				m.sh.mu.Lock()
-				m.sh.haveJobs[r.ID] = true
-				m.sh.mu.Unlock()
+				rs.sh.mu.Lock()
+				rs.sh.haveJobs[r.ID] = true
+				rs.sh.mu.Unlock()
 			}
 		}
 	}
 	var cmds []tea.Cmd
 	tracked := map[string]*WT{}
-	for i := range m.git.WTs {
-		tracked[m.git.WTs[i].Branch] = &m.git.WTs[i]
+	for i := range rs.git.WTs {
+		tracked[rs.git.WTs[i].Branch] = &rs.git.WTs[i]
+	}
+	name := rs.label() + " "
+	if len(m.repos) < 2 {
+		name = ""
 	}
 	// Workflow runs: notify / hand failures to agents.
 	for _, r := range s.Runs {
@@ -280,13 +258,13 @@ func (m *Model) onGH(s gh.Snapshot) tea.Cmd {
 			if w == nil {
 				continue
 			}
-			m.pushTicker(tickerItem{TS: r.Updated, Text: fmt.Sprintf("%s %s failed", r.Branch, r.File), Bad: true})
+			m.pushTicker(tickerItem{TS: r.Updated, Text: fmt.Sprintf("%s%s %s failed", name, r.Branch, r.File), Bad: true})
 			if m.cfg.GitHub.NotifyChecksFail {
 				extra := ""
 				if m.cfg.GitHub.OnCIFail == "offer" {
 					extra = " · press 4 then h to hand the log to the agent"
 				}
-				m.notifyOnce(fmt.Sprintf("run:%d", r.ID), "checks failed", r.Branch+" · "+r.File+extra)
+				m.notifyOnce(fmt.Sprintf("run:%d", r.ID), "checks failed", name+r.Branch+" · "+r.File+extra)
 			}
 			if m.cfg.GitHub.OnCIFail == "send" {
 				run := r
@@ -294,7 +272,7 @@ func (m *Model) onGH(s gh.Snapshot) tea.Cmd {
 			}
 		}
 		if r.Status == "completed" && r.Conclusion == "success" && old != "completed/success" && tracked[r.Branch] != nil {
-			m.pushTicker(tickerItem{TS: r.Updated, Text: fmt.Sprintf("%s %s ✓ passed", r.Branch, r.File)})
+			m.pushTicker(tickerItem{TS: r.Updated, Text: fmt.Sprintf("%s%s %s ✓ passed", name, r.Branch, r.File)})
 		}
 	}
 	// PR changes.
@@ -306,30 +284,30 @@ func (m *Model) onGH(s gh.Snapshot) tea.Cmd {
 		old, had := prevPR[p.Number]
 		if first {
 			if p.State == "MERGED" {
-				m.st.MergeSeen[p.Number] = true
+				m.st.MergeSeen[prKey(rs.root(), fmt.Sprintf("#%d", p.Number))] = true
 			}
 			continue
 		}
 		if m.cfg.GitHub.NotifyReviewRequested && s.Viewer != "" {
 			for _, r := range p.Requested {
 				if r == "@"+s.Viewer && (!had || !contains(old.Requested, r)) {
-					m.notifyOnce(fmt.Sprintf("review:%d", p.Number), "review requested", fmt.Sprintf("#%d %s", p.Number, p.Title))
+					m.notifyOnce(fmt.Sprintf("review:%s:%d", rs.root(), p.Number), "review requested", fmt.Sprintf("%s#%d %s", name, p.Number, p.Title))
 				}
 			}
 		}
 		if had && p.Mergeable == "CONFLICTING" && old.Mergeable != "CONFLICTING" {
-			m.pushTicker(tickerItem{TS: time.Now(), Text: fmt.Sprintf("#%d conflicts with %s", p.Number, p.Base), Bad: true})
+			m.pushTicker(tickerItem{TS: time.Now(), Text: fmt.Sprintf("%s#%d conflicts with %s", name, p.Number, p.Base), Bad: true})
 			if m.cfg.GitHub.NotifyConflict {
-				m.notifyOnce(fmt.Sprintf("prconflict:%d:%s", p.Number, p.HeadSHA), "new conflict", fmt.Sprintf("#%d %s conflicts with %s", p.Number, p.Branch, p.Base))
+				m.notifyOnce(fmt.Sprintf("prconflict:%s:%d:%s", rs.root(), p.Number, p.HeadSHA), "new conflict", fmt.Sprintf("%s#%d %s conflicts with %s", name, p.Number, p.Branch, p.Base))
 			}
 		}
 		if had && m.cfg.GitHub.NotifyPush && p.HeadSHA != old.HeadSHA {
-			notify.Send("deckhand · push", fmt.Sprintf("#%d %s", p.Number, p.Branch))
+			notify.Send("deckhand · push", fmt.Sprintf("%s#%d %s", name, p.Number, p.Branch))
 		}
-		if p.State == "MERGED" && !m.st.MergeSeen[p.Number] {
-			m.st.MergeSeen[p.Number] = true
+		if mk := prKey(rs.root(), fmt.Sprintf("#%d", p.Number)); p.State == "MERGED" && !m.st.MergeSeen[mk] {
+			m.st.MergeSeen[mk] = true
 			m.st.save()
-			m.pushTicker(tickerItem{TS: p.Merged, Text: fmt.Sprintf("%s ← #%d merged", p.Base, p.Number)})
+			m.pushTicker(tickerItem{TS: p.Merged, Text: fmt.Sprintf("%s%s ← #%d merged", name, p.Base, p.Number)})
 			if w := tracked[p.Branch]; w != nil && !w.IsMain {
 				cmds = append(cmds, m.afterMerge(p, w.Path))
 			}
@@ -348,10 +326,10 @@ func (m *Model) onGH(s gh.Snapshot) tea.Cmd {
 			if fa > 0 {
 				glyph = "✗"
 			}
-			m.pushTicker(tickerItem{TS: time.Now(), Text: fmt.Sprintf("#%d checks %s %d/%d", p.Number, glyph, pa, ta), Bad: fa > 0})
+			m.pushTicker(tickerItem{TS: time.Now(), Text: fmt.Sprintf("%s#%d checks %s %d/%d", name, p.Number, glyph, pa, ta), Bad: fa > 0})
 		}
 	}
-	cmds = append(cmds, m.afterSync())
+	cmds = append(cmds, m.afterSync(rs))
 	return tea.Batch(cmds...)
 }
 
@@ -365,29 +343,30 @@ func contains(xs []string, x string) bool {
 }
 
 // afterSync handles "open draft PR on first push".
-func (m *Model) afterSync() tea.Cmd {
-	if m.ghc == nil || !m.ghSynced {
+func (m *Model) afterSync(r *repoState) tea.Cmd {
+	if r.ghc == nil || !r.ghSynced {
 		return nil
 	}
 	var cmds []tea.Cmd
-	for _, w := range m.git.WTs {
+	for _, w := range r.git.WTs {
 		l := m.st.Launches[w.Path]
-		if l == nil || !l.DraftOnPush || w.Branch == "" || m.st.DraftsMade[w.Branch] || w.Status.Upstream == "" {
+		k := prKey(r.root(), w.Branch)
+		if l == nil || !l.DraftOnPush || w.Branch == "" || m.st.DraftsMade[k] || w.Status.Upstream == "" {
 			continue
 		}
-		if m.prFor(w.Branch) != nil {
-			m.st.DraftsMade[w.Branch] = true
+		if r.prFor(w.Branch) != nil {
+			m.st.DraftsMade[k] = true
 			continue
 		}
-		m.st.DraftsMade[w.Branch] = true
+		m.st.DraftsMade[k] = true
 		m.st.save()
-		cmds = append(cmds, m.createPR(w.Branch, w.Path, true))
+		cmds = append(cmds, m.createPR(r, w.Branch, w.Path, true))
 	}
 	return tea.Batch(cmds...)
 }
 
-func (m *Model) createPR(branch, path string, auto bool) tea.Cmd {
-	c, base := m.ghc, m.git.Base
+func (m *Model) createPR(r *repoState, branch, path string, auto bool) tea.Cmd {
+	c, base := r.ghc, r.git.Base
 	draft := m.cfg.GitHub.NewPR != "ready"
 	return func() tea.Msg {
 		title := branch

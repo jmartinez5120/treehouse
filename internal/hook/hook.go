@@ -62,35 +62,18 @@ func Send(ev event.Event, wait time.Duration) (d event.Decision, ok bool) {
 	return d, true
 }
 
-// RunClaude handles one Claude Code hook invocation: stdin JSON in, optional
-// decision JSON out. It never fails the hook: any problem means "no opinion".
+// RunClaude handles one Claude Code hook invocation: stdin JSON in, nothing
+// out. deckhand only watches: it never answers a hook, so Claude Code's own
+// permission settings and prompts stay in charge of every tool call.
 func RunClaude(stdin io.Reader, stdout io.Writer) {
 	raw, _ := io.ReadAll(stdin)
 	var in claudeInput
 	if json.Unmarshal(raw, &in) != nil {
 		return
 	}
-	ev := Translate(in)
-	if ev == nil {
-		return
-	}
-	if !ev.Await {
+	if ev := Translate(in); ev != nil {
 		Send(*ev, 0)
-		return
 	}
-	d, ok := Send(*ev, 0)
-	if !ok || d.Decision == "" || d.Decision == "pass" {
-		return
-	}
-	out := map[string]any{
-		"hookEventName":            "PreToolUse",
-		"permissionDecision":       d.Decision,
-		"permissionDecisionReason": firstNonEmpty(d.Reason, "deckhand: "+d.Decision),
-	}
-	if len(d.UpdatedInput) > 0 {
-		out["updatedInput"] = d.UpdatedInput
-	}
-	_ = json.NewEncoder(stdout).Encode(map[string]any{"hookSpecificOutput": out})
 }
 
 // Translate maps a Claude Code hook payload to an event (nil = ignore).
@@ -108,8 +91,6 @@ func Translate(in claudeInput) *event.Event {
 	switch in.HookEventName {
 	case "PreToolUse":
 		ev.Kind = event.Hook
-		ev.Await = true
-		ev.Input = in.ToolInput
 		ev.Detail = ToolSummary(in.ToolName, in.ToolInput, in.Cwd)
 		if s, ok := in.ToolInput["description"].(string); ok {
 			ev.Reason = s

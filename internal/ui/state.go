@@ -5,21 +5,19 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"deckhand/internal/config"
 	"deckhand/internal/event"
-	"deckhand/internal/gh"
 	"deckhand/internal/git"
-	"deckhand/internal/server"
 )
 
 // WT is a worktree with everything the Bridge shows about it.
 type WT struct {
 	git.Worktree
+	R           *repoState // the repository it belongs to
 	IsMain      bool
 	Status      git.Status
 	Ahead       int // vs base
@@ -31,6 +29,9 @@ type WT struct {
 	LastPush    time.Time
 	HeadShort   string
 	Err         string
+	Moves       []git.Move   // branch switches inside this worktree (HEAD reflog)
+	Side        []SideBranch // other branches made or used here (branches.go)
+	Parent      string       // the worktree this one was made from ("" = none)
 }
 
 // GitSnap is one poll of all worktrees.
@@ -58,7 +59,7 @@ type Session struct {
 	Started    time.Time
 	LastEvent  time.Time
 	Ended      time.Time
-	State      string // running | idle | wait | approve | error | exited
+	State      string // running (working) | idle | wait (waiting on you) | error | exited
 	ExitCode   int
 	Reason     string // why it ended / errored
 	In, Out    int64
@@ -86,37 +87,32 @@ const (
 	stExited  = "exited"
 )
 
-// Approval is a held tool call.
-type Approval struct {
-	ID      string
-	Ev      event.Event
-	P       *server.Pending
-	Since   time.Time
-	Policy  string
-	WT      string // worktree path
-	Session string // session key
-}
-
 // Launch is what deckhand started in a worktree (persisted).
 type Launch struct {
-	Provider    string       `json:"provider"`
-	Pane        string       `json:"pane,omitempty"`
-	Command     string       `json:"command"`
-	Task        string       `json:"task,omitempty"`
-	Gates       config.Gates `json:"gates"`
-	DraftOnPush bool         `json:"draft_on_push,omitempty"`
-	Created     time.Time    `json:"created"`
-	Queued      bool         `json:"queued,omitempty"`
-	Branch      string       `json:"branch"`
+	Provider    string    `json:"provider"`
+	Pane        string    `json:"pane,omitempty"`
+	Command     string    `json:"command"`
+	Task        string    `json:"task,omitempty"`
+	DraftOnPush bool      `json:"draft_on_push,omitempty"`
+	Created     time.Time `json:"created"`
+	Queued      bool      `json:"queued,omitempty"`
+	Branch      string    `json:"branch"`
 }
 
 // persisted is ~/.deckhand/state.json.
 type persisted struct {
 	Launches   map[string]*Launch `json:"launches"`
-	DraftsMade map[string]bool    `json:"drafts_made"`
-	MergeSeen  map[int]bool       `json:"merge_seen"`
-	Handed     map[int64]string   `json:"handed"` // run id → when handed to an agent
+	DraftsMade map[string]bool    `json:"drafts_made"` // key: prKey(root, branch)
+	// MergeSeen holds merged PRs already handled, key prKey(root, "#n"):
+	// PR numbers repeat across repositories.
+	MergeSeen map[string]bool  `json:"merged_prs"`
+	Handed    map[int64]string `json:"handed"` // run id → when handed to an agent
+	// Made: branches and worktrees agents created, by the worktree they ran in.
+	Made map[string][]MadeRec `json:"made"`
 }
+
+// prKey names a branch or PR ("#12") within one repository.
+func prKey(root, name string) string { return root + " " + name }
 
 func statePath() string { return filepath.Join(event.Dir(), "state.json") }
 
@@ -131,8 +127,11 @@ func loadPersisted() persisted {
 	if p.DraftsMade == nil {
 		p.DraftsMade = map[string]bool{}
 	}
+	if p.Made == nil {
+		p.Made = map[string][]MadeRec{}
+	}
 	if p.MergeSeen == nil {
-		p.MergeSeen = map[int]bool{}
+		p.MergeSeen = map[string]bool{}
 	}
 	if p.Handed == nil {
 		p.Handed = map[int64]string{}
@@ -287,8 +286,7 @@ func nowText(ev event.Event) string {
 func (m *Model) wtByPath(p string) *WT {
 	p = filepath.Clean(p)
 	var best *WT
-	for i := range m.git.WTs {
-		w := &m.git.WTs[i]
+	for _, w := range m.allWTs() {
 		if p == w.Path || strings.HasPrefix(p, w.Path+"/") {
 			if best == nil || len(w.Path) > len(best.Path) {
 				best = w
@@ -298,10 +296,12 @@ func (m *Model) wtByPath(p string) *WT {
 	return best
 }
 
+// wtByBranch finds a worktree by branch in any repository (the first match:
+// prefer wtIn when the repository is known).
 func (m *Model) wtByBranch(b string) *WT {
-	for i := range m.git.WTs {
-		if m.git.WTs[i].Branch == b {
-			return &m.git.WTs[i]
+	for _, w := range m.allWTs() {
+		if w.Branch == b {
+			return w
 		}
 	}
 	return nil
@@ -327,31 +327,6 @@ func (m *Model) sessionFor(path string) *Session {
 	return best
 }
 
-func (m *Model) approvalsFor(path string) []*Approval {
-	var out []*Approval
-	for _, a := range m.approvals {
-		if a.WT == path {
-			out = append(out, a)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Since.Before(out[j].Since) })
-	return out
-}
-
-func (m *Model) prFor(branch string) *gh.PR {
-	var best *gh.PR
-	for i := range m.gh.PRs {
-		p := &m.gh.PRs[i]
-		if p.Branch != branch {
-			continue
-		}
-		if best == nil || (p.State == "OPEN" && best.State != "OPEN") || (p.State == best.State && p.Updated.After(best.Updated)) {
-			best = p
-		}
-	}
-	return best
-}
-
 func (m *Model) liveSessions() []*Session {
 	var out []*Session
 	for _, s := range m.sessions {
@@ -365,7 +340,7 @@ func (m *Model) liveSessions() []*Session {
 // agentSessions: one session per worktree (the relevant one), for the Agents screen.
 func (m *Model) agentSessions() []*Session {
 	var out []*Session
-	for _, w := range m.git.WTs {
+	for _, w := range m.allWTs() {
 		if s := m.sessionFor(w.Path); s != nil {
 			out = append(out, s)
 		}
@@ -374,3 +349,14 @@ func (m *Model) agentSessions() []*Session {
 }
 
 var rePRRef = regexp.MustCompile(`\(#(\d+)\)`)
+
+// waitingCount is how many agents are waiting on the user right now.
+func (m *Model) waitingCount() int {
+	n := 0
+	for _, s := range m.sessions {
+		if s.State == stWait {
+			n++
+		}
+	}
+	return n
+}

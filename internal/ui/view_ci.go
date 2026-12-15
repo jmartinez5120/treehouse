@@ -14,22 +14,24 @@ import (
 
 // ciRuns: the latest run per (branch, workflow) for worktree branches and the base.
 func (m *Model) ciRuns() []*gh.Run {
-	tracked := map[string]bool{m.git.Base: true}
-	for _, w := range m.git.WTs {
-		if w.Branch != "" {
-			tracked[w.Branch] = true
-		}
-	}
 	seen := map[string]bool{}
 	var out []*gh.Run
-	for i := range m.gh.Runs {
-		r := &m.gh.Runs[i]
-		key := r.Branch + "\x00" + r.File
-		if !tracked[r.Branch] || seen[key] {
-			continue
+	for _, rs := range m.repos {
+		tracked := map[string]bool{rs.git.Base: true}
+		for _, w := range rs.git.WTs {
+			if w.Branch != "" {
+				tracked[w.Branch] = true
+			}
 		}
-		seen[key] = true
-		out = append(out, r)
+		for i := range rs.gh.Runs {
+			r := &rs.gh.Runs[i]
+			key := rs.root() + "\x00" + r.Branch + "\x00" + r.File
+			if !tracked[r.Branch] || seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, r)
+		}
 	}
 	rank := func(r *gh.Run) int {
 		switch {
@@ -81,9 +83,10 @@ func (m *Model) ensureCILogs() tea.Cmd {
 		}
 	}
 	if r := m.selectedRun(); r != nil {
-		m.sh.mu.Lock()
-		m.sh.selRun = r.ID
-		m.sh.mu.Unlock()
+		sh := m.runRepo(r).sh
+		sh.mu.Lock()
+		sh.selRun = r.ID
+		sh.mu.Unlock()
 		if r.Status == "completed" {
 			if jobs := m.jobs[r.ID]; len(jobs) > 0 {
 				cmds = append(cmds, m.fetchJobLog(jobs[len(jobs)-1]))
@@ -153,18 +156,19 @@ func (m *Model) trigger(r *gh.Run) string {
 		return "schedule"
 	}
 	who := ""
-	if w := m.wtByBranch(r.Branch); w != nil && !w.IsMain {
+	rs := m.runRepo(r)
+	if w := m.wtIn(r.Root, r.Branch); w != nil && !w.IsMain {
 		if s := m.sessionFor(w.Path); s != nil && s.Provider != "agent" {
 			who = s.Provider
 		}
 	}
 	if who == "" && r.Actor != "" {
 		who = "@" + r.Actor
-		if r.Actor == m.gh.Viewer {
+		if r.Actor == rs.gh.Viewer {
 			who = "you"
 		}
 	}
-	if r.Branch == m.git.Base && r.Event == "push" {
+	if r.Branch == rs.git.Base && r.Event == "push" {
 		ev = "merge"
 	}
 	if who == "" {
@@ -174,8 +178,8 @@ func (m *Model) trigger(r *gh.Run) string {
 }
 
 func (m *Model) viewCI(W, H int) []string {
-	if m.ghc == nil {
-		rows := []Row{row(s("✗ ", theme.Err), s("GitHub is not connected: "+firstNonEmpty(m.ghErr, "connecting…"), theme.FG)), blank(),
+	if ok, _, errText := m.ghStatus(); !ok {
+		rows := []Row{row(s("✗ ", theme.Err), s("GitHub is not connected: "+firstNonEmpty(errText, "connecting…"), theme.FG)), blank(),
 			row(s("Run ", theme.Dim), sb("gh auth login", theme.Hi), s(" and deckhand picks it up within a minute.", theme.Dim))}
 		return m.r.pane(W, H, theme.BGH, []Seg{sb("CI · GitHub Actions", theme.GH)}, rows, theme.BG)
 	}
@@ -222,17 +226,22 @@ func (m *Model) viewCI(W, H int) []string {
 		pr := s("—", theme.Dim)
 		if len(r.PRs) > 0 {
 			pr = s(fmt.Sprintf("#%d", r.PRs[0]), theme.FG)
-		} else if p := m.prFor(r.Branch); p != nil && p.State == "OPEN" {
+		} else if p := m.runRepo(r).prFor(r.Branch); p != nil && p.State == "OPEN" {
 			pr = s(fmt.Sprintf("#%d", p.Number), theme.FG)
 		}
 		wtTok := theme.Dim
-		if m.wtByBranch(r.Branch) != nil {
+		if m.wtIn(r.Root, r.Branch) != nil {
 			wtTok = theme.WT
+		}
+		wtSegs := []Seg{s(r.Branch, wtTok)}
+		if len(m.repos) > 1 {
+			rr := m.runRepo(r)
+			wtSegs = append([]Seg{s(rr.repo.Name, m.repoTok(rr)), s(" · ", theme.Dim)}, wtSegs...)
 		}
 		var segs []Seg
 		segs = append(segs, cell(0, st)...)
 		segs = append(segs, cell(1, s(r.File, theme.FG))...)
-		segs = append(segs, cell(2, s(r.Branch, wtTok))...)
+		segs = append(segs, cell(2, wtSegs...)...)
 		segs = append(segs, cell(3, pr)...)
 		segs = append(segs, cell(4, s(m.trigger(r), theme.Dim))...)
 		segs = append(segs, cell(5, s(short(r.SHA), theme.Git))...)
@@ -242,9 +251,13 @@ func (m *Model) viewCI(W, H int) []string {
 		rows = append(rows, Row{S: segs, BG: bg, Z: zf("ci", i)})
 	}
 	if len(runs) == 0 {
-		rows = append(rows, row(s("no workflow runs for your worktree branches or "+m.git.Base, theme.Dim)))
+		rows = append(rows, row(s("no workflow runs for your worktree branches or their bases", theme.Dim)))
 	}
-	title := []Seg{sb("WORKFLOW RUNS", theme.GH), s(" ─ all worktrees · latest per branch + "+m.git.Base, theme.Dim)}
+	scope := "all worktrees · latest per branch + base"
+	if len(m.repos) > 1 {
+		scope = "all worktrees in " + plural(len(m.repos), "repo") + " · latest per branch + base"
+	}
+	title := []Seg{sb("WORKFLOW RUNS", theme.GH), s(" ─ "+scope, theme.Dim)}
 	out = append(out, m.r.pane(W, tableH, theme.BGH, title, rows, theme.BG)...)
 	bh := H - tableH
 	rw := clamp(W*38/100, 44, 72)
@@ -267,8 +280,7 @@ func (m *Model) ciSummary(runs []*gh.Run) Row {
 	midnight := time.Date(y, mo, d, 0, 0, 0, 0, time.Local)
 	passed := 0
 	var durs []time.Duration
-	for i := range m.gh.Runs {
-		r := &m.gh.Runs[i]
+	for _, r := range m.allRuns() {
 		if r.Status == "completed" && r.Created.After(midnight) {
 			if r.Conclusion == "success" {
 				passed++
@@ -281,11 +293,16 @@ func (m *Model) ciSummary(runs []*gh.Run) Row {
 		sort.Slice(durs, func(i, j int) bool { return durs[i] < durs[j] })
 		median = clock(durs[len(durs)/2])
 	}
+	// Actions minutes are billed per account: show the first repository
+	// that reports them.
 	mins := "—"
-	if m.gh.Minutes.OK {
-		mins = thousands(m.gh.Minutes.Used)
-		if m.gh.Minutes.Included > 0 {
-			mins += " / " + thousands(m.gh.Minutes.Included)
+	for _, rs := range m.repos {
+		if rs.gh.Minutes.OK {
+			mins = thousands(rs.gh.Minutes.Used)
+			if rs.gh.Minutes.Included > 0 {
+				mins += " / " + thousands(rs.gh.Minutes.Included)
+			}
+			break
 		}
 	}
 	segs := []Seg{sb(" CI · GitHub Actions", theme.GH), s("   ", theme.FG), s(fmt.Sprintf("● %d running", running), theme.Hi), s("   ", theme.FG),
@@ -298,11 +315,7 @@ func (m *Model) ciSummary(runs []*gh.Run) Row {
 	return Row{S: segs, BG: theme.None, Right: right}
 }
 
-func (m *Model) watch() bool {
-	m.sh.mu.Lock()
-	defer m.sh.mu.Unlock()
-	return m.sh.watch
-}
+func (m *Model) watch() bool { return m.watchCI.Load() }
 
 func stepGlyph(st gh.Step) (string, theme.Tok) {
 	switch {
@@ -480,7 +493,7 @@ func colorLogLine(l string) Seg {
 
 func (m *Model) paneFailure(r *gh.Run, w, h int) []string {
 	if r == nil {
-		return m.r.pane(w, h, theme.BGH, []Seg{sb("FAILURES", theme.GH)}, []Row{row(s("✓", theme.OK), s(" no failing runs on your worktrees or "+m.git.Base, theme.FG))}, theme.BG)
+		return m.r.pane(w, h, theme.BGH, []Seg{sb("FAILURES", theme.GH)}, []Row{row(s("✓", theme.OK), s(" no failing runs on your worktrees or their bases", theme.FG))}, theme.BG)
 	}
 	title := []Seg{sb(fmt.Sprintf("FAILURE ─ #%d · %s", r.Number, r.Branch), theme.Err)}
 	var rows []Row
@@ -533,7 +546,7 @@ func (m *Model) paneFailure(r *gh.Run, w, h int) []string {
 	}
 	rows = append(rows, subBox(w-4, theme.Line2, nil, logRows, theme.Panel, false)...)
 	if k, n := m.flaky(r); k > 0 && k < n {
-		rows = append(rows, row(s(fmt.Sprintf("⚠ FLAKY? · %s failed %d of the last %d runs on %s", r.File, k, n, m.git.Base), theme.Warn)))
+		rows = append(rows, row(s(fmt.Sprintf("⚠ FLAKY? · %s failed %d of the last %d runs on %s", r.File, k, n, m.runRepo(r).git.Base), theme.Warn)))
 	}
 	hand := []Seg{fillb(" h hand log to agent ", theme.On, theme.Agent)}
 	rest := []Seg{sb("R", theme.Hi), s(" re-run failed jobs  ", theme.FG), sb("l", theme.Hi), s(" full log  ", theme.FG), sb("o", theme.Hi), s(" open on GitHub", theme.FG)}
@@ -547,9 +560,10 @@ func (m *Model) paneFailure(r *gh.Run, w, h int) []string {
 
 // flaky counts failures of the same workflow among recent completed runs on the base.
 func (m *Model) flaky(r *gh.Run) (fails, total int) {
-	for i := range m.gh.Runs {
-		x := &m.gh.Runs[i]
-		if x.Branch != m.git.Base || x.File != r.File || x.Status != "completed" {
+	rs := m.runRepo(r)
+	for i := range rs.gh.Runs {
+		x := &rs.gh.Runs[i]
+		if x.Branch != rs.git.Base || x.File != r.File || x.Status != "completed" {
 			continue
 		}
 		if total >= 20 {

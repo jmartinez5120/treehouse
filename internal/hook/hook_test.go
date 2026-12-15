@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"deckhand/internal/event"
@@ -31,8 +32,21 @@ func TestTranslateBashOutcome(t *testing.T) {
 func TestTranslatePre(t *testing.T) {
 	ev := Translate(claudeInput{HookEventName: "PreToolUse", ToolName: "Bash",
 		ToolInput: map[string]any{"command": "pnpm run migrate:dev", "description": "Need the column"}})
-	if !ev.Await || ev.Kind != event.Hook || ev.Reason != "Need the column" {
+	if ev.Await || ev.Kind != event.Hook || ev.Reason != "Need the column" {
 		t.Fatalf("got %+v", ev)
+	}
+}
+
+// deckhand only monitors: the hook must never print a decision, even when
+// deckhand is running and listening.
+func TestHookNeverAnswers(t *testing.T) {
+	t.Setenv("DECKHAND_SOCK", filepath.Join(t.TempDir(), "none.sock"))
+	in, _ := json.Marshal(map[string]any{"hook_event_name": "PreToolUse", "tool_name": "Bash",
+		"tool_input": map[string]any{"command": "git push --force"}})
+	var out strings.Builder
+	RunClaude(strings.NewReader(string(in)), &out)
+	if out.Len() != 0 {
+		t.Fatalf("hook wrote %q; it must stay silent", out.String())
 	}
 }
 

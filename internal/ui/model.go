@@ -2,13 +2,12 @@
 package ui
 
 import (
-	"context"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -34,33 +33,6 @@ const (
 	scrSettings
 )
 
-// shared is state the background pollers read.
-type shared struct {
-	mu       sync.Mutex
-	roots    []string
-	branches []string
-	base     string
-	haveJobs map[int64]bool
-	selRun   int64
-	watch    bool
-	gitKick  chan struct{}
-	ghKick   chan struct{}
-}
-
-func (sh *shared) kickGit() {
-	select {
-	case sh.gitKick <- struct{}{}:
-	default:
-	}
-}
-
-func (sh *shared) kickGH() {
-	select {
-	case sh.ghKick <- struct{}{}:
-	default:
-	}
-}
-
 // tickerItem is one entry of the events ticker / GitHub feed.
 type tickerItem struct {
 	TS   time.Time
@@ -70,33 +42,35 @@ type tickerItem struct {
 
 // Model is the whole TUI.
 type Model struct {
-	cfg     config.Config
+	cfg     config.Config // global settings; each repoState has its own merged copy
 	th      theme.Theme
 	r       *R
-	repo    git.Repo
-	slug    string
-	ghc     *gh.Client
-	ghErr   string
 	srv     *server.Server
 	watcher *agent.Watcher
 	bus     chan tea.Msg
-	sh      *shared
 	stop    chan struct{}
+	running bool // Init has run: new repos start their pollers at once
 
-	git       GitSnap
-	gh        gh.Snapshot
-	ghSynced  bool
-	sessions  map[string]*Session
-	approvals map[string]*Approval
-	st        persisted
-	elog      *eventLog
-	ticker    []tickerItem
-	panes     map[string]term.Pane
-	jobs      map[int64][]gh.Job
-	failures  map[int64]*gh.Failure // by job id
-	logBusy   map[int64]bool
-	lastRun   map[int64]string // run id → last seen conclusion (for notifications)
-	notified  map[string]bool
+	repos    []*repoState // every watched repository, by name
+	lookedUp map[string]time.Time
+	removed  map[string]bool // repos taken off the Bridge in this run
+	clis     []cliTool       // AI CLIs on PATH (menu.go), looked up once
+	orphans  []event.Event   // agent events from repos still being looked up
+	rootsMu  sync.Mutex
+	allRoots []string     // worktree paths, for the transcript watcher
+	watchCI  atomic.Bool  // CI "w watch": poll GitHub every 5s
+	pollNS   atomic.Int64 // GitHub poll interval, for poller goroutines
+
+	sessions map[string]*Session
+	st       persisted
+	elog     *eventLog
+	ticker   []tickerItem
+	panes    map[string]term.Pane
+	jobs     map[int64][]gh.Job
+	failures map[int64]*gh.Failure // by job id
+	logBusy  map[int64]bool
+	lastRun  map[int64]string // run id → last seen conclusion (for notifications)
+	notified map[string]bool
 
 	w, h       int
 	scr        screen
@@ -105,7 +79,7 @@ type Model struct {
 	agSel      int
 	prSel      int
 	ciSel      int
-	sortBy     string // activity | name | state
+	sortBy     string // activity | name | state | repo
 	filter     string
 	zoom       bool
 	prShowAll  bool
@@ -129,7 +103,9 @@ type Model struct {
 
 // Options configure the TUI.
 type Options struct {
-	Repo   git.Repo
+	// Repo is the repository deckhand was started in, if any; it is
+	// onboarded. Config.Repos lists the others.
+	Repo   *git.Repo
 	Config config.Config
 	Server *server.Server
 }
@@ -137,36 +113,43 @@ type Options struct {
 // New builds the model. Background work starts in Init.
 func New(o Options) *Model {
 	m := &Model{
-		cfg: o.Config, repo: o.Repo, srv: o.Server,
-		bus:       make(chan tea.Msg, 512),
-		stop:      make(chan struct{}),
-		sessions:  map[string]*Session{},
-		approvals: map[string]*Approval{},
-		st:        loadPersisted(),
-		elog:      openEventLog(),
-		panes:     map[string]term.Pane{},
-		jobs:      map[int64][]gh.Job{},
-		failures:  map[int64]*gh.Failure{},
-		logBusy:   map[int64]bool{},
-		lastRun:   map[int64]string{},
-		notified:  map[string]bool{},
-		sortBy:    "activity",
-		started:   time.Now(),
-		sh:        &shared{haveJobs: map[int64]bool{}, gitKick: make(chan struct{}, 1), ghKick: make(chan struct{}, 1)},
+		cfg: o.Config, srv: o.Server,
+		lookedUp: map[string]time.Time{},
+		removed:  map[string]bool{},
+		bus:      make(chan tea.Msg, 512),
+		stop:     make(chan struct{}),
+		sessions: map[string]*Session{},
+		st:       loadPersisted(),
+		elog:     openEventLog(),
+		panes:    map[string]term.Pane{},
+		jobs:     map[int64][]gh.Job{},
+		failures: map[int64]*gh.Failure{},
+		logBusy:  map[int64]bool{},
+		lastRun:  map[int64]string{},
+		notified: map[string]bool{},
+		sortBy:   "activity",
+		started:  time.Now(),
 	}
 	m.setTheme(m.cfg.Theme)
-	m.slug = o.Repo.Name
+	m.pollNS.Store(int64(m.cfg.PollInterval()))
 	m.msgIn = textinput.New()
 	m.msgIn.Placeholder = "message agent… (i)"
 	m.msgIn.Prompt = ""
 	m.msgIn.CharLimit = 4000
-	base := m.cfg.Base
-	if base == "" {
-		base = o.Repo.DefaultBase()
+	// Saved order first: a repository keeps its color from run to run.
+	for _, root := range m.cfg.RepoRoots() {
+		if o.Repo != nil && filepath.Clean(o.Repo.Root) == root {
+			m.addRepo(*o.Repo, true)
+			continue
+		}
+		if repo, err := git.Discover(root); err == nil {
+			m.addRepo(repo, true)
+		}
 	}
-	m.sh.base = base
-	m.git.Base = base
-	m.git.BaseRef = o.Repo.BaseRef(base)
+	if o.Repo != nil {
+		m.addRepo(*o.Repo, true)
+	}
+	m.shareMade()
 	return m
 }
 
@@ -187,12 +170,6 @@ type (
 		ev event.Event
 		p  *server.Pending
 	}
-	gitMsg      GitSnap
-	ghMsg       gh.Snapshot
-	ghClientMsg struct {
-		c   *gh.Client
-		err string
-	}
 	transcriptMsg agent.Update
 	panesMsg      map[string]term.Pane
 	tickMsg       time.Time
@@ -200,7 +177,6 @@ type (
 		text string
 		bad  bool
 	}
-	goneMsg   string // approval id whose sender hung up
 	jobLogMsg struct {
 		job gh.Job
 		log string
@@ -226,8 +202,10 @@ func (m *Model) Init() tea.Cmd {
 	}
 	m.watcher = agent.NewWatcher(m.roots, func(u agent.Update) { m.bus <- transcriptMsg(u) })
 	go m.watcher.Run(m.stop)
-	go m.gitLoop()
-	go m.ghLoop()
+	m.running = true
+	for _, r := range m.repos {
+		m.startRepo(r)
+	}
 	if term.Available() {
 		go m.paneLoop()
 	}
@@ -235,9 +213,9 @@ func (m *Model) Init() tea.Cmd {
 }
 
 func (m *Model) roots() []string {
-	m.sh.mu.Lock()
-	defer m.sh.mu.Unlock()
-	return append([]string(nil), m.sh.roots...)
+	m.rootsMu.Lock()
+	defer m.rootsMu.Unlock()
+	return append([]string(nil), m.allRoots...)
 }
 
 func (m *Model) listen() tea.Cmd {
@@ -248,11 +226,8 @@ func tick() tea.Cmd {
 	return tea.Tick(time.Second, func(t time.Time) tea.Msg { return tickMsg(t) })
 }
 
-// Shutdown releases held calls and stops background work.
+// Shutdown stops background work.
 func (m *Model) Shutdown() {
-	for _, a := range m.approvals {
-		a.P.Reply(event.Decision{Decision: "pass"})
-	}
 	select {
 	case <-m.stop:
 	default:
@@ -261,38 +236,7 @@ func (m *Model) Shutdown() {
 	m.st.save()
 }
 
-// --- background loops --------------------------------------------------------
-
-func (m *Model) gitLoop() {
-	var lastFetch time.Time
-	if st, err := os.Stat(filepath.Join(m.repo.Root, ".git", "FETCH_HEAD")); err == nil {
-		lastFetch = st.ModTime()
-	}
-	t := time.NewTicker(5 * time.Second)
-	defer t.Stop()
-	fetchErr := ""
-	for {
-		if time.Since(lastFetch) > 90*time.Second {
-			if err := m.repo.Fetch(); err != nil {
-				fetchErr = err.Error()
-			} else {
-				fetchErr = ""
-			}
-			lastFetch = time.Now()
-		}
-		snap := gitSnapshot(m.repo, m.sh.base)
-		snap.Fetched, snap.FetchError = lastFetch, fetchErr
-		m.bus <- gitMsg(snap)
-		select {
-		case <-m.stop:
-			return
-		case <-t.C:
-		case <-m.sh.gitKick:
-		}
-	}
-}
-
-func gitSnapshot(repo git.Repo, base string) GitSnap {
+func gitSnapshot(repo git.Repo, base string, made map[string][]MadeRec) GitSnap {
 	s := GitSnap{At: time.Now(), Base: base, BaseRef: repo.BaseRef(base)}
 	s.BaseShort = git.ShortHash(repo.Root, s.BaseRef)
 	list, err := repo.Worktrees()
@@ -316,6 +260,7 @@ func gitSnapshot(repo git.Repo, base string) GitSnap {
 			}
 			wt.Status = st
 			wt.HeadShort = git.ShortHash(w.Path, "HEAD")
+			wt.Moves = git.HeadMoves(w.Path, time.Now().Add(-trailDays*24*time.Hour), 300)
 			if !wt.IsMain {
 				wt.Ahead, wt.Behind = git.AheadBehind(w.Path, s.BaseRef, "HEAD")
 				changed := git.ChangedSince(w.Path, s.BaseRef, "HEAD")
@@ -345,6 +290,7 @@ func gitSnapshot(repo git.Repo, base string) GitSnap {
 	wg.Wait()
 	sort.Slice(wts, func(i, j int) bool { return wts[i].Path < wts[j].Path })
 	s.WTs = wts
+	attachBranches(repo, &s, made)
 	y, mo, d := time.Now().Date()
 	midnight := time.Date(y, mo, d, 0, 0, 0, 0, time.Local)
 	for _, c := range git.Log(repo.Root, s.BaseRef, 30) {
@@ -367,72 +313,6 @@ func uniq(xs []string) []string {
 		}
 	}
 	return out
-}
-
-func (m *Model) ghLoop() {
-	var c *gh.Client
-	var prev *gh.Snapshot
-	branchPR := map[string]int{}
-	for {
-		if c == nil {
-			cl, err := gh.New(m.repo.RemoteURL())
-			if err != nil {
-				m.bus <- ghClientMsg{err: err.Error()}
-			} else {
-				c = cl
-				m.bus <- ghClientMsg{c: cl}
-			}
-		}
-		if c != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-			snap := c.Poll(ctx, prev, branchPR, m.jobsWanted)
-			cancel()
-			prev = &snap
-			m.bus <- ghMsg(snap)
-		}
-		interval := m.cfg.PollInterval()
-		m.sh.mu.Lock()
-		if m.sh.watch {
-			interval = 5 * time.Second
-		}
-		m.sh.mu.Unlock()
-		if c == nil {
-			interval = time.Minute
-		}
-		select {
-		case <-m.stop:
-			return
-		case <-time.After(interval):
-		case <-m.sh.ghKick:
-		}
-	}
-}
-
-// jobsWanted picks the runs whose jobs the CI screen and lanes need.
-func (m *Model) jobsWanted(runs []gh.Run) []int64 {
-	m.sh.mu.Lock()
-	defer m.sh.mu.Unlock()
-	tracked := map[string]bool{m.sh.base: true}
-	for _, b := range m.sh.branches {
-		tracked[b] = true
-	}
-	latest := map[string]bool{}
-	var ids []int64
-	for _, r := range runs {
-		key := r.Branch + "\x00" + r.File
-		if !tracked[r.Branch] || latest[key] {
-			continue
-		}
-		latest[key] = true
-		if r.Status == "completed" && m.sh.haveJobs[r.ID] && r.ID != m.sh.selRun {
-			continue
-		}
-		ids = append(ids, r.ID)
-		if len(ids) >= 14 {
-			break
-		}
-	}
-	return ids
 }
 
 func (m *Model) paneLoop() {
@@ -483,33 +363,30 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case evMsg:
 		cmds = append(cmds, m.ingest(msg.ev, msg.p))
 	case gitMsg:
-		cmds = append(cmds, m.onGit(GitSnap(msg)))
+		if r := m.repoByRoot(msg.root); r != nil {
+			cmds = append(cmds, m.onGit(r, msg.snap))
+		}
 	case ghClientMsg:
-		if msg.c != nil {
-			m.ghc, m.ghErr = msg.c, ""
-			m.slug = msg.c.Slug()
-		} else {
-			m.ghErr = msg.err
+		if r := m.repoByRoot(msg.root); r != nil {
+			if msg.c != nil {
+				r.ghc, r.ghErr = msg.c, ""
+				r.slug = msg.c.Slug()
+			} else {
+				r.ghErr = msg.err
+			}
 		}
 	case ghMsg:
-		cmds = append(cmds, m.onGH(gh.Snapshot(msg)))
+		if r := m.repoByRoot(msg.root); r != nil {
+			cmds = append(cmds, m.onGH(r, msg.snap))
+		}
+	case repoFoundMsg:
+		if msg.err == nil && m.repoByRoot(msg.repo.Root) == nil {
+			m.addRepo(msg.repo, m.cfg.HasRepo(msg.repo.Root))
+		}
 	case transcriptMsg:
 		m.onTranscript(agent.Update(msg))
 	case panesMsg:
 		cmds = append(cmds, m.onPanes(map[string]term.Pane(msg)))
-	case goneMsg:
-		if a, ok := m.approvals[string(msg)]; ok {
-			delete(m.approvals, a.ID)
-			if s := m.sessions[a.Session]; s != nil {
-				s.addLog(event.Event{TS: time.Now(), Kind: event.Hook, Detail: "held call withdrawn (agent interrupted)"})
-				// An interrupted turn leaves the agent waiting for input.
-				s.Now = ""
-				if s.State == stRunning || s.State == stWait {
-					s.State = stIdle
-				}
-				m.refreshSessionState(s)
-			}
-		}
 	case jobLogMsg:
 		delete(m.logBusy, msg.job.ID)
 		if msg.err == nil {
@@ -530,8 +407,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setFlash(msg.text, false)
 		}
 		if msg.refresh {
-			m.sh.kickGit()
-			m.sh.kickGH()
+			m.kickAll()
 		}
 		if msg.after != nil {
 			cmds = append(cmds, msg.after(m))
@@ -567,7 +443,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // listenIfBus re-arms the bus reader after a bus message.
 func (m *Model) listenIfBus(msg tea.Msg) tea.Cmd {
 	switch msg.(type) {
-	case evMsg, gitMsg, ghMsg, ghClientMsg, transcriptMsg, panesMsg, goneMsg:
+	case evMsg, gitMsg, ghMsg, ghClientMsg, transcriptMsg, panesMsg:
 		return m.listen()
 	}
 	return nil
@@ -578,31 +454,38 @@ func (m *Model) send(msg tea.Msg) { m.bus <- msg }
 
 // --- snapshot handlers ------------------------------------------------------
 
-func (m *Model) onGit(s GitSnap) tea.Cmd {
+func (m *Model) onGit(r *repoState, s GitSnap) tea.Cmd {
 	prev := map[string]*git.Conflict{}
-	for _, w := range m.git.WTs {
+	for _, w := range r.git.WTs {
 		prev[w.Path] = w.Conflict
 	}
-	m.git = s
-	var roots, branches []string
+	for i := range s.WTs {
+		s.WTs[i].R = r
+	}
+	if !r.git.At.IsZero() {
+		m.noticeSwitches(r.git.WTs, s.WTs)
+	}
+	r.git = s
+	var branches []string
 	for _, w := range s.WTs {
-		roots = append(roots, filepath.Clean(w.Path))
 		if w.Branch != "" {
 			branches = append(branches, w.Branch)
 		}
-		if w.Conflict != nil && prev[w.Path] == nil && m.ghSynced && m.cfg.GitHub.NotifyConflict {
-			m.notifyOnce("conflict:"+w.Branch+":"+s.BaseShort, "new conflict", w.Branch+" now conflicts with "+s.Base)
-			m.pushTicker(tickerItem{TS: time.Now(), Text: w.Branch + " conflicts with " + s.Base, Bad: true})
+		if w.Conflict != nil && prev[w.Path] == nil && r.ghSynced && m.cfg.GitHub.NotifyConflict {
+			m.notifyOnce("conflict:"+r.root()+":"+w.Branch+":"+s.BaseShort, "new conflict", r.label()+" "+w.Branch+" now conflicts with "+s.Base)
+			m.pushTicker(tickerItem{TS: time.Now(), Text: r.label() + " " + w.Branch + " conflicts with " + s.Base, Bad: true})
 		}
 	}
-	m.sh.mu.Lock()
-	m.sh.roots, m.sh.branches = roots, branches
-	m.sh.mu.Unlock()
+	r.sh.mu.Lock()
+	r.sh.branches = branches
+	r.sh.mu.Unlock()
+	m.updateRoots()
+	replay := m.replayOrphans()
 	if m.pendingSel != "" {
 		m.selectPath(m.pendingSel)
 	}
 	m.sel = clamp(m.sel, 0, max(0, len(m.lanes())-1))
-	return m.afterSync()
+	return tea.Batch(replay, m.afterSync(r))
 }
 
 func (m *Model) pushTicker(it tickerItem) {
@@ -732,7 +615,7 @@ func (m *Model) onPanes(p map[string]term.Pane) tea.Cmd {
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-func shortHash(m *Model, ref string) string { return git.ShortHash(m.repo.Root, ref) }
+func shortHash(r *repoState, ref string) string { return git.ShortHash(r.root(), ref) }
 
 func max(a, b int) int {
 	if a > b {

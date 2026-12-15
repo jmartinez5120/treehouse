@@ -20,19 +20,22 @@ func (m *Model) prList() []*gh.PR {
 	y, mo, d := time.Now().Date()
 	midnight := time.Date(y, mo, d, 0, 0, 0, 0, time.Local)
 	var out []*gh.PR
-	for i := range m.gh.PRs {
-		p := &m.gh.PRs[i]
+	for _, p := range m.allPRs() {
 		if p.State != "OPEN" && !(p.State == "MERGED" && p.Merged.After(midnight)) {
 			continue
 		}
-		if !m.prShowAll && m.wtByBranch(p.Branch) == nil && p.Author != m.gh.Viewer {
+		if o, _ := m.prOrigin(p); !m.prShowAll && m.wtIn(p.Root, p.Branch) == nil && o == nil && p.Author != m.prRepo(p).gh.Viewer {
 			continue
 		}
 		out = append(out, p)
 	}
+	many := len(m.repos) > 1
 	sort.SliceStable(out, func(i, j int) bool {
 		if (out[i].State == "OPEN") != (out[j].State == "OPEN") {
 			return out[i].State == "OPEN"
+		}
+		if many { // numbers of different repositories do not compare
+			return out[i].Updated.After(out[j].Updated)
 		}
 		return out[i].Number > out[j].Number
 	})
@@ -48,12 +51,15 @@ func (m *Model) selectedPR() *gh.PR {
 }
 
 func (m *Model) prBy(p *gh.PR) string {
-	if w := m.wtByBranch(p.Branch); w != nil {
+	if w := m.wtIn(p.Root, p.Branch); w != nil {
 		if s := m.sessionFor(w.Path); s != nil && s.Provider != "agent" {
 			return s.Provider
 		}
 	}
-	if p.Author == m.gh.Viewer && p.Author != "" {
+	if _, sb := m.prOrigin(p); sb != nil && sb.By != "" {
+		return sb.By
+	}
+	if p.Author == m.prRepo(p).gh.Viewer && p.Author != "" {
 		return "you"
 	}
 	return "@" + p.Author
@@ -87,7 +93,7 @@ func reviewCell(p *gh.PR) Seg {
 }
 
 func (m *Model) mergeCell(p *gh.PR) Seg {
-	w := m.wtByBranch(p.Branch)
+	w := m.wtIn(p.Root, p.Branch)
 	switch {
 	case p.State == "MERGED":
 		return s("⇄ merged", theme.Info)
@@ -109,8 +115,8 @@ func (m *Model) mergeCell(p *gh.PR) Seg {
 }
 
 func (m *Model) viewPRs(W, H int) []string {
-	if m.ghc == nil {
-		rows := []Row{row(s("✗ ", theme.Err), s("GitHub is not connected: "+firstNonEmpty(m.ghErr, "connecting…"), theme.FG)), blank(),
+	if ok, _, errText := m.ghStatus(); !ok {
+		rows := []Row{row(s("✗ ", theme.Err), s("GitHub is not connected: "+firstNonEmpty(errText, "connecting…"), theme.FG)), blank(),
 			row(s("deckhand uses the token from the gh CLI. Run ", theme.Dim), sb("gh auth login", theme.Hi), s(" and it connects within a minute.", theme.Dim))}
 		return m.r.pane(W, H, theme.BGH, []Seg{sb("PULL REQUESTS", theme.GH)}, rows, theme.BG)
 	}
@@ -178,9 +184,19 @@ func (m *Model) viewPRs(W, H int) []string {
 		if p.Draft {
 			titleSeg.T += " (draft)"
 		}
+		if len(m.repos) > 1 {
+			// The number carries the repository's color; the title names it.
+			titleSeg.T = m.prRepo(p).repo.Name + " · " + titleSeg.T
+			if i != sel {
+				numSeg.FG = m.repoTok(m.prRepo(p))
+			}
+		}
 		wtSeg := s(p.Branch, theme.Dim)
-		if m.wtByBranch(p.Branch) != nil {
+		if m.wtIn(p.Root, p.Branch) != nil {
 			wtSeg.FG = theme.WT
+		} else if o, _ := m.prOrigin(p); o != nil {
+			// A branch an agent made inside another worktree: ⑂ and its origin.
+			wtSeg = s("⑂ "+p.Branch+" ← "+firstNonEmpty(o.Branch, filepath.Base(o.Path)), theme.Agent)
 		}
 		segs := []Seg{cell(0, numSeg), cell(1, titleSeg), cell(2, wtSeg), cell(3, s(m.prBy(p), theme.Dim)),
 			cell(4, checksCell(p)), cell(5, reviewCell(p)), cell(6, m.mergeCell(p)), cell(7, s(ago(p.Updated), theme.Dim))}
@@ -208,8 +224,8 @@ func (m *Model) paneConflict(p *gh.PR, w, h int) []string {
 	if p == nil {
 		return m.r.pane(w, h, theme.BGH, []Seg{sb("MERGE", theme.GH)}, []Row{row(s("select a pull request", theme.Dim))}, theme.BG)
 	}
-	wt := m.wtByBranch(p.Branch)
-	base := firstNonEmpty(p.Base, m.git.Base)
+	wt := m.wtIn(p.Root, p.Branch)
+	base := firstNonEmpty(p.Base, m.prRepo(p).git.Base)
 	conflict := wt != nil && wt.Conflict != nil
 	border, tt := theme.BGH, theme.GH
 	label := "MERGE"
@@ -223,6 +239,14 @@ func (m *Model) paneConflict(p *gh.PR, w, h int) []string {
 		return m.r.pane(w, h, theme.BGH, title, rows, theme.BG)
 	}
 	if wt == nil {
+		if o, sb2 := m.prOrigin(p); o != nil {
+			who := "made"
+			if sb2.By != "" {
+				who = "made by " + sb2.By
+			}
+			rows = append(rows, row(s("⑂ ", theme.Agent), s(fmt.Sprintf("%s in worktree ", who), theme.FG), sb(firstNonEmpty(o.Branch, filepath.Base(o.Path)), theme.Agent),
+				s(fmt.Sprintf(" %s ago", ago(sb2.When)), theme.Dim)))
+		}
 		rows = append(rows, row(s("no local worktree for "+p.Branch+" · ", theme.Dim), sb("c", theme.Hi), s(" checks it out", theme.Dim)))
 		if p.Mergeable == "CONFLICTING" {
 			rows = append(rows, row(s("✗", theme.Err), s(" GitHub reports conflicts with "+base, theme.FG)))
@@ -300,7 +324,7 @@ func (m *Model) paneConflict(p *gh.PR, w, h int) []string {
 	if s := m.sessionFor(wt.Path); s != nil {
 		prov = s.Provider
 	}
-	rows = append(rows, row(s("› to "+prov+": ", theme.Dim), s("“"+conflictPrompt(m.git.BaseRef, wt.Conflict)+"”", theme.FG)))
+	rows = append(rows, row(s("› to "+prov+": ", theme.Dim), s("“"+conflictPrompt(m.prRepo(p).git.BaseRef, wt.Conflict)+"”", theme.FG)))
 	return m.r.pane(w, h, border, title, rows, theme.BG)
 }
 
@@ -323,6 +347,7 @@ func (m *Model) mergeActions(base string, withHand bool) Row {
 }
 
 func (m *Model) paneChecks(p *gh.PR, w, h int) []string {
+	rs := m.prRepo(p)
 	title := []Seg{sb("CHECKS", theme.GH)}
 	var rows []Row
 	if p != nil {
@@ -372,33 +397,33 @@ func (m *Model) paneChecks(p *gh.PR, w, h int) []string {
 	rows = append(rows, row(sb("GITHUB SYNC", theme.GH)))
 	kw := func(k string, v string) Row { return row(s(padTo(k, 11), theme.Dim), s(v, theme.FG)) }
 	rows = append(rows, kw("source", "gh api · poll "+m.cfg.PollInterval().String()+" · ETag cache"))
-	if r := m.gh.Rate; r.Limit > 0 {
+	if r := rs.gh.Rate; r.Limit > 0 {
 		rows = append(rows, kw("rate limit", fmt.Sprintf("%s / %s · resets %s", thousands(r.Remaining), thousands(r.Limit), r.Reset.Local().Format("15:04"))))
 	}
 	open := 0
-	for _, pr := range m.gh.PRs {
+	for _, pr := range rs.gh.PRs {
 		if pr.State == "OPEN" {
 			open++
 		}
 	}
-	rows = append(rows, kw("watching", fmt.Sprintf("%s · %s", plural(len(m.git.WTs), "branch"), plural(open, "PR"))))
-	if len(m.gh.Feed) > 0 {
-		f := m.gh.Feed[0]
+	rows = append(rows, kw("watching", fmt.Sprintf("%s · %s", plural(len(rs.git.WTs), "branch"), plural(open, "PR"))))
+	if len(rs.gh.Feed) > 0 {
+		f := rs.gh.Feed[0]
 		rows = append(rows, kw("last event", f.When.Local().Format("15:04:05")+" "+f.Text))
 	}
-	if m.gh.Err != nil {
-		rows = append(rows, row(s("⚠ ", theme.Warn), s(m.gh.Err.Error(), theme.Dim)))
+	if rs.gh.Err != nil {
+		rows = append(rows, row(s("⚠ ", theme.Warn), s(rs.gh.Err.Error(), theme.Dim)))
 	}
 	return m.r.pane(w, h, theme.BGH, title, rows, theme.BG)
 }
 
 // codeowners returns owners for files the PR's worktree changed (last match wins).
 func (m *Model) codeowners(p *gh.PR) []string {
-	wt := m.wtByBranch(p.Branch)
+	wt := m.wtIn(p.Root, p.Branch)
 	if wt == nil {
 		return nil
 	}
-	rules := loadCodeowners(m.repo.Root)
+	rules := loadCodeowners(p.Root)
 	if len(rules) == 0 {
 		return nil
 	}

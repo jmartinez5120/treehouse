@@ -2,13 +2,25 @@
 package notify
 
 import (
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
+	"testing"
 )
+
+// Muted says whether Send stays silent: always inside a test binary (test
+// fixtures replay "needs your permission" events, which must never reach the
+// desktop), and when DECKHAND_NOTIFY=off.
+func Muted() bool {
+	return testing.Testing() || strings.EqualFold(os.Getenv("DECKHAND_NOTIFY"), "off")
+}
 
 // Send shows a desktop notification (best effort, never blocks the UI).
 func Send(title, body string) {
+	if Muted() {
+		return
+	}
 	go func() {
 		switch runtime.GOOS {
 		case "darwin":

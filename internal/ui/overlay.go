@@ -16,6 +16,9 @@ const (
 	ovConfirm ovKind = iota
 	ovPrompt
 	ovText
+	ovRepos  // the repositories list (repos.go)
+	ovBrowse // the repository browser (browse.go)
+	ovMenu   // a worktree's menu (menu.go)
 )
 
 type overlay struct {
@@ -30,6 +33,11 @@ type overlay struct {
 	scroll   int
 	waitJob  int64
 	border   theme.Tok
+	sel      int    // ovRepos: selected row
+	paths    bool   // ovPrompt: tab completes directories
+	action   string // ovPrompt: what ⏎ does ("send" when empty)
+	br       *browser
+	menu     *wtMenu
 }
 
 func confirmOverlay(title, question string, yes func(m *Model) tea.Cmd) *overlay {
@@ -76,11 +84,28 @@ func (m *Model) overlayKey(k tea.KeyMsg) tea.Cmd {
 			}
 		case tea.KeyEsc:
 			m.ov = nil
+		case tea.KeyTab:
+			if o.paths {
+				v, hint := completeDir(o.input.Value())
+				o.input.SetValue(v)
+				o.input.CursorEnd()
+				if hint != "" {
+					o.lines = []string{hint}
+				} else {
+					o.lines = nil
+				}
+			}
 		default:
 			var c tea.Cmd
 			*o.input, c = o.input.Update(k)
 			return c
 		}
+	case ovRepos:
+		return m.reposKey(k)
+	case ovBrowse:
+		return m.browseKey(k)
+	case ovMenu:
+		return m.menuKey(k)
 	case ovText:
 		page := m.h - 8
 		switch k.String() {
@@ -111,6 +136,9 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 	if o.kind == ovConfirm || o.kind == ovPrompt {
 		w = min(bw-4, 84)
 	}
+	if o.kind == ovRepos || o.kind == ovBrowse || o.kind == ovMenu {
+		w = min(bw-4, 104)
+	}
 	if w < 20 {
 		return body
 	}
@@ -128,12 +156,26 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 	case ovPrompt:
 		o.input.Width = w - 8
 		rows = append(rows, row(raw(o.input.View())))
+		for _, l := range o.lines { // tab-completion candidates
+			for _, wl := range wrap(l, w-4) {
+				rows = append(rows, row(s(wl, theme.FG)))
+			}
+		}
 		if o.hint != "" {
 			for _, wl := range wrap(o.hint, w-4) {
 				rows = append(rows, row(s(wl, theme.Dim)))
 			}
 		}
-		rows = append(rows, row(sb("⏎", theme.Hi).z("ovkey:enter"), s(" send", theme.Dim).z("ovkey:enter"), s("   ", theme.Dim), sb("esc", theme.Hi).z("ovkey:esc"), s(" cancel", theme.Dim).z("ovkey:esc")))
+		rows = append(rows, row(sb("⏎", theme.Hi).z("ovkey:enter"), s(" "+firstNonEmpty(o.action, "send"), theme.Dim).z("ovkey:enter"), s("   ", theme.Dim), sb("esc", theme.Hi).z("ovkey:esc"), s(" cancel", theme.Dim).z("ovkey:esc")))
+		h = len(rows) + 2
+	case ovRepos:
+		rows = m.reposRows(w - 4)
+		h = len(rows) + 2
+	case ovBrowse:
+		rows = m.browseRows(w-4, bh-2)
+		h = len(rows) + 2
+	case ovMenu:
+		rows = m.menuRows(w - 4)
 		h = len(rows) + 2
 	case ovText:
 		h = bh - 2

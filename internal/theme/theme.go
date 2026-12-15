@@ -91,3 +91,27 @@ func (t Theme) Swatches() []Tok {
 	}
 	return []Tok{FG, Hi, OK, Err, Info, Approve}
 }
+
+// RepoColors are the colors that tell repositories apart, strongest first:
+// identity colors of the theme with duplicates removed, never a status color
+// (ok, err, warn) or a faint one, so a repository never reads as a state.
+func (t Theme) RepoColors() []Tok {
+	avoid := map[string]bool{}
+	for _, k := range []Tok{OK, Err, Warn, Dim, Line, Line2, BG, Panel, Sel} {
+		avoid[strings.ToUpper(t.Hex(k))] = true
+	}
+	seen := map[string]bool{}
+	var out []Tok
+	for _, k := range []Tok{Agent, Git, Info, WT, Approve, GH, Edit, Hi, Bash, FG} {
+		h := strings.ToUpper(t.Hex(k))
+		if avoid[h] || seen[h] {
+			continue
+		}
+		seen[h] = true
+		out = append(out, k)
+	}
+	if len(out) == 0 {
+		out = []Tok{FG}
+	}
+	return out
+}

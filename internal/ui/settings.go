@@ -13,6 +13,7 @@ import (
 
 	"deckhand/internal/config"
 	"deckhand/internal/git"
+	"deckhand/internal/term"
 	"deckhand/internal/theme"
 )
 
@@ -51,7 +52,6 @@ type settingsForm struct {
 func (m *Model) openSettings() tea.Cmd {
 	f := &settingsForm{work: m.cfg, orig: m.cfg}
 	// deep-copy slices/maps we edit
-	f.work.Agents.AlwaysAllow = m.cfg.Agents.AlwaysAllow
 	f.maxLive = strconv.Itoa(m.cfg.Agents.MaxLive)
 	w := &f.work
 	text := func(sec int, label string, p *string, wid int) *sField {
@@ -78,9 +78,8 @@ func (m *Model) openSettings() tea.Cmd {
 		text(1, "claude command", &w.Agents.ClaudeCommand, 30),
 		text(1, "codex command", &w.Agents.CodexCommand, 30),
 		radio(1, "open sessions in", &w.Agents.OpenIn, []string{"tmux-window", "tmux-split", "built-in"}, []string{"tmux window", "tmux split", "built-in pane"}),
+		radio(1, "new terminal", &w.Agents.Terminal, term.Terminals, []string{"auto (" + term.TerminalLabel("auto") + ")", "Terminal", "iTerm2", "Ghostty", "WezTerm", "kitty", "Alacritty", "tmux"}),
 		text(1, "max live agents", &f.maxLive, 6),
-		checks(1, "◈ approve by default", []*bool{&w.Agents.Gates.BashOutsideAllowlist, &w.Agents.Gates.GitPush, &w.Agents.Gates.Network, &w.Agents.Gates.WritesOutsideWorktree},
-			[]string{"Bash outside allowlist", "git push", "network calls", "writes outside the worktree"}),
 		{kind: sfTheme, section: 2, label: "theme", str: &w.Theme},
 		text(3, "poll every", &w.GitHub.Poll, 8),
 		checks(3, "notify me on", []*bool{&w.GitHub.NotifyChecksFail, &w.GitHub.NotifyReviewRequested, &w.GitHub.NotifyConflict, &w.GitHub.NotifyPush},
@@ -93,9 +92,17 @@ func (m *Model) openSettings() tea.Cmd {
 	m.scr = scrSettings
 	m.setFocus(0)
 	root := config.ExpandHome(w.Worktrees.Root)
+	var repos []git.Repo
+	for _, r := range m.repos {
+		repos = append(repos, r.repo)
+	}
 	return func() tea.Msg {
 		n := 0
-		if ws, err := m.repo.Worktrees(); err == nil {
+		for _, repo := range repos {
+			ws, err := repo.Worktrees()
+			if err != nil {
+				continue
+			}
 			for _, x := range ws {
 				if strings.HasPrefix(x.Path, root+"/") {
 					n++
@@ -228,7 +235,6 @@ func (m *Model) saveSettings() tea.Cmd {
 	}
 	f.work.Agents.MaxLive = n
 	f.work.Theme = m.th.Name
-	f.work.Agents.AlwaysAllow = m.cfg.Agents.AlwaysAllow
 	m.cfg = f.work
 	if err := config.Save(m.cfg); err != nil {
 		m.setFlash("could not save: "+err.Error(), true)
@@ -237,7 +243,9 @@ func (m *Model) saveSettings() tea.Cmd {
 	m.set = nil
 	m.scr = m.prevScr
 	m.setFlash("settings saved to "+config.Tilde(config.Path()), false)
-	m.sh.kickGH()
+	m.pollNS.Store(int64(m.cfg.PollInterval()))
+	m.reloadRepoConfigs()
+	m.kickAll()
 	return m.startQueued()
 }
 
@@ -310,7 +318,7 @@ func (m *Model) settingsRows(section, inner int) []Row {
 			segs = append(segs, m.settingsHint(fl)...)
 			rows = append(rows, Row{S: segs, BG: theme.None, Z: zn("set", i, -1)})
 			if fl.str == &f.work.Worktrees.PathTemplate {
-				rows = append(rows, row(s(padTo("", 24), theme.FG), s("→ "+config.Tilde(f.work.WorktreePath(m.repo.Name, f.work.Worktrees.BranchPrefix+"example")), theme.Dim)))
+				rows = append(rows, row(s(padTo("", 24), theme.FG), s("→ "+config.Tilde(f.work.WorktreePath(m.exampleRepoName(), f.work.Worktrees.BranchPrefix+"example")), theme.Dim)))
 			}
 		case sfRadio:
 			segs := []Seg{lab(i, fl.label, labTok)}
@@ -372,7 +380,7 @@ func (m *Model) settingsRows(section, inner int) []Row {
 				t   theme.Tok
 				txt string
 			}{{theme.WT, "worktrees & branches"}, {theme.Agent, "agents & their activity"}, {theme.Git, "local git & file edits"}, {theme.GH, "GitHub, PRs & checks"},
-				{theme.Approve, "◈ approvals waiting on you"}, {theme.Err, "conflicts & failures"}, {theme.OK, "passing & clean"}, {theme.Warn, "hooks & radar warnings"}}
+				{theme.Approve, "◈ highlights"}, {theme.Err, "◈ waiting on you, conflicts & failures"}, {theme.OK, "passing & clean"}, {theme.Warn, "hooks & radar warnings"}}
 			half := (inner) / 2
 			for k := 0; k < len(legend); k += 2 {
 				a, b := legend[k], legend[k+1]
@@ -385,7 +393,7 @@ func (m *Model) settingsRows(section, inner int) []Row {
 	}
 	if section == 3 {
 		auth := row(s(padTo("  auth", 24), theme.Dim), s("✓", theme.OK), s(" signed in through gh auth", theme.FG))
-		if m.ghc == nil {
+		if ok, _, _ := m.ghStatus(); !ok {
 			auth = row(s(padTo("  auth", 24), theme.Dim), s("✗", theme.Err), s(" not signed in · run gh auth login", theme.FG))
 		}
 		rows = append([]Row{auth}, rows...)

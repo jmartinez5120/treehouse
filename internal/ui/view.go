@@ -19,10 +19,30 @@ func (m *Model) View() string {
 	}
 	m.r.zones.reset()
 	bodyH := m.h - 3
+	body := m.screenBody(bodyH)
+	// A pop-up draws over a blurred (dimmed, monochrome) copy of what is
+	// behind it, so the eye goes to the pop-up. The copy has no click zones:
+	// pop-ups are modal.
+	if m.nw != nil {
+		box, w := m.viewNewWT(m.w, bodyH)
+		body = spliceBox(m.blur(body), box, w, m.w, bodyH)
+	}
+	if m.ov != nil {
+		body = m.renderOverlay(m.blur(body), m.w, bodyH)
+	}
+	out := make([]string, 0, m.h)
+	out = append(out, m.header())
+	out = append(out, body...)
+	out = append(out, m.statusLine())
+	out = append(out, m.footer())
+	out, m.zones = scanZones(out, m.r.zones.ids)
+	return strings.Join(out, "\n")
+}
+
+// screenBody renders the current screen, exactly bodyH lines.
+func (m *Model) screenBody(bodyH int) []string {
 	var body []string
 	switch {
-	case m.nw != nil:
-		body = m.viewNewWT(m.w, bodyH)
 	case m.scr == scrBridge:
 		body = m.viewBridge(m.w, bodyH)
 	case m.scr == scrAgents:
@@ -37,17 +57,30 @@ func (m *Model) View() string {
 	for len(body) < bodyH {
 		body = append(body, m.r.line(blank(), m.w, theme.BG))
 	}
-	body = body[:bodyH]
-	if m.ov != nil {
-		body = m.renderOverlay(body, m.w, bodyH)
+	return body[:bodyH]
+}
+
+// blur redraws lines in the faint line color on the background: the text
+// stays readable as shapes, nothing competes with the pop-up.
+func (m *Model) blur(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = m.r.line(Row{S: []Seg{s(ansi.Strip(l), theme.Line)}, BG: theme.BG}, m.w, theme.BG)
 	}
-	out := make([]string, 0, m.h)
-	out = append(out, m.header())
-	out = append(out, body...)
-	out = append(out, m.statusLine())
-	out = append(out, m.footer())
-	out, m.zones = scanZones(out, m.r.zones.ids)
-	return strings.Join(out, "\n")
+	return out
+}
+
+// spliceBox centers a box of width w over the body.
+func spliceBox(body, box []string, w, bw, bh int) []string {
+	top := max(0, (bh-len(box))/2)
+	left := max(0, (bw-w)/2)
+	out := append([]string(nil), body...)
+	for i, l := range box {
+		if y := top + i; y < len(out) {
+			out[y] = spliceLine(out[y], l, left, w, bw)
+		}
+	}
+	return out
 }
 
 func spliceLine(under, over string, left, w, total int) string {
@@ -59,7 +92,8 @@ func (m *Model) header() string {
 		key, name string
 		s         screen
 	}{{"1", "Bridge", scrBridge}, {"2", "Agents", scrAgents}, {"3", "PRs", scrPRs}, {"4", "CI", scrCI}, {",", "Settings", scrSettings}}
-	segs := []Seg{s(" ", theme.FG), s("◈", theme.Hi), s(" ", theme.FG), sb("deckhand", theme.FG), s(" ▸ "+m.slug+"  ", theme.Dim)}
+	segs := []Seg{s(" ", theme.FG), s("◈", theme.Hi), s(" ", theme.FG), sb("deckhand", theme.FG)}
+	segs = append(segs, m.scopeSegs()...)
 	for _, t := range tabs {
 		label := " " + t.key + " " + t.name + " "
 		zid := zf("scr", int(t.s))
@@ -71,18 +105,18 @@ func (m *Model) header() string {
 		segs = append(segs, s(" ", theme.FG))
 	}
 	var right []Seg
-	if n := len(m.approvals); n > 0 {
-		right = append(right, sb(fmt.Sprintf("◈ %d waiting", n), theme.Approve), s(" · ", theme.Dim))
+	if n := m.waitingCount(); n > 0 {
+		right = append(right, sb(fmt.Sprintf("◈ %d waiting on you", n), theme.Err), s(" · ", theme.Dim))
 	}
-	if m.ghc != nil {
-		right = append(right, s("gh ", theme.Dim), s("✓", theme.OK), s(" authed · synced "+ago(m.gh.At)+" ago", theme.Dim))
-		if m.gh.Err != nil {
+	if ok, synced, errText := m.ghStatus(); ok {
+		right = append(right, s("gh ", theme.Dim), s("✓", theme.OK), s(" authed · synced "+ago(synced)+" ago", theme.Dim))
+		if m.ghWarn() {
 			right = append(right, s(" ", theme.Dim), s("⚠", theme.Warn))
 		}
-	} else {
-		right = append(right, s("gh ", theme.Dim), s("✗", theme.Err), s(" "+firstNonEmpty(shortErr(m.ghErr), "connecting…"), theme.Dim))
+	} else if len(m.repos) > 0 {
+		right = append(right, s("gh ", theme.Dim), s("✗", theme.Err), s(" "+firstNonEmpty(shortErr(errText), "connecting…"), theme.Dim))
 	}
-	right = append(right, s(fmt.Sprintf(" · %s · %s live · %s ", plural(len(m.git.WTs), "worktree"), plural(len(m.liveSessions()), "agent"), time.Now().Format("15:04")), theme.Dim))
+	right = append(right, s(fmt.Sprintf(" · %s · %s live · %s ", plural(len(m.allWTs()), "worktree"), plural(len(m.liveSessions()), "agent"), time.Now().Format("15:04")), theme.Dim))
 	return m.r.line(Row{S: segs, BG: theme.Panel, Right: right}, m.w, theme.Panel)
 }
 
@@ -104,7 +138,7 @@ func (m *Model) footerKeys() ([]key, string) {
 	}
 	switch m.scr {
 	case scrAgents:
-		return []key{{"←↑↓→", "move"}, {"⏎", "attach"}, {"a", "approve"}, {"i", "message"}, {"s", "stop"}, {"R", "restart"}, {"l", "full log"}, {"z", "zoom pane"}, {"n", "new worktree"}, {"q", "quit"}}, "NORMAL"
+		return []key{{"←↑↓→", "move"}, {"⏎", "actions"}, {"i", "message"}, {"s", "stop"}, {"R", "restart"}, {"l", "full log"}, {"z", "zoom pane"}, {"n", "new worktree"}, {"q", "quit"}}, "NORMAL"
 	case scrPRs:
 		return []key{{"↑↓", "select"}, {"⏎", "open in browser"}, {"h", "hand to agent"}, {"r", "rebase"}, {"m", "merge"}, {"c", "checkout"}, {"R", "request review"}, {"d", "diff"}, {"n", "new worktree"}, {"q", "quit"}}, "NORMAL"
 	case scrCI:
@@ -112,7 +146,7 @@ func (m *Model) footerKeys() ([]key, string) {
 	case scrSettings:
 		return []key{{"tab", "next field"}, {"space", "toggle"}, {"⏎", "save"}, {"esc", "back"}}, "SETTINGS"
 	}
-	return []key{{"n", "new worktree"}, {"⏎", "attach"}, {"a", "approve"}, {"r", "rebase"}, {"p", "open PR"}, {"m", "merge"}, {"x", "kill agent"}, {"/", "filter"}, {"?", "help"}, {"q", "quit"}}, "NORMAL"
+	return []key{{"n", "new worktree"}, {"a", "add repo"}, {"b", "browse repos"}, {"O", "repos"}, {"⏎", "actions"}, {"i", "message"}, {"r", "rebase"}, {"p", "open PR"}, {"m", "merge"}, {"x", "kill agent"}, {"/", "filter"}, {"?", "help"}, {"q", "quit"}}, "NORMAL"
 }
 
 func (m *Model) footer() string {
@@ -145,8 +179,14 @@ func (m *Model) statusLine() string {
 		return m.r.line(blank(), m.w, theme.BG)
 	}
 	items := append([]tickerItem(nil), m.ticker...)
-	for _, f := range m.gh.Feed {
-		items = append(items, tickerItem{TS: f.When, Text: f.Text, Bad: f.Bad})
+	for _, r := range m.repos {
+		name := ""
+		if len(m.repos) > 1 {
+			name = r.label() + " "
+		}
+		for _, f := range r.gh.Feed {
+			items = append(items, tickerItem{TS: f.When, Text: name + f.Text, Bad: f.Bad})
+		}
 	}
 	sort.SliceStable(items, func(i, j int) bool { return items[i].TS.After(items[j].TS) })
 	segs := []Seg{s(" ", theme.FG), sb("EVENTS ▸", theme.FG)}

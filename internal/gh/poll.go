@@ -12,6 +12,7 @@ import (
 
 // PR is a pull request with its review and check state.
 type PR struct {
+	Root           string // repository it belongs to (set by the UI)
 	Number         int
 	Title          string
 	Branch, Base   string
@@ -60,6 +61,7 @@ func (p PR) CheckCounts() (pass, fail, running, total int) {
 
 // Run is a workflow run.
 type Run struct {
+	Root       string // repository it belongs to (set by the UI)
 	ID         int64
 	Number     int
 	Name       string // workflow name

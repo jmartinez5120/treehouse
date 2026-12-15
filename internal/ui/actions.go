@@ -148,7 +148,7 @@ func (m *Model) spawn(path, branch string, l *Launch) tea.Cmd {
 			where = "tmux session '" + term.SessionName + "'"
 		}
 		return doneMsg{
-			text: fmt.Sprintf("started %s in %s · %s · ⏎ attaches", providerLabel(l.Provider), branch, where),
+			text: fmt.Sprintf("started %s in %s · %s · ⏎ a attaches", providerLabel(l.Provider), branch, where),
 			after: func(m *Model) tea.Cmd {
 				if cur := m.st.Launches[path]; cur != nil {
 					cur.Pane = pane
@@ -220,6 +220,12 @@ func (m *Model) sendToAgent(path, branch, text string) tea.Cmd {
 			return doneMsg{text: "sent to the agent in " + branch}
 		}
 	}
+	if s := m.sessionFor(path); s != nil && s.live() && !strings.HasPrefix(s.Key, launchKey) {
+		// It runs in a terminal deckhand did not open (a new window, your own
+		// tab): deckhand can't type there, and must not start a second agent.
+		m.setFlash("the agent in "+branch+" runs in its own terminal window · type there", true)
+		return nil
+	}
 	provider := m.cfg.Agents.DefaultProvider
 	if l := m.st.Launches[path]; l != nil && l.Provider != "shell" {
 		provider = l.Provider
@@ -227,7 +233,7 @@ func (m *Model) sendToAgent(path, branch, text string) tea.Cmd {
 	if provider == "shell" {
 		provider = "claude-code"
 	}
-	l := &Launch{Provider: provider, Task: text, Gates: m.rulesFor(path).Gates}
+	l := &Launch{Provider: provider, Task: text}
 	m.setFlash("no live agent in "+branch+" · starting "+providerLabel(provider)+" with the message", false)
 	return m.launch(path, branch, l, nil)
 }
@@ -249,7 +255,7 @@ func (m *Model) attach(path, branch string) tea.Cmd {
 			return nil
 		}
 		provider := m.cfg.Agents.DefaultProvider
-		l := &Launch{Provider: provider, Gates: m.cfg.Agents.Gates}
+		l := &Launch{Provider: provider}
 		return m.launch(path, branch, l, nil)
 	}
 	if term.Inside() {
@@ -269,75 +275,14 @@ func (m *Model) attach(path, branch string) tea.Cmd {
 	})
 }
 
-// --- approvals -----------------------------------------------------------------
-
-func (m *Model) currentApproval() *Approval {
-	var path string
-	switch m.scr {
-	case scrAgents:
-		if s := m.selectedAgent(); s != nil {
-			path = s.Worktree
-		}
-	default:
-		if w := m.selectedWT(); w != nil {
-			path = w.Path
-		}
-	}
-	if path != "" {
-		if as := m.approvalsFor(path); len(as) > 0 {
-			return as[0]
-		}
-	}
-	return nil
-}
-
-func (m *Model) decide(a *Approval, decision, reason string, updated map[string]any) {
-	a.P.Reply(event.Decision{Decision: decision, Reason: reason, UpdatedInput: updated})
-	delete(m.approvals, a.ID)
-	s := m.sessions[a.Session]
-	if s == nil {
-		return
-	}
-	word := map[string]string{"allow": "approved", "deny": "denied"}[decision]
-	detail := fmt.Sprintf("◈ %s %s(%s)", word, a.Ev.Tool, a.Ev.Detail)
-	if updated != nil {
-		detail = fmt.Sprintf("◈ approved edited command: %s", updated["command"])
-	}
-	ev := event.Event{TS: time.Now(), Kind: event.Hook, Detail: detail, Worktree: a.Ev.Worktree, Session: s.ID, Provider: s.Provider}
-	s.addLog(ev)
-	m.elog.write(ev)
-	m.refreshSessionState(s)
-	if decision == "allow" {
-		s.State = stRunning
-		s.Now, s.NowSince = "running "+strings.ToLower(a.Ev.Tool)+" "+a.Ev.Detail, time.Now()
-	}
-	if !m.hasApproval(s) && decision == "deny" {
-		s.State = stRunning
-	}
-}
-
-func (m *Model) alwaysAllow(a *Approval) {
-	entry := a.Ev.Tool
-	if a.Ev.Tool == "Bash" {
-		if c, _ := a.Ev.Input["command"].(string); c != "" {
-			entry = strings.TrimSpace(c)
-		}
-	}
-	list := m.cfg.Agents.AlwaysAllow[m.repo.Root]
-	if !contains(list, entry) {
-		m.cfg.Agents.AlwaysAllow[m.repo.Root] = append(list, entry)
-		if err := config.Save(m.cfg); err != nil {
-			m.setFlash("could not save the allowlist: "+err.Error(), true)
-		}
-	}
-	m.decide(a, "allow", "always allowed in deckhand", nil)
-	m.setFlash("always allowed: "+entry, false)
-}
-
 // --- git operations ------------------------------------------------------------
 
 func (m *Model) rebase(path, branch string) tea.Cmd {
-	base := m.git.BaseRef
+	r := m.repoOf(path)
+	if r == nil {
+		return nil
+	}
+	base := r.git.BaseRef
 	return func() tea.Msg {
 		if _, err := git.Run(path, "rebase", base); err != nil {
 			_, _ = git.Run(path, "rebase", "--abort")
@@ -348,7 +293,11 @@ func (m *Model) rebase(path, branch string) tea.Cmd {
 }
 
 func (m *Model) mergeBase(path, branch string) tea.Cmd {
-	base := m.git.BaseRef
+	r := m.repoOf(path)
+	if r == nil {
+		return nil
+	}
+	base := r.git.BaseRef
 	return func() tea.Msg {
 		if _, err := git.Run(path, "merge", "--no-edit", base); err != nil {
 			_, _ = git.Run(path, "merge", "--abort")
@@ -359,6 +308,18 @@ func (m *Model) mergeBase(path, branch string) tea.Cmd {
 }
 
 func (m *Model) removeWorktree(path, branch string) tea.Cmd {
+	return m.removeWorktreeAnd(path, branch, true)
+}
+
+// removeWorktreeAnd removes a worktree (closing its deckhand terminal) and,
+// if deleteBranch, its local branch.
+func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch bool) tea.Cmd {
+	r := m.repoOf(path)
+	if r == nil {
+		m.setFlash(config.Tilde(path)+" is not a worktree deckhand watches", true)
+		return nil
+	}
+	repo := r.repo
 	if p, ok := m.paneFor(path); ok {
 		_ = term.Kill(p.ID)
 	} else if l := m.st.Launches[path]; l != nil && l.Pane != "" {
@@ -371,10 +332,12 @@ func (m *Model) removeWorktree(path, branch string) tea.Cmd {
 			delete(m.sessions, k)
 		}
 	}
-	repo := m.repo
 	return func() tea.Msg {
-		if err := repo.RemoveWorktree(path, branch, true); err != nil {
+		if err := repo.RemoveWorktree(path, branch, deleteBranch); err != nil {
 			return doneMsg{err: err, refresh: true}
+		}
+		if !deleteBranch || branch == "" {
+			return doneMsg{text: "removed " + config.Tilde(path) + " · branch " + branch + " kept", refresh: true}
 		}
 		return doneMsg{text: "removed " + config.Tilde(path) + " and branch " + branch, refresh: true}
 	}
@@ -410,7 +373,7 @@ func (m *Model) restart(path, branch string, cont bool, task string, then string
 	}
 	cmd := m.agentCommand(provider, task, cont)
 	if l == nil {
-		l = &Launch{Provider: provider, Gates: m.cfg.Agents.Gates, Branch: branch, Created: time.Now()}
+		l = &Launch{Provider: provider, Branch: branch, Created: time.Now()}
 		m.st.Launches[path] = l
 	}
 	l.Command, l.Provider = cmd, provider
@@ -509,7 +472,7 @@ func (m *Model) handConflict(w *WT) tea.Cmd {
 		m.setFlash("no predicted conflict for "+w.Branch, false)
 		return nil
 	}
-	return m.sendToAgent(w.Path, w.Branch, conflictPrompt(m.git.BaseRef, w.Conflict))
+	return m.sendToAgent(w.Path, w.Branch, conflictPrompt(w.R.git.BaseRef, w.Conflict))
 }
 
 // failedJob finds the first failed job of a run.
@@ -524,14 +487,15 @@ func (m *Model) failedJob(runID int64) *gh.Job {
 }
 
 func (m *Model) fetchJobLog(j gh.Job) tea.Cmd {
-	if m.ghc == nil || m.logBusy[j.ID] {
+	r := m.repoOfJob(j.ID)
+	if r == nil || r.ghc == nil || m.logBusy[j.ID] {
 		return nil
 	}
 	if _, ok := m.failures[j.ID]; ok {
 		return nil
 	}
 	m.logBusy[j.ID] = true
-	c := m.ghc
+	c := r.ghc
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
@@ -569,7 +533,7 @@ func short(sha string) string {
 
 // handRunToAgent sends a failed run's log to the agent of its worktree.
 func (m *Model) handRunToAgent(r *gh.Run, auto bool) tea.Cmd {
-	w := m.wtByBranch(r.Branch)
+	w := m.wtIn(r.Root, r.Branch)
 	if w == nil {
 		if !auto {
 			m.setFlash("no worktree for "+r.Branch+" · c on the PRs screen checks it out", true)
@@ -588,10 +552,10 @@ func (m *Model) handRunToAgent(r *gh.Run, auto bool) tea.Cmd {
 		m.st.save()
 		return m.sendToAgent(w.Path, w.Branch, ciPrompt(r, f))
 	}
-	if m.ghc == nil {
+	if w.R.ghc == nil {
 		return nil
 	}
-	c, run, job, path, branch := m.ghc, *r, *j, w.Path, w.Branch
+	c, run, job, path, branch := w.R.ghc, *r, *j, w.Path, w.Branch
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
@@ -610,10 +574,11 @@ func (m *Model) handRunToAgent(r *gh.Run, auto bool) tea.Cmd {
 }
 
 func (m *Model) rerunFailed(r *gh.Run) tea.Cmd {
-	if m.ghc == nil {
+	rs := m.repoByRoot(r.Root)
+	if rs == nil || rs.ghc == nil {
 		return nil
 	}
-	c, id := m.ghc, r.ID
+	c, id := rs.ghc, r.ID
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -667,12 +632,12 @@ func gitLogSubject(path string) string {
 
 // pushAndOpenPR pushes the branch (setting upstream) and opens a PR.
 func (m *Model) pushAndOpenPR(w *WT) tea.Cmd {
-	if m.ghc == nil {
-		m.setFlash("GitHub is not connected: "+m.ghErr, true)
+	if w.R.ghc == nil {
+		m.setFlash("GitHub is not connected for "+w.R.repo.Name+": "+w.R.ghErr, true)
 		return nil
 	}
-	path, branch, remote := w.Path, w.Branch, m.repo.Remote
-	create := m.createPR(branch, path, false)
+	path, branch, remote := w.Path, w.Branch, w.R.repo.Remote
+	create := m.createPR(w.R, branch, path, false)
 	return func() tea.Msg {
 		if _, err := git.Run(path, "push", "-u", remote, branch); err != nil {
 			return doneMsg{err: err}

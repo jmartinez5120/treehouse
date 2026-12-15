@@ -18,16 +18,19 @@ import (
 const helpText = `deckhand · keys
 
   1 2 3 4 ,      Bridge · Agents · PRs · CI · Settings
-  n              new worktree
-  ⏎              attach to the selected worktree's session (starts one if none)
-  a A d e v      approve · always allow · deny · edit command · view diff
+  n              new worktree (pick the repository in the form)
+  a / O          add (onboard) a repository · list repositories (keep, remove)
+  b              browse a folder's repositories and onboard them (space)
+  ⏎              the worktree's menu: attach or start its agent, open it in a new
+                 terminal (shell, Claude Code with a model, Codex, …), editor,
+                 Finder, PR, rebase, delete the worktree (keep or drop the branch)
   i              message the agent
   r / m          rebase onto base · merge base in (aborted cleanly on conflict)
   p              open the PR (pushes and opens one if there is none)
   h              hand the conflict / CI failure log to the agent
   R              re-run failed CI jobs (CI) · restart session (Agents) · request review (PRs)
   x              kill agent · on an errored session: discard worktree
-  / s            filter · sort (activity, name, state)
+  / s            filter (repo, branch, path) · sort (activity, name, state, repo)
   t              cycle theme
   ? q            help · quit
 
@@ -35,6 +38,10 @@ Agents   ←↑↓→ move · s stop the current turn · l full log · z zoom
          r resume with summary · c compact & restart (errored sessions)
 PRs      c checkout (worktree for the PR branch) · d diff · o $EDITOR · f all PRs
 CI       w watch (5s refresh) · l full job log · o open on GitHub
+
+States: ● WORKING  ◈ WAITING (the agent asks you something in its own
+terminal: ⏎ then a attaches)  ○ IDLE  ■ ERROR. deckhand only watches: it never
+approves, denies or holds a tool call.
 
 Agents report through Claude Code hooks deckhand writes into each worktree's
 .claude/settings.local.json. To see sessions started anywhere, run once:
@@ -98,6 +105,12 @@ func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {
 	case "n":
 		m.openNewWT("")
 		return nil
+	case "O":
+		m.openRepos()
+		return nil
+	case "b":
+		m.openBrowser("")
+		return nil
 	case "t":
 		m.setTheme(theme.Next(m.th.Name))
 		_ = config.Save(m.cfg)
@@ -119,15 +132,7 @@ func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
-func (m *Model) quit(force bool) tea.Cmd {
-	if n := len(m.approvals); n > 0 && !force {
-		m.ov = confirmOverlay("QUIT", fmt.Sprintf("%s still waiting. Quitting releases them: the agents fall back to their own permission prompt. Quit?", plural(n, "held call is")), func(m *Model) tea.Cmd {
-			return tea.Quit
-		})
-		return nil
-	}
-	return tea.Quit
-}
+func (m *Model) quit(bool) tea.Cmd { return tea.Quit }
 
 // targetPath is the worktree the current screen points at.
 func (m *Model) targetPath() (string, string) {
@@ -140,7 +145,7 @@ func (m *Model) targetPath() (string, string) {
 		}
 	case scrPRs:
 		if p := m.selectedPR(); p != nil {
-			if w := m.wtByBranch(p.Branch); w != nil {
+			if w := m.wtIn(p.Root, p.Branch); w != nil {
 				return w.Path, w.Branch
 			}
 		}
@@ -152,111 +157,7 @@ func (m *Model) targetPath() (string, string) {
 	return "", ""
 }
 
-// approvalKeys handles a A d e v for the current approval.
-func (m *Model) approvalKeys(key string) (tea.Cmd, bool) {
-	switch key {
-	case "a", "A", "d", "e", "v":
-	default:
-		return nil, false
-	}
-	a := m.currentApproval()
-	if a == nil {
-		if key == "a" || key == "d" {
-			if n := len(m.approvals); n > 0 {
-				m.setFlash(fmt.Sprintf("nothing held here · %s elsewhere (◈ in the worktree list)", plural(n, "call waits")), false)
-			} else {
-				m.setFlash("nothing is waiting for approval", false)
-			}
-			return nil, true
-		}
-		return nil, false
-	}
-	switch key {
-	case "a":
-		m.decide(a, "allow", "approved in deckhand", nil)
-	case "A":
-		m.alwaysAllow(a)
-	case "d":
-		m.decide(a, "deny", "Denied by the user in deckhand. Do not retry this; explain what you needed it for or find another way.", nil)
-	case "e":
-		if a.Ev.Tool != "Bash" {
-			m.setFlash("only Bash commands can be edited", true)
-			return nil, true
-		}
-		cmd, _ := a.Ev.Input["command"].(string)
-		id := a.ID
-		m.ov = m.promptOverlay("EDIT COMMAND · approve the edited version", cmd, "the agent runs your version instead of its own", func(m *Model, v string) tea.Cmd {
-			a := m.approvals[id]
-			if a == nil || strings.TrimSpace(v) == "" {
-				return nil
-			}
-			in := map[string]any{}
-			for k, x := range a.Ev.Input {
-				in[k] = x
-			}
-			in["command"] = v
-			m.decide(a, "allow", "approved with an edited command in deckhand", in)
-			return nil
-		})
-	case "v":
-		m.ov = textOverlay("DIFF ─ "+a.Ev.Tool+" "+a.Ev.Detail, m.approvalDiff(a), true)
-	}
-	return nil, true
-}
-
-func (m *Model) approvalDiff(a *Approval) string {
-	in := a.Ev.Input
-	str := func(k string) string { v, _ := in[k].(string); return v }
-	switch a.Ev.Tool {
-	case "Edit":
-		return unified(a.Ev.Detail, str("old_string"), str("new_string"))
-	case "MultiEdit":
-		var b strings.Builder
-		if edits, ok := in["edits"].([]any); ok {
-			for _, e := range edits {
-				if mm, ok := e.(map[string]any); ok {
-					o, _ := mm["old_string"].(string)
-					n, _ := mm["new_string"].(string)
-					b.WriteString(unified(a.Ev.Detail, o, n) + "\n")
-				}
-			}
-		}
-		return b.String()
-	case "Write":
-		var b strings.Builder
-		fmt.Fprintf(&b, "+++ %s (new contents)\n", a.Ev.Detail)
-		for _, l := range strings.Split(str("content"), "\n") {
-			b.WriteString("+" + l + "\n")
-		}
-		return b.String()
-	}
-	w := m.wtByPath(a.WT)
-	if w == nil {
-		return "(no worktree)"
-	}
-	d := git.DiffText(w.Path)
-	if strings.TrimSpace(d) == "" {
-		d = "(working tree is clean)"
-	}
-	return fmt.Sprintf("$ %s\n\nworking tree of %s:\n\n%s", str("command"), w.Branch, d)
-}
-
-func unified(file, old, new string) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "--- %s\n+++ %s\n@@\n", file, file)
-	for _, l := range strings.Split(old, "\n") {
-		b.WriteString("-" + l + "\n")
-	}
-	for _, l := range strings.Split(new, "\n") {
-		b.WriteString("+" + l + "\n")
-	}
-	return b.String()
-}
-
 func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
-	if c, ok := m.approvalKeys(k.String()); ok {
-		return c
-	}
 	ls := m.lanes()
 	w := m.selectedWT()
 	switch k.String() {
@@ -264,14 +165,16 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 		m.sel = clamp(m.sel-1, 0, max(0, len(ls)-1))
 	case "down", "j":
 		m.sel = clamp(m.sel+1, 0, max(0, len(ls)-1))
+	case "a":
+		m.openOnboard()
 	case "home", "g":
 		m.sel = 0
 	case "end", "G":
 		m.sel = max(0, len(ls)-1)
 	case "enter":
-		if w != nil {
-			return m.attach(w.Path, w.Branch)
-		}
+		// The worktree's menu: attach, new terminal with any AI CLI, delete…
+		m.openMenu(w)
+		return nil
 	case "i":
 		if w != nil {
 			m.msgFocus = true
@@ -289,11 +192,11 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 		if w == nil || w.IsMain {
 			return nil
 		}
-		if p := m.prFor(w.Branch); p != nil {
+		if p := m.prFor(w); p != nil {
 			return openURL(p.URL)
 		}
 		wt := *w
-		m.ov = confirmOverlay("OPEN PR", fmt.Sprintf("Push %s to %s and open a %s PR against %s?", w.Branch, m.repo.Remote, map[bool]string{true: "draft", false: "ready"}[m.cfg.GitHub.NewPR != "ready"], m.git.Base), func(m *Model) tea.Cmd {
+		m.ov = confirmOverlay("OPEN PR", fmt.Sprintf("Push %s to %s and open a %s PR against %s in %s?", w.Branch, w.R.repo.Remote, map[bool]string{true: "draft", false: "ready"}[m.cfg.GitHub.NewPR != "ready"], w.R.git.Base, w.R.label()), func(m *Model) tea.Cmd {
 			return m.pushAndOpenPR(&wt)
 		})
 	case "h":
@@ -307,7 +210,7 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 		path, branch := w.Path, w.Branch
 		m.ov = confirmOverlay("KILL AGENT", "Stop the agent in "+branch+"? Its tmux pane is closed.", func(m *Model) tea.Cmd { return m.killAgent(path, branch) })
 	case "/":
-		m.ov = m.promptOverlay("FILTER WORKTREES", m.filter, "matches branch names and paths · empty clears", func(m *Model, v string) tea.Cmd {
+		m.ov = m.promptOverlay("FILTER WORKTREES", m.filter, "matches repository names, branch names and paths · empty clears", func(m *Model, v string) tea.Cmd {
 			m.filter = strings.TrimSpace(v)
 			m.sel = 0
 			return nil
@@ -318,6 +221,8 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 			m.sortBy = "name"
 		case "name":
 			m.sortBy = "state"
+		case "state":
+			m.sortBy = "repo"
 		default:
 			m.sortBy = "activity"
 		}
@@ -337,9 +242,6 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) agentsKey(k tea.KeyMsg) tea.Cmd {
-	if c, ok := m.approvalKeys(k.String()); ok {
-		return c
-	}
 	ss := m.agentSessions()
 	cols := m.agentCols()
 	sess := m.selectedAgent()
@@ -364,9 +266,9 @@ func (m *Model) agentsKey(k tea.KeyMsg) tea.Cmd {
 	case "z":
 		m.zoom = !m.zoom
 	case "enter":
-		if w != nil {
-			return m.attach(w.Path, w.Branch)
-		}
+		// The worktree's menu: attach, new terminal with any AI CLI, delete…
+		m.openMenu(w)
+		return nil
 	case "i":
 		if w != nil {
 			m.msgFocus = true
@@ -429,8 +331,10 @@ func (m *Model) prsKey(k tea.KeyMsg) tea.Cmd {
 	list := m.prList()
 	p := m.selectedPR()
 	var w *WT
+	var rs *repoState
 	if p != nil {
-		w = m.wtByBranch(p.Branch)
+		w = m.wtIn(p.Root, p.Branch)
+		rs = m.repoByRoot(p.Root)
 	}
 	needWT := func() bool {
 		if w == nil && p != nil {
@@ -477,15 +381,14 @@ func (m *Model) prsKey(k tea.KeyMsg) tea.Cmd {
 		}
 		m.openNewWT(p.Branch)
 	case "R":
-		if p == nil || m.ghc == nil {
+		if p == nil || rs == nil || rs.ghc == nil {
 			return nil
 		}
-		num := p.Number
+		num, c := p.Number, rs.ghc
 		m.ov = m.promptOverlay(fmt.Sprintf("REQUEST REVIEW · #%d", num), "", "a GitHub user (@name) or team (org/team)", func(m *Model, v string) tea.Cmd {
 			if strings.TrimSpace(v) == "" {
 				return nil
 			}
-			c := m.ghc
 			return func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 				defer cancel()
@@ -496,20 +399,20 @@ func (m *Model) prsKey(k tea.KeyMsg) tea.Cmd {
 			}
 		})
 	case "d":
-		if p == nil {
+		if p == nil || rs == nil {
 			return nil
 		}
-		dir := m.repo.Root
-		head := m.repo.Remote + "/" + p.Branch
+		dir := rs.root()
+		head := rs.repo.Remote + "/" + p.Branch
 		if w != nil {
 			dir, head = w.Path, "HEAD"
 		}
-		d, err := git.Run(dir, "diff", m.git.BaseRef+"..."+head)
+		d, err := git.Run(dir, "diff", rs.git.BaseRef+"..."+head)
 		if err != nil {
 			m.setFlash(err.Error(), true)
 			return nil
 		}
-		m.ov = textOverlay(fmt.Sprintf("DIFF ─ #%d %s ⇄ %s", p.Number, p.Branch, m.git.Base), firstNonEmpty(d, "(no changes)"), true)
+		m.ov = textOverlay(fmt.Sprintf("DIFF ─ %s#%d %s ⇄ %s", rs.repo.Name, p.Number, p.Branch, rs.git.Base), firstNonEmpty(d, "(no changes)"), true)
 	}
 	return nil
 }
@@ -529,12 +432,12 @@ func (m *Model) ciKey(k tea.KeyMsg) tea.Cmd {
 			return openURL(r.URL)
 		}
 	case "w":
-		m.sh.mu.Lock()
-		m.sh.watch = !m.sh.watch
-		on := m.sh.watch
-		m.sh.mu.Unlock()
+		on := !m.watchCI.Load()
+		m.watchCI.Store(on)
 		if on {
-			m.sh.kickGH()
+			for _, r := range m.repos {
+				r.sh.kickGH()
+			}
 			m.setFlash("watching CI · refreshing every 5s", false)
 		} else {
 			m.setFlash("stopped watching · polling every "+m.cfg.PollInterval().String(), false)

@@ -44,16 +44,41 @@ type Row struct {
 // z returns the segment made clickable as zone id.
 func (x Seg) z(id string) Seg { x.Z = id; return x }
 
-func s(t string, fg theme.Tok) Seg         { return Seg{T: t, FG: fg, BG: theme.None} }
-func sb(t string, fg theme.Tok) Seg        { return Seg{T: t, FG: fg, BG: theme.None, B: true} }
-func si(t string, fg theme.Tok) Seg        { return Seg{T: t, FG: fg, BG: theme.None, I: true} }
-func fill(t string, fg, bg theme.Tok) Seg  { return Seg{T: t, FG: fg, BG: bg} }
-func fillb(t string, fg, bg theme.Tok) Seg { return Seg{T: t, FG: fg, BG: bg, B: true} }
-func row(segs ...Seg) Row                  { return Row{S: segs, BG: theme.None} }
-func rowBG(bg theme.Tok, segs ...Seg) Row  { return Row{S: segs, BG: bg} }
-func blank() Row                           { return Row{BG: theme.None} }
-func raw(t string) Seg                     { return Seg{T: t, BG: theme.None, Raw: true} }
-func (r Row) right(segs ...Seg) Row        { r.Right = segs; return r }
+func s(t string, fg theme.Tok) Seg         { return Seg{T: oneLine(t), FG: fg, BG: theme.None} }
+func sb(t string, fg theme.Tok) Seg        { return Seg{T: oneLine(t), FG: fg, BG: theme.None, B: true} }
+func si(t string, fg theme.Tok) Seg        { return Seg{T: oneLine(t), FG: fg, BG: theme.None, I: true} }
+func fill(t string, fg, bg theme.Tok) Seg  { return Seg{T: oneLine(t), FG: fg, BG: bg} }
+func fillb(t string, fg, bg theme.Tok) Seg { return Seg{T: oneLine(t), FG: fg, BG: bg, B: true} }
+
+// oneLine keeps a segment on one terminal row. A line break inside one makes
+// the frame taller than the window, and the terminal scrolls the header away.
+// Breaks show as ⏎, tabs as spaces, other control characters are dropped.
+func oneLine(t string) string {
+	if !strings.ContainsFunc(t, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return t
+	}
+	t = strings.ReplaceAll(t, "\r\n", "\n")
+	var b strings.Builder
+	for _, r := range t {
+		switch {
+		case r == '\n' || r == '\r':
+			b.WriteString(" ⏎ ")
+		case r == '\t':
+			b.WriteString("    ")
+		case r == 0x1b:
+			// a stray escape would start a sequence and garble the row
+		case r < 0x20 || r == 0x7f:
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+func row(segs ...Seg) Row                 { return Row{S: segs, BG: theme.None} }
+func rowBG(bg theme.Tok, segs ...Seg) Row { return Row{S: segs, BG: bg} }
+func blank() Row                          { return Row{BG: theme.None} }
+func raw(t string) Seg                    { return Seg{T: t, BG: theme.None, Raw: true} }
+func (r Row) right(segs ...Seg) Row       { r.Right = segs; return r }
 
 // R renders rows with the current theme.
 type R struct {
@@ -136,7 +161,8 @@ func (r *R) line(rw Row, w int, bg theme.Tok) string {
 	if rw.BG != theme.None {
 		bg = rw.BG
 	}
-	segs := rw.S
+	segs := flatSegs(rw.S)
+	rw.Right = flatSegs(rw.Right)
 	if len(rw.Right) > 0 {
 		rwid := segsWidth(rw.Right)
 		if rwid+1 < w {
@@ -169,6 +195,26 @@ func (r *R) line(rw Row, w int, bg theme.Tok) string {
 		b.WriteString(r.style(theme.FG, bg, false, false).Render(strings.Repeat(" ", w-used)))
 	}
 	return r.zones.wrap(rw.Z, b.String())
+}
+
+// flatSegs applies oneLine to segments built without the constructors.
+func flatSegs(ss []Seg) []Seg {
+	var out []Seg
+	for i, x := range ss {
+		if x.Raw {
+			continue
+		}
+		if t := oneLine(x.T); t != x.T {
+			if out == nil {
+				out = append([]Seg(nil), ss...)
+			}
+			out[i].T = t
+		}
+	}
+	if out == nil {
+		return ss
+	}
+	return out
 }
 
 // zoneLines makes every line of a block (a pane) one clickable zone.
@@ -432,6 +478,8 @@ func plural(n int, w string) string {
 	switch {
 	case strings.HasSuffix(w, "ch"), strings.HasSuffix(w, "sh"), strings.HasSuffix(w, "s"), strings.HasSuffix(w, "x"):
 		return fmt.Sprintf("%d %ses", n, w)
+	case strings.HasSuffix(w, "y") && !strings.ContainsAny(w[len(w)-2:len(w)-1], "aeiou"):
+		return fmt.Sprintf("%d %sies", n, strings.TrimSuffix(w, "y"))
 	case strings.HasSuffix(w, " is"):
 		return fmt.Sprintf("%d %sare", n, strings.TrimSuffix(w, "is"))
 	}

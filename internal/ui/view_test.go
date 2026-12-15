@@ -15,7 +15,6 @@ import (
 	"deckhand/internal/event"
 	"deckhand/internal/gh"
 	"deckhand/internal/git"
-	"deckhand/internal/server"
 	"deckhand/internal/theme"
 )
 
@@ -26,22 +25,23 @@ func fixture(t *testing.T) *Model {
 	// Keys like t save settings; never let a test write the real config.
 	t.Setenv("DECKHAND_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
 	repo := git.Repo{Root: "/w/payments-api", Name: "payments-api", Remote: "origin"}
-	m := New(Options{Repo: repo, Config: config.Default()})
-	m.slug = "acme/payments-api"
+	m := New(Options{Repo: &repo, Config: config.Default()})
+	r := m.repos[0]
+	r.slug = "acme/payments-api"
 	now := time.Now()
-	m.git = GitSnap{At: now, Base: "main", BaseRef: "origin/main", BaseShort: "8f3c2a1", Fetched: now.Add(-14 * time.Second),
+	r.git = GitSnap{At: now, Base: "main", BaseRef: "origin/main", BaseShort: "8f3c2a1", Fetched: now.Add(-14 * time.Second),
 		BaseToday: []git.Commit{{Hash: "aaa", Subject: "Add idempotency keys (#406)", When: now}, {Hash: "bbb", Subject: "Retry webhooks (#405)", When: now}}}
 	add := func(path, branch string, main bool, ahead, behind int, files []git.FileStatus, changed []string) {
-		m.git.WTs = append(m.git.WTs, WT{Worktree: git.Worktree{Path: path, Branch: branch}, IsMain: main, Ahead: ahead, Behind: behind,
+		r.git.WTs = append(r.git.WTs, WT{Worktree: git.Worktree{Path: path, Branch: branch}, IsMain: main, Ahead: ahead, Behind: behind,
 			Status: git.Status{Files: files, Upstream: "origin/" + branch, OID: "a41c9e2"}, Changed: changed, LastPush: now.Add(-6 * time.Minute)})
 	}
 	add("/w/payments-api", "main", true, 0, 0, nil, nil)
 	add("/wt/feat-oauth-pkce", "feat/oauth-pkce", false, 3, 0, []git.FileStatus{{Code: "M", Path: "src/auth/pkce.ts"}, {Code: "M", Path: "src/auth/oauth.controller.ts"}, {Code: "?", Path: "migrations/0042_pkce_verifier.sql"}}, []string{"src/auth/pkce.ts", "src/middleware/auth.ts"})
 	add("/wt/fix-rate-limit-race", "fix/rate-limit-race", false, 5, 2, nil, []string{"src/limiter/bucket.ts", "src/middleware/auth.ts"})
 	add("/wt/chore-deps-bump", "chore/deps-bump", false, 1, 2, nil, []string{"package.json", "pnpm-lock.yaml"})
-	m.git.WTs[3].Conflict = &git.Conflict{Files: []git.ConflictFile{{Path: "package.json", Hunks: 1, Preview: []string{`  "dependencies": {`, "<<<<<<< HEAD", `    "zod": "^3.24.1",`, "=======", `    "zod": "^3.23.8",`, ">>>>>>> origin/main"}}, {Path: "pnpm-lock.yaml", Hunks: 37}}}
-	m.git.WTs[3].BaseMoved = []git.Commit{{Hash: "bbb", Subject: "retry webhooks with backoff (#405)"}, {Hash: "aaa", Subject: "idempotency keys (#406)"}}
-	m.git.WTs[3].BaseChanged = []string{"package.json"}
+	r.git.WTs[3].Conflict = &git.Conflict{Files: []git.ConflictFile{{Path: "package.json", Hunks: 1, Preview: []string{`  "dependencies": {`, "<<<<<<< HEAD", `    "zod": "^3.24.1",`, "=======", `    "zod": "^3.23.8",`, ">>>>>>> origin/main"}}, {Path: "pnpm-lock.yaml", Hunks: 37}}}
+	r.git.WTs[3].BaseMoved = []git.Commit{{Hash: "bbb", Subject: "retry webhooks with backoff (#405)"}, {Hash: "aaa", Subject: "idempotency keys (#406)"}}
+	r.git.WTs[3].BaseChanged = []string{"package.json"}
 
 	s1 := m.newSession("claude-code:7f2c91e", "7f2c91e", "claude-code", "/wt/feat-oauth-pkce", now.Add(-12*time.Minute))
 	s1.Model, s1.In, s1.Out, s1.Fresh, s1.CtxTokens = "claude-opus-5-5", 182000, 21000, 182000, 610000
@@ -64,13 +64,12 @@ func fixture(t *testing.T) *Model {
 	s3 := m.newSession("claude-code:dead", "deadbeef", "claude-code", "/wt/chore-deps-bump", now.Add(-50*time.Minute))
 	s3.State, s3.Reason, s3.Ended = stError, "context limit reached", now.Add(-41*time.Minute)
 
-	// a held approval
-	m.approvals["x"] = &Approval{ID: "x", Since: now.Add(-131 * time.Second), Policy: "db-write", WT: "/wt/feat-oauth-pkce", Session: s1.Key, P: &server.Pending{},
-		Ev: event.Event{Tool: "Bash", Detail: "pnpm run migrate:dev", Reason: "Need the verifier column locally to run the integration tests.", Input: map[string]any{"command": "pnpm run migrate:dev"}}}
+	// s1 is waiting on the user: Claude asked for permission in its terminal
+	m.applyEvent(s1, event.Event{TS: now.Add(-131 * time.Second), Kind: event.Wait, Detail: "Claude needs your permission to use Bash"}, true)
 
-	m.ghc = &gh.Client{Owner: "acme", Name: "payments-api", Host: "github.com"}
-	m.ghErr = ""
-	m.gh = gh.Snapshot{At: now.Add(-14 * time.Second), Viewer: "me",
+	r.ghc = &gh.Client{Owner: "acme", Name: "payments-api", Host: "github.com"}
+	r.ghErr = ""
+	r.gh = gh.Snapshot{At: now.Add(-14 * time.Second), Viewer: "me",
 		PRs: []gh.PR{
 			{Number: 412, Title: "Add PKCE to OAuth authorize flow", Branch: "feat/oauth-pkce", Base: "main", State: "OPEN", Draft: true, Mergeable: "MERGEABLE",
 				Checks: []gh.Check{{Name: "lint", Status: "COMPLETED", Conclusion: "SUCCESS"}, {Name: "unit", Status: "COMPLETED", Conclusion: "SUCCESS"}, {Name: "integration", Status: "IN_PROGRESS", Started: now.Add(-3 * time.Minute)}}},
@@ -91,8 +90,23 @@ func fixture(t *testing.T) *Model {
 	}
 	m.jobs[2] = []gh.Job{{ID: 21, Name: "integration", Status: "completed", Conclusion: "failure", Steps: []gh.Step{{Name: "pnpm test:integration", Status: "completed", Conclusion: "failure"}}}}
 	m.failures[21] = &gh.Failure{Job: "integration", Step: "pnpm test:integration", ExitCode: "1", Lines: []string{"FAIL test/integration/outbox/relay.spec.ts", "  ● relay › publishes pending rows in order"}, Summary: "Tests: 3 failed, 41 passed, 44 total", Full: "a\nb"}
+	stamp(r)
 	m.sel = 0
 	return m
+}
+
+// stamp links a hand-built repository snapshot the way onGit/onGH do.
+func stamp(r *repoState) {
+	for i := range r.git.WTs {
+		r.git.WTs[i].R = r
+	}
+	for i := range r.gh.PRs {
+		r.gh.PRs[i].Root = r.root()
+	}
+	for i := range r.gh.Runs {
+		r.gh.Runs[i].Root = r.root()
+	}
+	r.ghSynced = true
 }
 
 func checkFrame(t *testing.T, m *Model, name string) string {
@@ -135,7 +149,7 @@ func TestScreensFillTheTerminal(t *testing.T) {
 		checkFrame(t, m, fmt.Sprintf("%dx%d/help", size[0], size[1]))
 		m.ov = nil
 	}
-	m.ghc = nil // the disconnected screens too
+	m.repos[0].ghc = nil // the disconnected screens too
 	for _, sc := range []screen{scrBridge, scrPRs, scrCI} {
 		m.scr = sc
 		checkFrame(t, m, fmt.Sprintf("disconnected/screen%d", sc))
@@ -176,5 +190,89 @@ func TestRuneBurstSplitsIntoKeys(t *testing.T) {
 	want := theme.Next(theme.Next(start))
 	if m.th.Name != want {
 		t.Fatalf("theme after burst \"tt\" = %s, want %s", m.th.Name, want)
+	}
+}
+
+// Text with line breaks (a pasted heredoc in a notice, a multi-line command in
+// the agent log) must not make the frame taller: the terminal would scroll and
+// the header would vanish.
+func TestMultilineTextKeepsFrameHeight(t *testing.T) {
+	m := fixture(t)
+	m.setFlash("ran: cat > x.py <<'EOF'\nimport re, sys\ndef edit(p):\n\tpass\nEOF", false)
+	s := m.selectedAgent()
+	if w := m.selectedWT(); w != nil {
+		s = m.sessionFor(w.Path)
+	}
+	s.addLog(event.Event{TS: time.Now(), Kind: event.Bash, Detail: "python3 - <<'EOF'\nprint(1)\nEOF → ok"})
+	for _, size := range [][2]int{{199, 64}, {184, 45}, {110, 34}} {
+		m.w, m.h = size[0], size[1]
+		for _, sc := range []screen{scrBridge, scrAgents} {
+			m.scr = sc
+			checkFrame(t, m, fmt.Sprintf("%dx%d/screen%d", size[0], size[1], sc))
+		}
+	}
+}
+
+// The full permission round-trip as Claude's hooks report it: deckhand only
+// follows along, from idle through working and waiting back to idle.
+func TestStatesFollowPermissionRoundTrip(t *testing.T) {
+	m := fixture(t)
+	path := m.repos[0].git.WTs[1].Path
+	send := func(ev event.Event) string {
+		ev.Cwd, ev.Provider, ev.Session, ev.TS = path, "claude-code", "rt-1", time.Now()
+		m.ingest(ev, nil)
+		for _, s := range m.sessions {
+			if s.ID == "rt-1" {
+				return s.State
+			}
+		}
+		return "none"
+	}
+	steps := []struct {
+		name string
+		ev   event.Event
+		want string
+	}{
+		{"session start", event.Event{Kind: event.Session, State: event.StateStart, Detail: "session startup"}, stIdle},
+		{"prompt", event.Event{Kind: event.Prompt, Detail: "push it"}, stRunning},
+		{"tool starts", event.Event{Kind: event.Hook, Hook: "PreToolUse", Tool: "Bash", Detail: "git push --force"}, stRunning},
+		{"claude asks permission", event.Event{Kind: event.Wait, Detail: "Claude needs your permission to use Bash"}, stWait},
+		{"tool ran", event.Event{Kind: event.Bash, Detail: "git push --force → done"}, stRunning},
+		{"turn over", event.Event{Kind: event.Session, State: event.StateIdle, Detail: "turn finished"}, stIdle},
+		{"idle reminder", event.Event{Kind: event.Wait, Detail: "Claude is waiting for your input"}, stIdle},
+	}
+	for _, st := range steps {
+		if got := send(st.ev); got != st.want {
+			t.Fatalf("%s: state %q, want %q", st.name, got, st.want)
+		}
+	}
+}
+
+// An agent running in the base checkout shows its state in the lane, so every
+// running agent can be watched from the worktree list.
+func TestBaseLaneShowsAgentState(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	var base *WT
+	for i := range m.repos[0].git.WTs {
+		if m.repos[0].git.WTs[i].IsMain {
+			base = &m.repos[0].git.WTs[i]
+		}
+	}
+	if !strings.Contains(ansi.Strip(m.View()), "BASE") {
+		t.Fatal("base lane without an agent should say BASE")
+	}
+	s := m.newSession("claude-code:base1", "base1", "claude-code", base.Path, time.Now().Add(-5*time.Minute))
+	for _, c := range []struct{ state, badge string }{{stRunning, "● WORKING"}, {stWait, "◈ WAITING"}, {stIdle, "○ IDLE"}} {
+		s.State = c.state
+		var lane string
+		for _, l := range strings.Split(ansi.Strip(m.View()), "\n") {
+			if strings.Contains(l, " "+base.Branch+" ") && strings.Contains(l, "base · ") {
+				lane = l
+			}
+		}
+		if !strings.Contains(lane, c.badge) {
+			t.Fatalf("state %s: base lane %q lacks %q", c.state, lane, c.badge)
+		}
 	}
 }

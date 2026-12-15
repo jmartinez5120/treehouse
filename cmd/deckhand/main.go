@@ -25,7 +25,11 @@ var version = "0.1.0"
 const usage = `deckhand — manage AI coding agents across git worktrees
 
 usage:
-  deckhand [-C dir]                 open the TUI for the repository containing dir (default: .)
+  deckhand [-C dir]                 open the TUI on every onboarded repository; started
+                                    inside a repository (or -C dir), it onboards that one too
+  deckhand add <dir>...             onboard repositories (any folder inside one)
+  deckhand remove <dir>...          stop watching repositories (nothing on disk is touched)
+  deckhand repos                    list onboarded repositories
   deckhand hook                     Claude Code hook entry point (reads the hook JSON on stdin)
   deckhand codex-notify <json>      Codex notify entry point
   deckhand install-hooks [--global | <worktree>]
@@ -60,6 +64,9 @@ func main() {
 				fail(err)
 			}
 			return
+		case "add", "remove", "repos":
+			manageRepos(os.Args[1], os.Args[2:])
+			return
 		case "version", "--version", "-v":
 			fmt.Println("deckhand", version)
 			return
@@ -69,21 +76,35 @@ func main() {
 		}
 	}
 	fs := flag.NewFlagSet("deckhand", flag.ExitOnError)
-	dir := fs.String("C", ".", "repository directory")
+	dir := fs.String("C", "", "repository directory")
 	fs.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	_ = fs.Parse(os.Args[1:])
 	run(*dir)
 }
 
 func run(dir string) {
-	abs, _ := filepath.Abs(dir)
-	repo, err := git.Discover(abs)
-	if err != nil {
-		fail(err)
-	}
-	cfg, err := config.Load(repo.Root)
+	// The global settings only: each repository adds its own .deckhand.toml.
+	cfg, err := config.Load("")
 	if err != nil {
 		fail(fmt.Errorf("config: %w", err))
+	}
+	// Started inside a repository (or pointed at one with -C), deckhand
+	// onboards it. Started anywhere else, it opens the onboarded ones.
+	var repo *git.Repo
+	explicit := dir != ""
+	if dir == "" {
+		dir = "."
+	}
+	abs, _ := filepath.Abs(dir)
+	if r, err := git.Discover(abs); err == nil {
+		repo = &r
+		if cfg.AddRepo(r.Root) {
+			if err := config.Save(cfg); err != nil {
+				fmt.Fprintln(os.Stderr, "warning: could not save the repository list:", err)
+			}
+		}
+	} else if explicit {
+		fail(err)
 	}
 	srv, err := server.Listen(event.SocketPath())
 	if errors.Is(err, server.ErrRunning) {
@@ -104,6 +125,67 @@ func run(dir string) {
 	m.Shutdown()
 	if err != nil {
 		fail(err)
+	}
+}
+
+// manageRepos runs deckhand add | remove | repos.
+func manageRepos(cmd string, args []string) {
+	cfg, err := config.Load("")
+	if err != nil {
+		fail(fmt.Errorf("config: %w", err))
+	}
+	changed := false
+	switch cmd {
+	case "add":
+		if len(args) == 0 {
+			args = []string{"."}
+		}
+		for _, a := range args {
+			abs, _ := filepath.Abs(config.ExpandHome(a))
+			r, err := git.Discover(abs)
+			if err != nil {
+				fail(err)
+			}
+			if cfg.AddRepo(r.Root) {
+				changed = true
+				fmt.Println("onboarded", config.Tilde(r.Root))
+			} else {
+				fmt.Println("already onboarded:", config.Tilde(r.Root))
+			}
+		}
+	case "remove":
+		if len(args) == 0 {
+			fail(errors.New("usage: deckhand remove <dir>..."))
+		}
+		for _, a := range args {
+			abs, _ := filepath.Abs(config.ExpandHome(a))
+			root := abs
+			if r, err := git.Discover(abs); err == nil {
+				root = r.Root
+			}
+			if cfg.RemoveRepo(root) {
+				changed = true
+				fmt.Println("removed", config.Tilde(root), "(nothing on disk was touched)")
+			} else {
+				fmt.Println("not onboarded:", config.Tilde(root))
+			}
+		}
+	case "repos":
+		if len(cfg.Repos) == 0 {
+			fmt.Println("no repositories onboarded · deckhand add <dir>, or run deckhand inside one")
+		}
+		for _, r := range cfg.Repos {
+			mark := "✓"
+			if _, err := os.Stat(config.ExpandHome(r)); err != nil {
+				mark = "✗ missing"
+			}
+			fmt.Println(mark, r)
+		}
+	}
+	if changed {
+		if err := config.Save(cfg); err != nil {
+			fail(err)
+		}
 	}
 }
 

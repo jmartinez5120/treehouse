@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -15,33 +16,54 @@ import (
 // lanes returns the worktrees in display order (filtered and sorted).
 func (m *Model) lanes() []*WT {
 	var out []*WT
-	for i := range m.git.WTs {
-		w := &m.git.WTs[i]
-		if m.filter != "" && !strings.Contains(strings.ToLower(w.Branch+" "+w.Path), strings.ToLower(m.filter)) {
+	for _, w := range m.allWTs() {
+		if m.filter != "" && !strings.Contains(strings.ToLower(w.R.label()+" "+w.Branch+" "+w.Path), strings.ToLower(m.filter)) {
 			continue
 		}
 		out = append(out, w)
 	}
-	rank := func(w *WT) int {
-		switch m.laneState(w) {
-		case "approve":
+	rank1 := func(w *WT) int {
+		switch st := m.laneState(w); {
+		case st == "wait":
 			return 0
-		case "error":
+		case st == "error":
 			return 1
-		case "conflict":
-			return 2
-		case "running":
+		case m.hasConflict(w):
+			return 2 // still sorted up, without hiding the agent's state
+		case st == "running":
 			return 3
 		}
 		return 4
 	}
+	// A sub-worktree is listed under its parent, so a family sorts by its
+	// most urgent member: a waiting child still brings it to the top.
+	kids := map[string][]*WT{}
+	for _, w := range out {
+		if w.Parent != "" {
+			kids[w.Parent] = append(kids[w.Parent], w)
+		}
+	}
+	rank := func(w *WT) int {
+		r := rank1(w)
+		for _, c := range kids[w.Path] {
+			r = min(r, rank1(c))
+		}
+		return r
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
+		if m.sortBy == "repo" && a.R != b.R {
+			// Grouped by repository, each with its base checkout last.
+			return strings.ToLower(a.R.repo.Name) < strings.ToLower(b.R.repo.Name)
+		}
 		if a.IsMain != b.IsMain {
 			return !a.IsMain
 		}
 		if m.sortBy == "name" {
-			return a.Branch < b.Branch
+			if a.Branch != b.Branch {
+				return a.Branch < b.Branch
+			}
+			return a.R.repo.Name < b.R.repo.Name
 		}
 		// Anything waiting on you stays on top, whatever else is moving.
 		if wa, wb := rank(a) == 0, rank(b) == 0; wa != wb {
@@ -55,7 +77,7 @@ func (m *Model) lanes() []*WT {
 		}
 		return m.lastActivity(a).After(m.lastActivity(b))
 	})
-	return out
+	return orderWithChildren(out)
 }
 
 func (m *Model) lastActivity(w *WT) time.Time {
@@ -76,53 +98,65 @@ func (m *Model) selectedWT() *WT {
 	return ls[clamp(m.sel, 0, len(ls)-1)]
 }
 
-// laneState: approve | error | conflict | running | idle | queued | base | none
+// laneState: wait | error | conflict | running | idle | queued | base | none
 func (m *Model) laneState(w *WT) string {
-	if w.IsMain {
-		return "base"
-	}
-	if len(m.approvalsFor(w.Path)) > 0 {
-		return "approve"
-	}
 	s := m.sessionFor(w.Path)
+	if w.IsMain {
+		// The base checkout reports its agent like any lane; with none, BASE.
+		if s == nil {
+			return "base"
+		}
+		return sessionLaneState(s)
+	}
+	// The corner is the agent's state only. A conflict is about the branch:
+	// it shows on the lane's PR line and in the GIT ─ GITHUB pane.
 	if s != nil && s.State == stError {
 		return "error"
-	}
-	if w.Conflict != nil {
-		return "conflict"
-	}
-	if p := m.prFor(w.Branch); p != nil && p.State == "OPEN" && p.Mergeable == "CONFLICTING" {
-		return "conflict"
 	}
 	if l := m.st.Launches[w.Path]; l != nil && l.Queued {
 		return "queued"
 	}
 	if s != nil {
-		switch s.State {
-		case stRunning:
-			return "running"
-		case stWait:
-			return "wait"
-		case stIdle:
-			return "idle"
-		}
-		return "done"
+		return sessionLaneState(s)
 	}
 	return "none"
 }
 
+// hasConflict says whether the worktree's branch conflicts with its base,
+// locally or as GitHub reports it for the PR.
+func (m *Model) hasConflict(w *WT) bool {
+	if w.IsMain {
+		return false
+	}
+	if w.Conflict != nil {
+		return true
+	}
+	p := m.prFor(w)
+	return p != nil && p.State == "OPEN" && p.Mergeable == "CONFLICTING"
+}
+
+func sessionLaneState(s *Session) string {
+	switch s.State {
+	case stRunning:
+		return "running"
+	case stWait:
+		return "wait"
+	case stIdle:
+		return "idle"
+	case stError:
+		return "error"
+	}
+	return "done"
+}
+
 func (m *Model) badge(state string) []Seg {
 	switch state {
-	case "approve":
-		return []Seg{fillb(" ◈ APPROVE ", theme.On, theme.Approve)}
 	case "error":
 		return []Seg{sb("■ ERROR", theme.Err)}
-	case "conflict":
-		return []Seg{sb("✗ CONFLICT", theme.Err)}
 	case "running":
-		return []Seg{sb("● RUNNING", theme.OK)}
+		return []Seg{sb("● WORKING", theme.OK)}
 	case "wait":
-		return []Seg{sb("◈ NEEDS YOU", theme.Approve)}
+		return []Seg{sb("◈ WAITING", theme.Err)}
 	case "idle":
 		return []Seg{sb("○ IDLE", theme.Dim)}
 	case "queued":
@@ -166,36 +200,50 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	}
 	var rows []Row
 	for i := first; i < len(ls) && i < first+visible; i++ {
-		lane := m.laneRows(ls[i], i == sel, inner)
+		many := len(m.repos) > 1
+		lane := m.laneRows(ls[i], i == sel, inner-btoi(many))
 		for k := range lane {
 			lane[k].Z = zf("wt", i)
+			if many {
+				// A bar in the repository's color runs down the lane.
+				lane[k].S = append([]Seg{s("▎", m.repoTok(ls[i].R))}, lane[k].S...)
+			}
 		}
 		rows = append(rows, lane...)
 		rows = append(rows, blank())
 	}
-	if len(ls) == 0 {
+	switch {
+	case len(m.repos) == 0:
+		rows = append(rows, row(s("No repositories yet.", theme.FG)), blank(),
+			row(sb("a", theme.Hi).z("onboard"), s(" onboard a repository", theme.FG).z("onboard")),
+			row(s("or run deckhand inside one · deckhand add <dir>", theme.Dim)), blank(),
+			row(s("Agents in any repository show up here once", theme.Dim)),
+			row(s("their hooks report (deckhand install-hooks --global).", theme.Dim)))
+	case len(ls) == 0 && m.filter != "":
+		rows = append(rows, row(s("no worktree matches "+m.filter+" · / then ⏎ clears", theme.Dim)))
+	case len(ls) == 0:
 		rows = append(rows, row(s("no worktrees", theme.Dim)))
-		if m.filter != "" {
-			rows = append(rows, row(s("filter: "+m.filter+" · / to change", theme.Dim)))
-		}
 	}
 	for len(rows) < h-3 {
 		rows = append(rows, blank())
 	}
 	rows = rows[:h-3]
-	hint := "/ filter · s sort: " + m.sortBy + " · ⏎ attach"
+	hint := "/ filter · s sort: " + m.sortBy + " · ⏎ actions"
 	if m.filter != "" {
-		hint = "/ filter: " + m.filter + " · s sort: " + m.sortBy + " · ⏎ attach"
+		hint = "/ filter: " + m.filter + " · s sort: " + m.sortBy + " · ⏎ actions"
 	}
 	if hidden := len(ls) - visible; hidden > 0 {
 		hint += fmt.Sprintf(" · %d more ↓", hidden)
 	}
 	rows = append(rows, row(s(hint, theme.Dim)))
-	title := []Seg{sb("WORKTREES", theme.WT), s(fmt.Sprintf(" (%d)", len(m.git.WTs)), theme.Dim)}
+	title := []Seg{sb("WORKTREES", theme.WT), s(fmt.Sprintf(" (%d)", len(m.allWTs())), theme.Dim)}
+	if len(m.repos) > 1 {
+		title = append(title, s(" · "+plural(len(m.repos), "repo"), theme.Dim))
+	}
 	return m.r.pane(w, h, theme.BWT, title, rows, theme.BG)
 }
 
-func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
+func (m *Model) laneRowsBase(wt *WT, selected bool, inner int) []Row {
 	bg := theme.None
 	if selected {
 		bg = theme.Sel
@@ -208,29 +256,75 @@ func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
 	if name == "" {
 		name = "(detached " + wt.HeadShort + ")"
 	}
-	r1 := Row{S: []Seg{sb(mark+name, nameTok)}, BG: bg, Right: m.badge(m.laneState(wt))}
+	sess := m.sessionFor(wt.Path)
+	title := []Seg{sb(mark, nameTok)}
+	if len(m.repos) > 1 {
+		// Several repositories: say which one, since branch names repeat.
+		title = append(title, sb(wt.R.repo.Name, m.repoTok(wt.R)), s(" ", theme.FG))
+	}
+	if wt.Parent != "" {
+		title = append(title, s("↳ ", theme.Agent)) // a sub-worktree, under its parent
+	}
+	title = append(title, sb(name, nameTok))
+	r1 := Row{S: title, BG: bg, Right: m.badge(m.laneState(wt))}
+	if wt.IsMain && sess != nil {
+		r1.Right = append([]Seg{s("base · ", theme.Dim)}, r1.Right...)
+	}
 	if wt.IsMain {
-		r2 := Row{S: []Seg{s(fmt.Sprintf("%s @ %s · fetched %s ago", m.git.BaseRef, m.git.BaseShort, ago(m.git.Fetched)), theme.Dim)}, BG: bg}
+		r2 := Row{S: []Seg{s(fmt.Sprintf("%s @ %s · fetched %s ago", wt.R.git.BaseRef, wt.R.git.BaseShort, ago(wt.R.git.Fetched)), theme.Dim)}, BG: bg}
 		var prs []string
-		for _, c := range m.git.BaseToday {
+		for _, c := range wt.R.git.BaseToday {
 			if mm := rePRRef.FindStringSubmatch(c.Subject); mm != nil {
 				prs = append(prs, "#"+mm[1])
 			}
 		}
-		t := fmt.Sprintf("+%s today", plural(len(m.git.BaseToday), "commit"))
+		t := fmt.Sprintf("+%s today", plural(len(wt.R.git.BaseToday), "commit"))
 		if len(prs) > 0 {
 			t += " (" + strings.Join(prs, ", ") + ")"
 		}
 		r3 := Row{S: []Seg{s(t, theme.FG)}, BG: bg}
 		m1, u, _ := wt.Status.Counts()
+		if sess != nil {
+			// line 2 agent · line 3 base + dirty files · line 4 activity
+			base := fmt.Sprintf("%s @ %s · %s", wt.R.git.BaseRef, wt.R.git.BaseShort, t)
+			if m1+u > 0 {
+				base += fmt.Sprintf(" · %d dirty", m1+u)
+			}
+			return []Row{r1, {S: []Seg{s(m.sessionLine(wt, sess), theme.Dim)}, BG: bg}, {S: []Seg{s(base, theme.FG)}, BG: bg}, m.activityRow(wt, sess, bg)}
+		}
 		r4 := Row{S: []Seg{s(config.Tilde(wt.Path), theme.Dim)}, BG: bg}
 		if m1+u > 0 {
 			r4 = Row{S: []Seg{s(fmt.Sprintf("%d files dirty · %s", m1+u, config.Tilde(wt.Path)), theme.Dim)}, BG: bg}
 		}
 		return []Row{r1, r2, r3, r4}
 	}
-	sess := m.sessionFor(wt.Path)
-	// line 2: provider · model · elapsed · tool calls
+	r2 := Row{S: []Seg{s(m.sessionLine(wt, sess), theme.Dim)}, BG: bg}
+	// line 3: PR · checks · review · ahead/behind
+	r3 := Row{S: m.prSummary(wt), BG: bg}
+	return []Row{r1, r2, r3, m.activityRow(wt, sess, bg)}
+}
+
+// laneRows is a lane: its rows, plus a ⑂ line for the branches agents made
+// in it and, for a sub-worktree, where it came from.
+func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
+	rows := m.laneRowsBase(wt, selected, inner)
+	bg := theme.None
+	if selected {
+		bg = theme.Sel
+	}
+	if side := m.sideSummary(wt, inner); side != nil {
+		rows = append(rows, Row{S: side, BG: bg})
+	}
+	if wt.Parent != "" {
+		if p := m.wtByPath(wt.Parent); p != nil {
+			rows = append(rows, Row{S: []Seg{s("↳ sub-worktree of ", theme.Dim), s(firstNonEmpty(p.Branch, filepath.Base(p.Path)), theme.Agent)}, BG: bg})
+		}
+	}
+	return rows
+}
+
+// sessionLine is a lane's line 2: provider · model · elapsed · tool calls.
+func (m *Model) sessionLine(wt *WT, sess *Session) string {
 	var l2 string
 	switch {
 	case sess == nil:
@@ -239,7 +333,7 @@ func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
 		} else if l != nil && l.Provider == "shell" {
 			l2 = "shell only · " + config.Tilde(wt.Path)
 		} else {
-			l2 = "no agent · ⏎ starts " + providerLabel(m.cfg.Agents.DefaultProvider)
+			l2 = "no agent · ⏎ to start one or open a terminal"
 		}
 	case sess.State == stError:
 		l2 = fmt.Sprintf("%s · %s · %s ago", sess.Provider, firstNonEmpty(sess.Reason, "error"), ago(firstTime(sess.Ended, sess.LastEvent)))
@@ -255,10 +349,11 @@ func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
 		parts = append(parts, dur(time.Since(sess.Started)), plural(sess.Tools, "tool call"))
 		l2 = strings.Join(parts, " · ")
 	}
-	r2 := Row{S: []Seg{s(l2, theme.Dim)}, BG: bg}
-	// line 3: PR · checks · review · ahead/behind
-	r3 := Row{S: m.prSummary(wt), BG: bg}
-	// line 4: sparkline + now
+	return l2
+}
+
+// activityRow is a lane's line 4: sparkline + what the agent is doing now.
+func (m *Model) activityRow(wt *WT, sess *Session, bg theme.Tok) Row {
 	var r4 Row
 	if sess != nil {
 		sp := spark(sess.activity(13, time.Now()), theme.Agent)
@@ -273,7 +368,7 @@ func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
 	} else {
 		r4 = Row{S: []Seg{s(strings.Repeat("▁", 13), theme.Line), s("  "+config.Tilde(wt.Path), theme.Dim)}, BG: bg}
 	}
-	return []Row{r1, r2, r3, r4}
+	return r4
 }
 
 func providerName(p string) string {
@@ -296,7 +391,7 @@ func firstTime(ts ...time.Time) time.Time {
 func (m *Model) prSummary(wt *WT) []Seg {
 	var segs []Seg
 	sep := func() { segs = append(segs, s(" · ", theme.FG)) }
-	p := m.prFor(wt.Branch)
+	p := m.prFor(wt)
 	if p != nil {
 		t := fmt.Sprintf("PR #%d", p.Number)
 		if p.Draft {
@@ -326,14 +421,22 @@ func (m *Model) prSummary(wt *WT) []Seg {
 			sep()
 			segs = append(segs, s("✗", theme.Err), s(" changes requested", theme.FG))
 		}
-	} else if m.ghc != nil {
+	} else if wt.R.ghc != nil {
 		segs = append(segs, s("no PR", theme.FG))
 	}
 	if wt.Conflict != nil {
 		if len(segs) > 0 {
 			sep()
 		}
-		segs = append(segs, s("✗", theme.Err), s(fmt.Sprintf(" %s conflict w/ %s", plural(len(wt.Conflict.Files), "file"), m.git.Base), theme.FG))
+		segs = append(segs, s("✗", theme.Err), s(fmt.Sprintf(" %s conflict w/ %s", plural(len(wt.Conflict.Files), "file"), wt.R.git.Base), theme.FG))
+		return segs
+	}
+	if p != nil && p.State == "OPEN" && p.Mergeable == "CONFLICTING" {
+		// GitHub says so before the local check has run (or without it).
+		if len(segs) > 0 {
+			sep()
+		}
+		segs = append(segs, s("✗", theme.Err), s(" conflicts w/ "+firstNonEmpty(p.Base, wt.R.git.Base), theme.FG))
 		return segs
 	}
 	if len(segs) > 0 {
@@ -364,7 +467,7 @@ func tagFor(ev event.Event) (string, theme.Tok, bool) {
 	case event.Hook:
 		return "HOOK", theme.Warn, false
 	case event.Wait:
-		return "WAIT", theme.Approve, true
+		return "WAIT", theme.Err, true
 	case event.Error:
 		return "ERROR", theme.Err, false
 	case event.Git:
@@ -476,8 +579,12 @@ func (m *Model) paneAgent(w, h int) []string {
 	top = append(top, rule(inner, theme.Line))
 
 	var bottom []Row
-	if as := m.approvalsFor(wt.Path); len(as) > 0 {
-		bottom = append(bottom, m.approvalBox(as, inner)...)
+	if sess != nil && sess.State == stWait {
+		bottom = append(bottom, subBox(inner, theme.Err, nil, []Row{
+			{S: []Seg{sb("◈ WAITING ON YOU", theme.Err), s(" · "+waitFor(time.Since(sess.NowSince)), theme.Dim)}, BG: theme.Sel},
+			{S: []Seg{s(firstNonEmpty(sess.Now, "the agent needs input"), theme.FG)}, BG: theme.Sel},
+			{S: []Seg{s("answer it in the agent's own terminal · ", theme.Dim), sb("⏎", theme.Hi).z("key:enter"), s(" then a attaches", theme.FG).z("key:enter")}, BG: theme.Sel},
+		}, theme.Sel, false)...)
 	}
 	bottom = append(bottom, rule(inner, theme.Line))
 	if m.msgFocus {
@@ -502,62 +609,10 @@ func (m *Model) paneAgent(w, h int) []string {
 	}
 	rows := append(append(top, logRows...), bottom...)
 	border := theme.BAgent
-	if len(m.approvalsFor(wt.Path)) > 0 {
-		border = theme.Approve
+	if sess != nil && sess.State == stWait {
+		border = theme.Err
 	}
 	return m.r.pane(w, h, border, title, rows, theme.BG)
-}
-
-func (m *Model) approvalBox(as []*Approval, w int) []Row {
-	a := as[0]
-	var rows []Row
-	head := []Seg{sb("◈ APPROVAL REQUIRED · "+a.Ev.Tool, theme.Approve)}
-	right := fmt.Sprintf("waiting %s · policy: %s", waitFor(time.Since(a.Since)), a.Policy)
-	if len(as) > 1 {
-		right = fmt.Sprintf("1 of %d · ", len(as)) + right
-	}
-	rows = append(rows, Row{S: head, BG: theme.Sel, Right: []Seg{s(right, theme.Dim)}})
-	var pre []string
-	switch a.Ev.Tool {
-	case "Bash":
-		cmd, _ := a.Ev.Input["command"].(string)
-		for i, l := range strings.Split(strings.TrimSpace(cmd), "\n") {
-			if i >= 4 {
-				pre = append(pre, "  …")
-				break
-			}
-			if i == 0 {
-				l = "$ " + l
-			} else {
-				l = "  " + l
-			}
-			pre = append(pre, l)
-		}
-	case "Write":
-		c, _ := a.Ev.Input["content"].(string)
-		pre = append(pre, fmt.Sprintf("✎ write %s (+%d lines)", a.Ev.Detail, strings.Count(c, "\n")+1))
-	case "Edit", "MultiEdit":
-		pre = append(pre, "✎ edit "+a.Ev.Detail)
-	default:
-		pre = append(pre, a.Ev.Tool+" "+a.Ev.Detail)
-	}
-	var preRows []Row
-	for _, l := range pre {
-		preRows = append(preRows, rowBG(theme.BG, s(l, theme.Bash)))
-	}
-	rows = append(rows, preRows...)
-	if a.Ev.Reason != "" {
-		rows = append(rows, Row{S: []Seg{s("agent: “"+a.Ev.Reason+"”", theme.Dim)}, BG: theme.Sel})
-	}
-	btn := []Seg{fillb(" a approve ", theme.On, theme.Approve).z("key:a"), s("   ", theme.FG),
-		sb("A", theme.Hi).z("key:A"), s(" always allow", theme.FG).z("key:A"), s("   ", theme.FG),
-		sb("d", theme.Hi).z("key:d"), s(" deny", theme.FG).z("key:d"), s("   ", theme.FG)}
-	if a.Ev.Tool == "Bash" {
-		btn = append(btn, sb("e", theme.Hi).z("key:e"), s(" edit command", theme.FG).z("key:e"), s("   ", theme.FG))
-	}
-	btn = append(btn, sb("v", theme.Hi).z("key:v"), s(" view diff", theme.FG).z("key:v"))
-	rows = append(rows, Row{S: btn, BG: theme.Sel})
-	return subBox(w, theme.Approve, nil, rows, theme.Sel, false)
 }
 
 // --- git pane -----------------------------------------------------------------
@@ -576,13 +631,13 @@ func (m *Model) paneGit(w, h int) []string {
 	}
 	rows = append(rows, kv("branch", s(firstNonEmpty(wt.Branch, "(detached)"), theme.FG)))
 	if wt.IsMain {
-		rows = append(rows, kv("base", s(fmt.Sprintf("%s @ %s", m.git.BaseRef, m.git.BaseShort), theme.FG)))
-		rows = append(rows, kv("fetch", s("fetched "+ago(m.git.Fetched)+" ago", theme.FG)))
-		if m.git.FetchError != "" {
-			rows = append(rows, row(s("⚠ ", theme.Warn), s(m.git.FetchError, theme.Dim)))
+		rows = append(rows, kv("base", s(fmt.Sprintf("%s @ %s", wt.R.git.BaseRef, wt.R.git.BaseShort), theme.FG)))
+		rows = append(rows, kv("fetch", s("fetched "+ago(wt.R.git.Fetched)+" ago", theme.FG)))
+		if wt.R.git.FetchError != "" {
+			rows = append(rows, row(s("⚠ ", theme.Warn), s(wt.R.git.FetchError, theme.Dim)))
 		}
 	} else {
-		rows = append(rows, kv("base", s(fmt.Sprintf("%s @ %s", m.git.Base, m.git.BaseShort), theme.FG)))
+		rows = append(rows, kv("base", s(fmt.Sprintf("%s @ %s", wt.R.git.Base, wt.R.git.BaseShort), theme.FG)))
 		push := "not pushed"
 		if wt.Status.Upstream != "" {
 			push = "pushed " + ago(wt.LastPush) + " ago"
@@ -619,17 +674,21 @@ func (m *Model) paneGit(w, h int) []string {
 		rows = append(rows, row(s(f.Code, tok), s(" "+f.Path, theme.FG)))
 	}
 	rows = append(rows, rule(inner, theme.Line))
+	if side := m.sideRows(wt, inner, 5); side != nil {
+		rows = append(rows, side...)
+		rows = append(rows, rule(inner, theme.Line))
+	}
 	if !wt.IsMain {
 		rows = append(rows, m.prBlock(wt)...)
 		rows = append(rows, rule(inner, theme.Line))
 		rows = append(rows, m.radar(wt)...)
 		rows = append(rows, rule(inner, theme.Line))
 	} else {
-		rows = append(rows, row(sb(strings.ToUpper(m.git.Base)+" TODAY", theme.GH)))
-		if len(m.git.BaseToday) == 0 {
+		rows = append(rows, row(sb(strings.ToUpper(wt.R.git.Base)+" TODAY", theme.GH)))
+		if len(wt.R.git.BaseToday) == 0 {
 			rows = append(rows, row(s("no commits today", theme.Dim)))
 		}
-		for i, c := range m.git.BaseToday {
+		for i, c := range wt.R.git.BaseToday {
 			if i >= 5 {
 				break
 			}
@@ -638,12 +697,12 @@ func (m *Model) paneGit(w, h int) []string {
 		rows = append(rows, rule(inner, theme.Line))
 	}
 	rows = append(rows, row(sb("GITHUB EVENTS", theme.GH)))
-	if m.ghc == nil {
-		rows = append(rows, row(s("✗ ", theme.Err), s("not connected · "+firstNonEmpty(m.ghErr, "connecting…"), theme.Dim)))
-	} else if len(m.gh.Feed) == 0 {
+	if wt.R.ghc == nil {
+		rows = append(rows, row(s("✗ ", theme.Err), s("not connected · "+firstNonEmpty(wt.R.ghErr, "connecting…"), theme.Dim)))
+	} else if len(wt.R.gh.Feed) == 0 {
 		rows = append(rows, row(s("no recent events", theme.Dim)))
 	}
-	for i, f := range m.gh.Feed {
+	for i, f := range wt.R.gh.Feed {
 		if len(rows) >= h-2 || i >= 8 {
 			break
 		}
@@ -671,9 +730,9 @@ func checkGlyph(c gh.Check) (string, theme.Tok) {
 }
 
 func (m *Model) prBlock(wt *WT) []Row {
-	p := m.prFor(wt.Branch)
+	p := m.prFor(wt)
 	if p == nil {
-		if m.ghc == nil {
+		if wt.R.ghc == nil {
 			return []Row{row(sb("PULL REQUEST", theme.GH)), row(s("GitHub not connected", theme.Dim))}
 		}
 		return []Row{row(sb("PULL REQUEST", theme.GH)), row(s("none yet · ", theme.Dim), sb("p", theme.Hi), s(" opens one", theme.Dim))}
@@ -737,8 +796,9 @@ func (m *Model) radar(wt *WT) []Row {
 	}
 	var hits []hit
 	others, clean := 0, 0
-	for i := range m.git.WTs {
-		o := &m.git.WTs[i]
+	// Only worktrees of the same repository can collide.
+	for i := range wt.R.git.WTs {
+		o := &wt.R.git.WTs[i]
 		if o.Path == wt.Path || o.IsMain {
 			continue
 		}
@@ -748,7 +808,7 @@ func (m *Model) radar(wt *WT) []Row {
 			if mine[f] {
 				overlap = true
 				where := "also changed in " + o.Branch
-				if p := m.prFor(o.Branch); p != nil && p.State == "OPEN" {
+				if p := m.prFor(o); p != nil && p.State == "OPEN" {
 					where += fmt.Sprintf(" (#%d)", p.Number)
 				}
 				if t := m.lastEditOf(o.Path, f); !t.IsZero() {
@@ -763,7 +823,7 @@ func (m *Model) radar(wt *WT) []Row {
 	}
 	for _, f := range wt.BaseChanged {
 		if mine[f] {
-			hits = append(hits, hit{f, "also changed on " + m.git.Base + " since the branch point"})
+			hits = append(hits, hit{f, "also changed on " + wt.R.git.Base + " since the branch point"})
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return hits[i].file < hits[j].file })
