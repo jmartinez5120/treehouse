@@ -26,7 +26,7 @@ input::placeholder,textarea::placeholder{color:var(--dim)}
 <header style="height: 36px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel)">
 <div style="display: flex; align-items: center; gap: 8px; flex: none">
 <span aria-hidden="true" style="color: var(--hi)">◈</span>
-<h1 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em">deckhand</h1>
+<h1 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em">One Tree</h1>
 <span style="color: var(--dim)">▸ acme/payments-api</span>
 </div>
 <nav aria-label="Views" style="display: flex; gap: 4px; flex: none">
@@ -92,7 +92,7 @@ input::placeholder,textarea::placeholder{color:var(--dim)}
 <button type="button" aria-expanded="{{autostart}}" onClick="{{toggleAuto}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0; border: none; background: transparent; color: var(--agent); font: inherit; font-weight: 700; cursor: pointer">{{caret}} START WORKING RIGHT AWAY <span style="color: var(--dim); font-weight: 400">optional · task, setup, approvals</span></button>
 
 <sc-if value="{{autostartOff}}" hint-placeholder-val="{{ true }}">
-<div style="padding: 8px 10px; background: var(--sel); color: var(--dim)">Left closed, deckhand creates the worktree, opens a terminal in it and starts <span style="color: var(--agent)">claude</span> there, waiting for you. Nothing is sent to the agent.</div>
+<div style="padding: 8px 10px; background: var(--sel); color: var(--dim)">Left closed, One Tree creates the worktree, opens a terminal in it and starts <span style="color: var(--agent)">claude</span> there, waiting for you. Nothing is sent to the agent.</div>
 </sc-if>
 
 <sc-if value="{{autostart}}" hint-placeholder-val="{{ false }}">
@@ -167,8 +167,8 @@ class Component extends DCLogic {
       toggleAuto: () => this.setState({ auto: !auto }),
       primaryLabel: auto ? '⏎ create & start agent' : '⏎ create & open claude',
       launchCmd: auto
-        ? '$ pnpm install && cp ../main/.env.local .\n$ tmux new-window -c ' + dir + ' \'claude "$TASK"\'   # hooks → deckhand.sock'
-        : '$ tmux new-window -c ' + dir + ' claude   # hooks → deckhand.sock'
+        ? '$ pnpm install && cp ../main/.env.local .\n$ tmux new-window -c ' + dir + ' \'claude "$TASK"\'   # hooks → onet.sock'
+        : '$ tmux new-window -c ' + dir + ' claude   # hooks → onet.sock'
     };
   }
 }

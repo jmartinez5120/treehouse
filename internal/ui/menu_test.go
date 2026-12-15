@@ -77,7 +77,7 @@ func TestEnterOpensTheWorktreeMenu(t *testing.T) {
 
 func TestMenuDoesNotStartASecondAgent(t *testing.T) {
 	m := fixture(t)
-	// s2 (codex on fix/rate-limit-race) runs in a terminal deckhand did not open.
+	// s2 (codex on fix/rate-limit-race) runs in a terminal One Tree did not open.
 	if cmd := m.sendToAgent("/wt/fix-rate-limit-race", "fix/rate-limit-race", "hi"); cmd != nil {
 		t.Error("sendToAgent started an agent next to a live one")
 	}

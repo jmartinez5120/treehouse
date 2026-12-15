@@ -9,8 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"deckhand/internal/config"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/theme"
 )
 
 // Click zones.

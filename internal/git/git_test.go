@@ -88,7 +88,7 @@ func TestPredictConflictAndWorktrees(t *testing.T) {
 }
 
 func TestValidBranchNameWithoutRepo(t *testing.T) {
-	r := Repo{Root: "/nonexistent/deckhand-test"}
+	r := Repo{Root: "/nonexistent/onet-test"}
 	for name, want := range map[string]bool{
 		"feat/refund-webhooks": true,
 		"fix/a-b_c.1":          true,

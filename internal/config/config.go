@@ -1,5 +1,5 @@
-// Package config loads and saves ~/.config/deckhand/config.toml, with per-repo
-// overrides from <repo>/.deckhand.toml.
+// Package config loads and saves ~/.config/onet/config.toml, with per-repo
+// overrides from <repo>/.onet.toml.
 package config
 
 import (
@@ -27,7 +27,7 @@ type Agents struct {
 	CodexCommand    string `toml:"codex_command"`
 	OpenIn          string `toml:"open_in"` // tmux-window | tmux-split | built-in
 	// Terminal is where "open in a new terminal" opens a window: auto (the
-	// one deckhand runs in), terminal, iterm, ghostty, wezterm, kitty,
+	// one One Tree runs in), terminal, iterm, ghostty, wezterm, kitty,
 	// alacritty, tmux, or a command template with {dir} and {cmd}.
 	Terminal string `toml:"terminal"`
 	MaxLive  int    `toml:"max_live"`
@@ -100,14 +100,14 @@ func Default() Config {
 
 // Path is the global config file.
 func Path() string {
-	if p := os.Getenv("DECKHAND_CONFIG"); p != "" {
+	if p := os.Getenv("ONET_CONFIG"); p != "" {
 		return p
 	}
 	if x := os.Getenv("XDG_CONFIG_HOME"); x != "" {
-		return filepath.Join(x, "deckhand", "config.toml")
+		return filepath.Join(x, "onet", "config.toml")
 	}
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, ".config", "deckhand", "config.toml")
+	return filepath.Join(h, ".config", "onet", "config.toml")
 }
 
 // Load reads the global config and then the repo override (if repoRoot != "").
@@ -119,7 +119,10 @@ func Load(repoRoot string) (Config, error) {
 		}
 	}
 	if repoRoot != "" {
-		p := filepath.Join(repoRoot, ".deckhand.toml")
+		p := filepath.Join(repoRoot, ".onet.toml")
+		if _, err := os.Stat(p); err != nil {
+			p = filepath.Join(repoRoot, ".deckhand.toml") // One Tree's old name
+		}
 		if _, err := os.Stat(p); err == nil {
 			if _, err := toml.DecodeFile(p, &c); err != nil {
 				return c, err
@@ -138,7 +141,7 @@ func Save(c Config) error {
 		return err
 	}
 	var buf bytes.Buffer
-	buf.WriteString("# deckhand settings · per-repo overrides go in <repo>/.deckhand.toml\n")
+	buf.WriteString("# One Tree settings · per-repo overrides go in <repo>/.onet.toml\n")
 	if err := toml.NewEncoder(&buf).Encode(c); err != nil {
 		return err
 	}

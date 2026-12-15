@@ -12,11 +12,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/git"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/git"
+	"onet/internal/theme"
 )
 
 // repoState is one watched repository: its worktrees, GitHub data and the
@@ -24,7 +24,7 @@ import (
 // repoState together.
 type repoState struct {
 	repo git.Repo
-	// cfg is the global config plus the repo's own .deckhand.toml; it decides
+	// cfg is the global config plus the repo's own .onet.toml; it decides
 	// the base branch and how new worktrees of this repo are laid out.
 	cfg       config.Config
 	onboarded bool // in config.Repos; false = found through an agent's hook
@@ -199,7 +199,7 @@ type onboardErr struct{ s string }
 
 func (e *onboardErr) Error() string { return e.s }
 
-// holdOrphan keeps an event from a worktree deckhand does not know yet, to
+// holdOrphan keeps an event from a worktree One Tree does not know yet, to
 // replay when its repository's first snapshot arrives.
 func (m *Model) holdOrphan(ev event.Event) {
 	m.orphans = append(m.orphans, ev)
@@ -318,7 +318,7 @@ func (m *Model) repoIndex(r *repoState) int {
 }
 
 // reloadRepoConfigs re-reads each repository's settings after the global
-// ones changed (a repository's .deckhand.toml still wins).
+// ones changed (a repository's .onet.toml still wins).
 func (m *Model) reloadRepoConfigs() {
 	for _, r := range m.repos {
 		cfg, err := config.Load(r.root())
@@ -372,7 +372,7 @@ func (m *Model) ghWarn() bool {
 	return false
 }
 
-// scopeLabel names what deckhand watches, for the header.
+// scopeLabel names what One Tree watches, for the header.
 func (m *Model) scopeLabel() string {
 	switch len(m.repos) {
 	case 0:
@@ -681,7 +681,7 @@ func (m *Model) reposRows(inner int) []Row {
 	o := m.ov
 	var rows []Row
 	if len(m.repos) == 0 {
-		rows = append(rows, row(s("No repositories yet. Press ", theme.Dim), sb("a", theme.Hi), s(" to onboard one, or run deckhand inside a repository.", theme.Dim)))
+		rows = append(rows, row(s("No repositories yet. Press ", theme.Dim), sb("a", theme.Hi), s(" to onboard one, or run onet inside a repository.", theme.Dim)))
 	}
 	o.sel = clamp(o.sel, 0, max(0, len(m.repos)-1))
 	for i, r := range m.repos {

@@ -8,10 +8,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/hook"
-	"deckhand/internal/term"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/hook"
+	"onet/internal/term"
+	"onet/internal/theme"
 )
 
 // ⏎ on a worktree opens this menu: what to do with it, from attaching to its
@@ -35,7 +35,7 @@ type wtMenu struct {
 	sel          int
 }
 
-// cliTool is an AI coding CLI deckhand can open in a new terminal.
+// cliTool is an AI coding CLI One Tree can open in a new terminal.
 type cliTool struct {
 	id, label, bin string
 	models         []string // values for --model; "" first = the CLI's default
@@ -131,7 +131,7 @@ func (m *Model) openMenu(w *WT) {
 	var items []menuItem
 	add := func(it menuItem) { items = append(items, it) }
 
-	// AGENT ─ the session deckhand runs (or watches) here.
+	// AGENT ─ the session One Tree runs (or watches) here.
 	sess := m.sessionFor(path)
 	pane, hasPane := m.paneFor(path)
 	_ = pane
@@ -146,10 +146,10 @@ func (m *Model) openMenu(w *WT) {
 			run: func(m *Model, _ string) tea.Cmd { return m.attach(path, branch) }})
 	case sess != nil && sess.live():
 		add(menuItem{section: agentSec, key: "a", label: "attach to the running agent",
-			disabled: "it runs in a terminal deckhand did not open: switch to that window"})
+			disabled: "it runs in a terminal One Tree did not open: switch to that window"})
 	default:
 		prov := providerLabel(m.cfg.Agents.DefaultProvider)
-		note := "in deckhand's tmux · ⏎ on the lane attaches"
+		note := "in One Tree's tmux · ⏎ on the lane attaches"
 		if m.cfg.Agents.OpenIn == "built-in" || !term.Available() {
 			note = "takes this terminal until it exits"
 		}
@@ -163,7 +163,7 @@ func (m *Model) openMenu(w *WT) {
 				return m.msgIn.Focus()
 			}}
 		if !hasPane {
-			it.disabled = "only agents deckhand opened can be typed into"
+			it.disabled = "only agents One Tree opened can be typed into"
 		}
 		add(it)
 	}

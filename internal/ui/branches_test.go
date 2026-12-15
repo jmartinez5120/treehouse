@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/git"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/git"
 )
 
 func gitAt(t *testing.T, dir string, args ...string) {

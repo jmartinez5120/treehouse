@@ -1,6 +1,6 @@
 # worktree-manager
 
-This repo is building **deckhand**, a TUI for managing AI coding agents across git worktrees.
+This repo is building **One Tree**, a TUI for managing AI coding agents across git worktrees.
 
 - The product spec is `design/HANDOFF.md`. Read it before designing or writing code.
 - Screen mockups are `design/*.dc.html` (HTML at 1440×900). Use them for exact text,

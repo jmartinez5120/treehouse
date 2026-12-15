@@ -11,11 +11,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/git"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/git"
+	"onet/internal/theme"
 )
 
 // addWebRepo adds a second repository with one worktree whose agent is
@@ -249,8 +249,8 @@ func TestCompleteDir(t *testing.T) {
 }
 
 func TestNoRepositoriesYet(t *testing.T) {
-	t.Setenv("DECKHAND_HOME", t.TempDir())
-	t.Setenv("DECKHAND_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
+	t.Setenv("ONET_HOME", t.TempDir())
+	t.Setenv("ONET_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
 	m := New(Options{Config: config.Default()})
 	m.w, m.h = 130, 40
 	for _, sc := range []screen{scrBridge, scrAgents, scrPRs, scrCI} {

@@ -1,4 +1,4 @@
-// deckhand: one place to create git worktrees, run AI coding agents in them,
+// One Tree: one place to create git worktrees, run AI coding agents in them,
 // and watch git, GitHub PRs, conflicts and CI for all of them at once.
 package main
 
@@ -12,37 +12,37 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/git"
-	"deckhand/internal/hook"
-	"deckhand/internal/server"
-	"deckhand/internal/ui"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/git"
+	"onet/internal/hook"
+	"onet/internal/server"
+	"onet/internal/ui"
 )
 
 var version = "0.1.0"
 
-const usage = `deckhand — manage AI coding agents across git worktrees
+const usage = `One Tree — manage AI coding agents across git worktrees
 
 usage:
-  deckhand [-C dir]                 open the TUI on every onboarded repository; started
+  onet [-C dir]                 open the TUI on every onboarded repository; started
                                     inside a repository (or -C dir), it onboards that one too
-  deckhand add <dir>...             onboard repositories (any folder inside one)
-  deckhand remove <dir>...          stop watching repositories (nothing on disk is touched)
-  deckhand repos                    list onboarded repositories
-  deckhand hook                     Claude Code hook entry point (reads the hook JSON on stdin)
-  deckhand codex-notify <json>      Codex notify entry point
-  deckhand install-hooks [--global | <worktree>]
-                                    write deckhand's Claude Code hooks into a worktree's
+  onet add <dir>...             onboard repositories (any folder inside one)
+  onet remove <dir>...          stop watching repositories (nothing on disk is touched)
+  onet repos                    list onboarded repositories
+  onet hook                     Claude Code hook entry point (reads the hook JSON on stdin)
+  onet codex-notify <json>      Codex notify entry point
+  onet install-hooks [--global | <worktree>]
+                                    write One Tree's Claude Code hooks into a worktree's
                                     .claude/settings.local.json (default: .) or ~/.claude/settings.json
-  deckhand emit                     forward NDJSON events from stdin to the running TUI
-  deckhand version
+  onet emit                     forward NDJSON events from stdin to the running TUI
+  onet version
 
 files:
-  ~/.config/deckhand/config.toml    settings (per-repo overrides: <repo>/.deckhand.toml)
-  ~/.deckhand/deckhand.sock         event socket
-  ~/.deckhand/events.ndjson         event history
-  ~/.deckhand/state.json            sessions deckhand started
+  ~/.config/onet/config.toml    settings (per-repo overrides: <repo>/.onet.toml)
+  ~/.onet/onet.sock         event socket
+  ~/.onet/events.ndjson         event history
+  ~/.onet/state.json            sessions One Tree started
 `
 
 func main() {
@@ -68,14 +68,14 @@ func main() {
 			manageRepos(os.Args[1], os.Args[2:])
 			return
 		case "version", "--version", "-v":
-			fmt.Println("deckhand", version)
+			fmt.Println("onet", version)
 			return
 		case "help", "--help", "-h":
 			fmt.Print(usage)
 			return
 		}
 	}
-	fs := flag.NewFlagSet("deckhand", flag.ExitOnError)
+	fs := flag.NewFlagSet("onet", flag.ExitOnError)
 	dir := fs.String("C", "", "repository directory")
 	fs.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	_ = fs.Parse(os.Args[1:])
@@ -83,12 +83,22 @@ func main() {
 }
 
 func run(dir string) {
-	// The global settings only: each repository adds its own .deckhand.toml.
+	// One Tree was called deckhand: move an existing install over (once).
+	start, _ := filepath.Abs(firstNonEmptyStr(dir, "."))
+	if r, err := git.Discover(start); err == nil {
+		start = r.Root
+	} else {
+		start = ""
+	}
+	for _, n := range migrate(start) {
+		fmt.Fprintln(os.Stderr, "onet: "+n)
+	}
+	// The global settings only: each repository adds its own .onet.toml.
 	cfg, err := config.Load("")
 	if err != nil {
 		fail(fmt.Errorf("config: %w", err))
 	}
-	// Started inside a repository (or pointed at one with -C), deckhand
+	// Started inside a repository (or pointed at one with -C), One Tree
 	// onboards it. Started anywhere else, it opens the onboarded ones.
 	var repo *git.Repo
 	explicit := dir != ""
@@ -128,7 +138,7 @@ func run(dir string) {
 	}
 }
 
-// manageRepos runs deckhand add | remove | repos.
+// manageRepos runs onet add | remove | repos.
 func manageRepos(cmd string, args []string) {
 	cfg, err := config.Load("")
 	if err != nil {
@@ -155,7 +165,7 @@ func manageRepos(cmd string, args []string) {
 		}
 	case "remove":
 		if len(args) == 0 {
-			fail(errors.New("usage: deckhand remove <dir>..."))
+			fail(errors.New("usage: onet remove <dir>..."))
 		}
 		for _, a := range args {
 			abs, _ := filepath.Abs(config.ExpandHome(a))
@@ -172,7 +182,7 @@ func manageRepos(cmd string, args []string) {
 		}
 	case "repos":
 		if len(cfg.Repos) == 0 {
-			fmt.Println("no repositories onboarded · deckhand add <dir>, or run deckhand inside one")
+			fmt.Println("no repositories onboarded · onet add <dir>, or run onet inside one")
 		}
 		for _, r := range cfg.Repos {
 			mark := "✓"
@@ -195,8 +205,8 @@ func installHooks(args []string) {
 		if err := hook.Install(p); err != nil {
 			fail(err)
 		}
-		fmt.Println("deckhand hooks installed in", p)
-		fmt.Println("Every Claude Code session now reports to deckhand while it runs; with deckhand closed the hooks do nothing.")
+		fmt.Println("One Tree hooks installed in", p)
+		fmt.Println("Every Claude Code session now reports to One Tree while it runs; with One Tree closed the hooks do nothing.")
 		return
 	}
 	target := "."
@@ -207,10 +217,17 @@ func installHooks(args []string) {
 	if err := hook.InstallWorktree(abs); err != nil {
 		fail(err)
 	}
-	fmt.Println("deckhand hooks installed in", filepath.Join(abs, ".claude", "settings.local.json"))
+	fmt.Println("One Tree hooks installed in", filepath.Join(abs, ".claude", "settings.local.json"))
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "deckhand:", err)
+	fmt.Fprintln(os.Stderr, "onet:", err)
 	os.Exit(1)
+}
+
+func firstNonEmptyStr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }

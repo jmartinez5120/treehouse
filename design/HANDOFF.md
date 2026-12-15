@@ -1,10 +1,10 @@
-# deckhand — design handoff
+# One Tree — design handoff
 
 A terminal UI (TUI) that is the one place to **create git worktrees, run AI coding
 agents in them (Claude Code, Codex), and watch git, GitHub PRs, conflicts and CI**
 for all of them at once.
 
-Working name in the mockups: **deckhand**. The repo is `worktree-manager`; rename freely.
+Working name in the mockups: **One Tree**. The repo is `worktree-manager`; rename freely.
 
 Live design canvas (owner only):
 https://claude.ai/code/artifact/a139eed8-4bfe-4cfe-a8f7-dc6c4b30707e
@@ -42,7 +42,7 @@ for exact **text, layout, glyphs, colors and keybindings**.
 ## 2. Screens
 
 ### Global chrome (every screen)
-- **Header**: `◈ deckhand ▸ <owner/repo>`, view tabs `1 Bridge · 2 Agents · 3 PRs · 4 CI · , Settings`,
+- **Header**: `◈ One Tree ▸ <owner/repo>`, view tabs `1 Bridge · 2 Agents · 3 PRs · 4 CI · , Settings`,
   right side: GitHub auth state, last sync age, worktree count, live agent count, clock.
 - **Footer**: inverse status bar with the keybindings for the current screen,
   `t theme: <name>` and a mode label (`NORMAL`, `INSERT`, `SETTINGS`).
@@ -114,7 +114,7 @@ availability check), **path** (prefilled from the root dir in Settings; link to 
 - A preview shows the exact commands that will run (`git worktree add …`, `tmux new-window …`).
 
 ### Settings (`Settings.dc.html`)
-Saved to `~/.config/deckhand/config.toml`; per-repo overrides in `.deckhand.toml`.
+Saved to `~/.config/onet/config.toml`; per-repo overrides in `.onet.toml`.
 - **Worktrees**: root directory (default `~/worktrees`, with existence/size check), path
   template `{root}/{repo}/{branch-slug}` with a live example, branch prefix, after-merge
   behaviour (remove / keep / ask), on-create setup.
@@ -149,7 +149,7 @@ Saved to `~/.config/deckhand/config.toml`; per-repo overrides in `.deckhand.toml
 ## 4. Integrations the UI assumes
 
 **One event stream.** Every source turns into one record type, sent as NDJSON over a
-Unix socket (`~/.deckhand/deckhand.sock`):
+Unix socket (`~/.onet/onet.sock`):
 
 ```json
 {"ts":"2026-12-12T15:28:15Z","worktree":"feat/oauth-pkce","provider":"claude-code",

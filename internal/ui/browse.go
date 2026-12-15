@@ -9,8 +9,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/theme"
 )
 
 // The repository browser (b) lists the repositories in a folder, such as

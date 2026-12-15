@@ -1,4 +1,4 @@
-// Package theme holds the five deckhand themes. Every color in the UI is one
+// Package theme holds the five One Tree themes. Every color in the UI is one
 // of these tokens (design/HANDOFF.md section 5); views never use raw colors.
 package theme
 

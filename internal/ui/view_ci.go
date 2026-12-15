@@ -8,8 +8,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/gh"
-	"deckhand/internal/theme"
+	"onet/internal/gh"
+	"onet/internal/theme"
 )
 
 // ciRuns: the latest run per (branch, workflow) for worktree branches and the base.
@@ -180,7 +180,7 @@ func (m *Model) trigger(r *gh.Run) string {
 func (m *Model) viewCI(W, H int) []string {
 	if ok, _, errText := m.ghStatus(); !ok {
 		rows := []Row{row(s("✗ ", theme.Err), s("GitHub is not connected: "+firstNonEmpty(errText, "connecting…"), theme.FG)), blank(),
-			row(s("Run ", theme.Dim), sb("gh auth login", theme.Hi), s(" and deckhand picks it up within a minute.", theme.Dim))}
+			row(s("Run ", theme.Dim), sb("gh auth login", theme.Hi), s(" and One Tree picks it up within a minute.", theme.Dim))}
 		return m.r.pane(W, H, theme.BGH, []Seg{sb("CI · GitHub Actions", theme.GH)}, rows, theme.BG)
 	}
 	runs := m.ciRuns()

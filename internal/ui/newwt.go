@@ -11,8 +11,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/theme"
 )
 
 type nwField int
@@ -135,12 +135,12 @@ func (m *Model) nwSetRepo(r *repoState) {
 	}
 	nw.root = strings.TrimRight(config.ExpandHome(r.cfg.Worktrees.Root), "/")
 	root := r.root()
-	if _, err := os.Stat(filepath.Join(root, ".deckhand", "setup.sh")); err == nil {
-		nw.setup[0] = setupItem{label: "run .deckhand/setup.sh", cmd: "sh .deckhand/setup.sh", on: r.cfg.Worktrees.RunSetupScript, ok: true}
+	if sc := setupScript(root); sc != "" {
+		nw.setup[0] = setupItem{label: "run " + sc, cmd: "sh " + sc, on: r.cfg.Worktrees.RunSetupScript, ok: true}
 	} else if c := detectInstall(root); c != "" {
 		nw.setup[0] = setupItem{label: "run " + c, cmd: c, on: r.cfg.Worktrees.RunSetupScript, ok: true}
 	} else {
-		nw.setup[0] = setupItem{label: "run setup (no .deckhand/setup.sh or lockfile found)"}
+		nw.setup[0] = setupItem{label: "run setup (no .onet/setup.sh or lockfile found)"}
 	}
 	nw.envFiles = envFiles(root)
 	if len(nw.envFiles) > 0 {
@@ -422,8 +422,8 @@ func (m *Model) plan() nwPlan {
 		p.draft = nw.setup[2].on
 	} else {
 		if nw.repo.cfg.Worktrees.RunSetupScript {
-			if _, err := os.Stat(filepath.Join(nw.repo.root(), ".deckhand", "setup.sh")); err == nil {
-				p.setupCmds = append(p.setupCmds, "sh .deckhand/setup.sh")
+			if sc := setupScript(nw.repo.root()); sc != "" {
+				p.setupCmds = append(p.setupCmds, "sh "+sc)
 			}
 		}
 		if nw.repo.cfg.Worktrees.CopyEnv {
@@ -600,7 +600,7 @@ func (m *Model) viewNewWT(W, H int) ([]string, int) {
 	}
 	rows = append(rows, Row{S: []Seg{s(am, theme.Hi), sb(caret+" START WORKING RIGHT AWAY", theme.Agent), s("  optional · task, setup", theme.Dim)}, BG: theme.None, Z: zn("nw", int(fAuto), -1)})
 	if !nw.auto {
-		for _, l := range wrap(fmt.Sprintf("Left closed, deckhand creates the worktree, opens a terminal in it and starts %s there, waiting for you. Nothing is sent to the agent.", providerLabel(p.provider)), inner-2) {
+		for _, l := range wrap(fmt.Sprintf("Left closed, One Tree creates the worktree, opens a terminal in it and starts %s there, waiting for you. Nothing is sent to the agent.", providerLabel(p.provider)), inner-2) {
 			rows = append(rows, rowBG(theme.Sel, s(" "+l, theme.Dim)))
 		}
 	} else {
@@ -641,7 +641,7 @@ func (m *Model) viewNewWT(W, H int) ([]string, int) {
 	}
 	note := ""
 	if p.provider == "claude-code" {
-		note = "   # hooks → deckhand.sock"
+		note = "   # hooks → onet.sock"
 	}
 	switch m.cfg.Agents.OpenIn {
 	case "built-in":
@@ -687,6 +687,17 @@ func modelFromCommand(c string) string {
 		}
 		if strings.HasPrefix(x, "--model=") {
 			return strings.TrimPrefix(x, "--model=")
+		}
+	}
+	return ""
+}
+
+// setupScript is the repository's setup script: .onet/setup.sh, or
+// .deckhand/setup.sh from before One Tree was renamed ("" = none).
+func setupScript(root string) string {
+	for _, sc := range []string{".onet/setup.sh", ".deckhand/setup.sh"} {
+		if _, err := os.Stat(filepath.Join(root, sc)); err == nil {
+			return sc
 		}
 	}
 	return ""

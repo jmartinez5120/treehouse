@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"deckhand/internal/event"
-	"deckhand/internal/hook"
+	"onet/internal/event"
+	"onet/internal/hook"
 )
 
 // codexTail follows one Codex rollout file (~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl).

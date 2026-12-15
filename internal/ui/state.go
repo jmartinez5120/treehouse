@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/git"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/git"
 )
 
 // WT is a worktree with everything the Bridge shows about it.
@@ -87,7 +87,7 @@ const (
 	stExited  = "exited"
 )
 
-// Launch is what deckhand started in a worktree (persisted).
+// Launch is what One Tree started in a worktree (persisted).
 type Launch struct {
 	Provider    string    `json:"provider"`
 	Pane        string    `json:"pane,omitempty"`
@@ -99,7 +99,7 @@ type Launch struct {
 	Branch      string    `json:"branch"`
 }
 
-// persisted is ~/.deckhand/state.json.
+// persisted is ~/.onet/state.json.
 type persisted struct {
 	Launches   map[string]*Launch `json:"launches"`
 	DraftsMade map[string]bool    `json:"drafts_made"` // key: prKey(root, branch)
@@ -148,7 +148,7 @@ func (p persisted) save() {
 	}
 }
 
-// eventLog appends every event to ~/.deckhand/events.ndjson.
+// eventLog appends every event to ~/.onet/events.ndjson.
 type eventLog struct {
 	mu sync.Mutex
 	f  *os.File

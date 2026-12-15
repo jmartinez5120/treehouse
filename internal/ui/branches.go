@@ -7,18 +7,18 @@ import (
 	"strings"
 	"time"
 
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/git"
-	"deckhand/internal/theme"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/git"
+	"onet/internal/theme"
 )
 
 // Agents create branches on the fly inside a worktree: a dynamic workflow
 // splits work onto feat/x-tests, a subagent gets its own worktree, a fix
-// lands on a side branch and gets its own PR. deckhand tracks them from
+// lands on a side branch and gets its own PR. One Tree tracks them from
 //
 //   - the worktree's HEAD reflog: every checkout/switch made in it, even
-//     while deckhand was closed;
+//     while One Tree was closed;
 //   - the agents' own commands (hooks and transcripts): git checkout -b,
 //     switch -c, branch <name>, worktree add — attributed to the session;
 //   - nesting: a worktree inside another (.claude/worktrees/…) is its child.

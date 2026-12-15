@@ -71,21 +71,21 @@ type Decision struct {
 	UpdatedInput map[string]any `json:"updated_input,omitempty"`
 }
 
-// Dir is deckhand's runtime directory (~/.deckhand), overridable by DECKHAND_HOME.
+// Dir is One Tree's runtime directory (~/.onet), overridable by ONET_HOME.
 func Dir() string {
-	if d := os.Getenv("DECKHAND_HOME"); d != "" {
+	if d := os.Getenv("ONET_HOME"); d != "" {
 		return d
 	}
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, ".deckhand")
+	return filepath.Join(h, ".onet")
 }
 
 // SocketPath is where the TUI listens.
 func SocketPath() string {
-	if p := os.Getenv("DECKHAND_SOCK"); p != "" {
+	if p := os.Getenv("ONET_SOCK"); p != "" {
 		return p
 	}
-	return filepath.Join(Dir(), "deckhand.sock")
+	return filepath.Join(Dir(), "onet.sock")
 }
 
 // Marshal encodes an event as one NDJSON line (with trailing newline).

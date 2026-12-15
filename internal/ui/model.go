@@ -1,4 +1,4 @@
-// Package ui is the deckhand TUI (Bubble Tea).
+// Package ui is the One Tree TUI (Bubble Tea).
 package ui
 
 import (
@@ -13,14 +13,14 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/agent"
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/git"
-	"deckhand/internal/server"
-	"deckhand/internal/term"
-	"deckhand/internal/theme"
+	"onet/internal/agent"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/git"
+	"onet/internal/server"
+	"onet/internal/term"
+	"onet/internal/theme"
 )
 
 type screen int
@@ -103,7 +103,7 @@ type Model struct {
 
 // Options configure the TUI.
 type Options struct {
-	// Repo is the repository deckhand was started in, if any; it is
+	// Repo is the repository One Tree was started in, if any; it is
 	// onboarded. Config.Repos lists the others.
 	Repo   *git.Repo
 	Config config.Config
@@ -565,7 +565,7 @@ func (m *Model) newSession(key, id, provider, wt string, started time.Time) *Ses
 	return s
 }
 
-// launchKey prefixes placeholder sessions for agents deckhand started that
+// launchKey prefixes placeholder sessions for agents One Tree started that
 // have not reported through a hook or transcript yet.
 const launchKey = "launch:"
 

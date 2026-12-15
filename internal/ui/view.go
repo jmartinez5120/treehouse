@@ -8,14 +8,14 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"deckhand/internal/theme"
+	"onet/internal/theme"
 )
 
 // View renders the whole screen.
 func (m *Model) View() string {
 	if m.w < 40 || m.h < 12 {
 		m.zones = nil
-		return "deckhand needs at least 40×12 (now " + fmt.Sprint(m.w, "×", m.h) + ")"
+		return "One Tree needs at least 40×12 (now " + fmt.Sprint(m.w, "×", m.h) + ")"
 	}
 	m.r.zones.reset()
 	bodyH := m.h - 3
@@ -92,7 +92,7 @@ func (m *Model) header() string {
 		key, name string
 		s         screen
 	}{{"1", "Bridge", scrBridge}, {"2", "Agents", scrAgents}, {"3", "PRs", scrPRs}, {"4", "CI", scrCI}, {",", "Settings", scrSettings}}
-	segs := []Seg{s(" ", theme.FG), s("◈", theme.Hi), s(" ", theme.FG), sb("deckhand", theme.FG)}
+	segs := []Seg{s(" ", theme.FG), s("◈", theme.Hi), s(" ", theme.FG), sb("One Tree", theme.FG)}
 	segs = append(segs, m.scopeSegs()...)
 	for _, t := range tabs {
 		label := " " + t.key + " " + t.name + " "

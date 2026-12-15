@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"deckhand/internal/event"
+	"onet/internal/event"
 )
 
 const transcript = `{"type":"user","sessionId":"s1","cwd":"/w","timestamp":"2026-12-12T15:24:00Z","message":{"role":"user","content":"add pkce"}}

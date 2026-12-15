@@ -8,10 +8,10 @@ import (
 	"strings"
 )
 
-// hookEvents are the Claude Code hook events deckhand listens to.
+// hookEvents are the Claude Code hook events One Tree listens to.
 var hookEvents = []string{"PreToolUse", "PostToolUse", "PostToolUseFailure", "Notification", "Stop", "UserPromptSubmit", "SessionStart", "SessionEnd", "PreCompact"}
 
-// SelfPath returns the absolute path of the running deckhand binary.
+// SelfPath returns the absolute path of the running One Tree binary.
 func SelfPath() string {
 	if p, err := os.Executable(); err == nil {
 		if r, err := filepath.EvalSymlinks(p); err == nil {
@@ -19,11 +19,11 @@ func SelfPath() string {
 		}
 		return p
 	}
-	return "deckhand"
+	return "onet"
 }
 
-// Install merges deckhand's hooks into a Claude Code settings JSON file,
-// replacing earlier deckhand entries and keeping everything else.
+// Install merges One Tree's hooks into a Claude Code settings JSON file,
+// replacing earlier One Tree entries and keeping everything else.
 func Install(settingsPath string) error {
 	settings := map[string]any{}
 	if b, err := os.ReadFile(settingsPath); err == nil && len(strings.TrimSpace(string(b))) > 0 {
@@ -40,7 +40,7 @@ func Install(settingsPath string) error {
 		var kept []any
 		if list, ok := hooks[name].([]any); ok {
 			for _, entry := range list {
-				if !isDeckhandEntry(entry, cmd) {
+				if !isOnetEntry(entry, cmd) {
 					kept = append(kept, entry)
 				}
 			}
@@ -62,12 +62,12 @@ func Install(settingsPath string) error {
 	return os.WriteFile(settingsPath, append(b, '\n'), 0o644)
 }
 
-func isDeckhandEntry(entry any, cmd string) bool {
+func isOnetEntry(entry any, cmd string) bool {
 	m, _ := entry.(map[string]any)
 	list, _ := m["hooks"].([]any)
 	for _, h := range list {
 		hm, _ := h.(map[string]any)
-		if c, _ := hm["command"].(string); c == cmd || strings.HasSuffix(c, "deckhand hook") || strings.HasSuffix(c, "deckhand' hook") {
+		if c, _ := hm["command"].(string); c == cmd || isHookCmd(c, "onet") || isHookCmd(c, "deckhand") { // deckhand: One Tree's old name
 			return true
 		}
 	}
@@ -98,7 +98,7 @@ func InstallWorktree(wt string) error {
 	if len(b) > 0 && !strings.HasSuffix(string(b), "\n") {
 		f.WriteString("\n")
 	}
-	_, err = f.WriteString("# deckhand hooks\n.claude/settings.local.json\n")
+	_, err = f.WriteString("# One Tree hooks\n.claude/settings.local.json\n")
 	return err
 }
 
@@ -113,4 +113,9 @@ func shellQuote(s string) string {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// isHookCmd matches "<…/>name hook" and "'<…/>name' hook".
+func isHookCmd(c, name string) bool {
+	return strings.HasSuffix(c, "/"+name+" hook") || c == name+" hook" || strings.HasSuffix(c, "/"+name+"' hook")
 }

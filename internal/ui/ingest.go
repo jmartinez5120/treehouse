@@ -9,11 +9,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/notify"
-	"deckhand/internal/server"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/notify"
+	"onet/internal/server"
 )
 
 // ingest handles one record from the socket.
@@ -77,7 +77,7 @@ func (m *Model) ingest(ev event.Event, p *server.Pending) tea.Cmd {
 		m.watcher.Kick()
 	}
 
-	// deckhand only watches. Anything that still asks for an answer (an old
+	// One Tree only watches. Anything that still asks for an answer (an old
 	// hook, a script using emit) gets "no opinion" at once.
 	if p != nil {
 		p.Reply(event.Decision{Decision: "pass"})
@@ -169,7 +169,7 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 		}
 		s.Now, s.NowSince = ev.Detail, ev.TS
 		if live && s.State == stWait {
-			notify.Send("deckhand · "+ev.Worktree, ev.Detail)
+			notify.Send("One Tree · "+ev.Worktree, ev.Detail)
 		}
 		return
 	case event.Error:
@@ -210,7 +210,7 @@ func (m *Model) notifyOnce(key, title, body string) {
 		return
 	}
 	m.notified[key] = true
-	notify.Send("deckhand · "+title, body)
+	notify.Send("One Tree · "+title, body)
 }
 
 // onGH folds a GitHub snapshot in and reacts to changes.
@@ -302,7 +302,7 @@ func (m *Model) onGH(rs *repoState, s gh.Snapshot) tea.Cmd {
 			}
 		}
 		if had && m.cfg.GitHub.NotifyPush && p.HeadSHA != old.HeadSHA {
-			notify.Send("deckhand · push", fmt.Sprintf("%s#%d %s", name, p.Number, p.Branch))
+			notify.Send("One Tree · push", fmt.Sprintf("%s#%d %s", name, p.Number, p.Branch))
 		}
 		if mk := prKey(rs.root(), fmt.Sprintf("#%d", p.Number)); p.State == "MERGED" && !m.st.MergeSeen[mk] {
 			m.st.MergeSeen[mk] = true
@@ -373,7 +373,7 @@ func (m *Model) createPR(r *repoState, branch, path string, auto bool) tea.Cmd {
 		if cs := gitLogSubject(path); cs != "" {
 			title = cs
 		}
-		body := "Opened by deckhand."
+		body := "Opened by One Tree."
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		n, err := c.CreatePR(ctx, branch, base, title, body, draft)

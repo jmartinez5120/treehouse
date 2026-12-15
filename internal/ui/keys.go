@@ -8,14 +8,14 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/git"
-	"deckhand/internal/term"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/git"
+	"onet/internal/term"
+	"onet/internal/theme"
 )
 
-const helpText = `deckhand · keys
+const helpText = `One Tree · keys
 
   1 2 3 4 ,      Bridge · Agents · PRs · CI · Settings
   n              new worktree (pick the repository in the form)
@@ -40,12 +40,12 @@ PRs      c checkout (worktree for the PR branch) · d diff · o $EDITOR · f all
 CI       w watch (5s refresh) · l full job log · o open on GitHub
 
 States: ● WORKING  ◈ WAITING (the agent asks you something in its own
-terminal: ⏎ then a attaches)  ○ IDLE  ■ ERROR. deckhand only watches: it never
+terminal: ⏎ then a attaches)  ○ IDLE  ■ ERROR. One Tree only watches: it never
 approves, denies or holds a tool call.
 
-Agents report through Claude Code hooks deckhand writes into each worktree's
+Agents report through Claude Code hooks One Tree writes into each worktree's
 .claude/settings.local.json. To see sessions started anywhere, run once:
-    deckhand install-hooks --global
+    onet install-hooks --global
 `
 
 func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {

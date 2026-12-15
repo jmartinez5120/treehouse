@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"deckhand/internal/config"
-	"deckhand/internal/event"
-	"deckhand/internal/gh"
-	"deckhand/internal/theme"
+	"onet/internal/config"
+	"onet/internal/event"
+	"onet/internal/gh"
+	"onet/internal/theme"
 )
 
 // lanes returns the worktrees in display order (filtered and sorted).
@@ -216,9 +216,9 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	case len(m.repos) == 0:
 		rows = append(rows, row(s("No repositories yet.", theme.FG)), blank(),
 			row(sb("a", theme.Hi).z("onboard"), s(" onboard a repository", theme.FG).z("onboard")),
-			row(s("or run deckhand inside one · deckhand add <dir>", theme.Dim)), blank(),
+			row(s("or run onet inside one · onet add <dir>", theme.Dim)), blank(),
 			row(s("Agents in any repository show up here once", theme.Dim)),
-			row(s("their hooks report (deckhand install-hooks --global).", theme.Dim)))
+			row(s("their hooks report (onet install-hooks --global).", theme.Dim)))
 	case len(ls) == 0 && m.filter != "":
 		rows = append(rows, row(s("no worktree matches "+m.filter+" · / then ⏎ clears", theme.Dim)))
 	case len(ls) == 0:
@@ -551,7 +551,7 @@ func (m *Model) paneAgent(w, h int) []string {
 		if id := sess.shortID(); id != "" {
 			meta += " · session " + id
 		} else {
-			meta += " · started by deckhand, waiting for its first hook"
+			meta += " · started by One Tree, waiting for its first hook"
 		}
 		if sess.Pid > 0 {
 			meta += fmt.Sprintf(" · pid %d", sess.Pid)

@@ -1,4 +1,4 @@
-module deckhand
+module onet
 
 go 1.24.4
 

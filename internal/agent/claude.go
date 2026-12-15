@@ -1,6 +1,6 @@
 // Package agent reads agent transcripts: Claude Code JSONL transcripts under
 // ~/.claude/projects and Codex rollouts under ~/.codex/sessions. They supply
-// token usage, cost, THINK lines and history from before deckhand started.
+// token usage, cost, THINK lines and history from before One Tree started.
 package agent
 
 import (
@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"deckhand/internal/event"
-	"deckhand/internal/hook"
+	"onet/internal/event"
+	"onet/internal/hook"
 )
 
 // Usage deltas and context occupancy from one read.
