@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" width="1280" height="220" role="img" aria-label="An agent's lane cycling through WORKING, WAITING and IDLE">
+  <style>
+    text { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+    .t { font-size: 15px; fill: #D8DEE9; }
+    .b { font-size: 15px; font-weight: 800; fill: #D8DEE9; }
+    .d { font-size: 14px; fill: #8A93A6; }
+    .s { font-size: 15px; font-weight: 800; letter-spacing: 1px; }
+    .k { font-size: 13px; font-weight: 800; letter-spacing: 2px; }
+    .a { animation: a 9s steps(1) infinite; } .w { animation: w 9s steps(1) infinite; } .i { animation: i 9s steps(1) infinite; }
+    .bar { animation: bar 9s linear infinite; transform-box: fill-box; transform-origin: left center; }
+    .toast { animation: toast 9s ease-out infinite; }
+    .ping { transform-box: fill-box; transform-origin: center; animation: ping 1.2s ease-out infinite; }
+    @keyframes a { 0% { opacity: 1; } 33.33% { opacity: 0; } }
+    @keyframes w { 0% { opacity: 0; } 33.33% { opacity: 1; } 66.66% { opacity: 0; } }
+    @keyframes i { 0% { opacity: 0; } 66.66% { opacity: 1; } }
+    @keyframes bar { 0% { transform: scaleX(.05); } 33% { transform: scaleX(.6); } 66% { transform: scaleX(.6); } 100% { transform: scaleX(1); } }
+    @keyframes toast { 0%,33% { opacity: 0; transform: translateX(40px); } 37%,62% { opacity: 1; transform: translateX(0); } 66%,100% { opacity: 0; transform: translateX(40px); } }
+    @keyframes ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .a, .w, .i, .bar, .toast, .ping { animation: none; } .w, .i, .toast { opacity: 0; } }
+  </style>
+  <rect width="1280" height="220" rx="18" fill="#0E0F13" stroke="#2D3240"/>
+  <text x="48" y="44" class="k" fill="#8A93A6">STATUS IS NEVER COLOR ALONE: EVERY STATE HAS A GLYPH</text>
+
+  <!-- the lane -->
+  <rect x="48" y="64" width="760" height="124" rx="10" fill="#1C2130"/>
+  <rect x="48" y="64" width="5" height="124" fill="#18DCFF"/>
+  <text x="70" y="94" class="b"><tspan fill="#4FD1C5">▶ </tspan><tspan fill="#F6AD55">payments-api </tspan>feat/oauth-pkce</text>
+  <text x="70" y="122" class="d">claude-code · opus · 12m · 5 tool calls</text>
+  <text x="70" y="150" class="t">PR #412 draft · ● checks 2/3 · ↑3 ↓0</text>
+  <rect x="70" y="164" width="300" height="6" rx="3" fill="#2D3240"/>
+  <rect class="bar" x="70" y="164" width="300" height="6" rx="3" fill="#B794F6"/>
+
+  <g class="a">
+    <text x="788" y="94" text-anchor="end" class="s" fill="#68D391">● WORKING</text>
+    <text x="390" y="171" class="d">edit src/auth/pkce.ts +42 −3</text>
+  </g>
+  <g class="w">
+    <circle cx="664" cy="89" r="6" fill="#FC8181" class="ping"/>
+    <text x="788" y="94" text-anchor="end" class="s" fill="#FC8181">◈ WAITING</text>
+    <text x="390" y="171" class="d" fill="#FC8181">Claude needs your permission to use Bash</text>
+  </g>
+  <g class="i">
+    <text x="788" y="94" text-anchor="end" class="s" fill="#8A93A6">○ IDLE</text>
+    <text x="390" y="171" class="d">turn finished · 33 tests passed</text>
+  </g>
+
+  <!-- notification -->
+  <g class="toast">
+    <rect x="850" y="64" width="382" height="124" rx="12" fill="#14161C" stroke="#FC8181"/>
+    <text x="872" y="98" class="s" fill="#FC8181">◈ WAITING ON YOU</text>
+    <text x="872" y="126" class="t">feat/oauth-pkce · payments-api</text>
+    <text x="872" y="154" class="d">⏎ a  attach and answer it</text>
+    <text x="872" y="176" class="d">desktop notification · sorted to top</text>
+  </g>
+</svg>

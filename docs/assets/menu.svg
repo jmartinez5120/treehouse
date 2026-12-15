@@ -1,0 +1,631 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1316 772" width="1316" height="772" role="img" aria-label="onet — worktree menu">
+<style>
+text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:13.3px;white-space:pre}
+.b{font-weight:700}
+@keyframes scan{0%{transform:translateY(-120px)}100%{transform:translateY(772px)}}
+.scan{animation:scan 6s linear infinite}
+@media (prefers-reduced-motion:reduce){.scan{display:none}}
+</style>
+<defs><linearGradient id="sl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FD1C5" stop-opacity="0"/><stop offset=".5" stop-color="#4FD1C5" stop-opacity=".07"/><stop offset="1" stop-color="#4FD1C5" stop-opacity="0"/></linearGradient>
+<clipPath id="scr"><rect x="0" y="0" width="1316" height="772" rx="12"/></clipPath></defs>
+<rect width="1316" height="772" rx="12" fill="#0E0F13" stroke="#2D3240"/>
+<circle cx="22" cy="20" r="6" fill="#FC8181"/><circle cx="42" cy="20" r="6" fill="#F6E05E"/><circle cx="62" cy="20" r="6" fill="#68D391"/>
+<text x="658" y="25" text-anchor="middle" fill="#8A93A6">onet — worktree menu</text>
+<rect x="18.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="26.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="34.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="42.0" y="40.0" width="64.0" height="17.0" fill="#14161C"/>
+<rect x="106.0" y="40.0" width="176.0" height="17.0" fill="#14161C"/>
+<rect x="282.0" y="40.0" width="80.0" height="17.0" fill="#D8DEE9"/>
+<rect x="362.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="370.0" y="40.0" width="80.0" height="17.0" fill="#14161C"/>
+<rect x="450.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="458.0" y="40.0" width="56.0" height="17.0" fill="#14161C"/>
+<rect x="514.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="522.0" y="40.0" width="48.0" height="17.0" fill="#14161C"/>
+<rect x="570.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="578.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="586.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="594.0" y="40.0" width="144.0" height="17.0" fill="#14161C"/>
+<rect x="738.0" y="40.0" width="24.0" height="17.0" fill="#14161C"/>
+<rect x="762.0" y="40.0" width="24.0" height="17.0" fill="#14161C"/>
+<rect x="786.0" y="40.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="794.0" y="40.0" width="192.0" height="17.0" fill="#14161C"/>
+<rect x="986.0" y="40.0" width="312.0" height="17.0" fill="#14161C"/>
+<text x="26.0" y="52.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">◈</text>
+<text x="42.0" y="52.9" fill="#D8DEE9" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">One Tree</text>
+<text x="106.0" y="52.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs"> ▸ acme/payments-api  </text>
+<text x="282.0" y="52.9" fill="#0E0F13" class="b" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 1 Bridge </text>
+<text x="370.0" y="52.9" fill="#D8DEE9" textLength="80.0" lengthAdjust="spacingAndGlyphs"> 2 Agents </text>
+<text x="458.0" y="52.9" fill="#D8DEE9" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 3 PRs </text>
+<text x="522.0" y="52.9" fill="#D8DEE9" textLength="48.0" lengthAdjust="spacingAndGlyphs"> 4 CI </text>
+<text x="578.0" y="52.9" fill="#D8DEE9" textLength="8.0" lengthAdjust="spacingAndGlyphs">…</text>
+<text x="594.0" y="52.9" fill="#FC8181" class="b" textLength="144.0" lengthAdjust="spacingAndGlyphs">◈ 1 waiting on you</text>
+<text x="738.0" y="52.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs"> · </text>
+<text x="762.0" y="52.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs">gh </text>
+<text x="786.0" y="52.9" fill="#68D391" textLength="8.0" lengthAdjust="spacingAndGlyphs">✓</text>
+<text x="794.0" y="52.9" fill="#8A93A6" textLength="192.0" lengthAdjust="spacingAndGlyphs"> authed · synced 14s ago</text>
+<text x="986.0" y="52.9" fill="#8A93A6" textLength="312.0" lengthAdjust="spacingAndGlyphs"> · 4 worktrees · 2 agents live · 13:42 </text>
+<text x="18.0" y="69.9" fill="#2C3240" textLength="1280.0" lengthAdjust="spacingAndGlyphs">┌─ WORKTREES (4) ──────────────────────────────┐┌─ AGENT ─ feat/oauth-pkce ────────────────────────────────────────┐┌─ GIT ─ GITHUB ───────────────────────────┐</text>
+<rect x="178.0" y="74.0" width="24.0" height="17.0" fill="#14161C"/>
+<rect x="202.0" y="74.0" width="152.0" height="17.0" fill="#14161C"/>
+<rect x="354.0" y="74.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="362.0" y="74.0" width="768.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="74.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="86.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎▶ feat/oauth-pkce</text>
+<text x="178.0" y="86.9" fill="#FFFFFF" textLength="24.0" lengthAdjust="spacingAndGlyphs">┌─ </text>
+<text x="202.0" y="86.9" fill="#FFFFFF" class="b" textLength="152.0" lengthAdjust="spacingAndGlyphs">FIX/RATE-LIMIT-RACE</text>
+<text x="362.0" y="86.9" fill="#FFFFFF" textLength="768.0" lengthAdjust="spacingAndGlyphs">────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="1130.0" y="86.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">┐</text>
+<text x="1138.0" y="86.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">e                  │</text>
+<rect x="178.0" y="91.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="91.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="91.0" width="200.0" height="17.0" fill="#14161C"/>
+<rect x="394.0" y="91.0" width="72.0" height="17.0" fill="#14161C"/>
+<rect x="466.0" y="91.0" width="656.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="91.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="91.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="103.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎claude-code · opu</text>
+<text x="178.0" y="103.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="103.9" fill="#8A93A6" textLength="200.0" lengthAdjust="spacingAndGlyphs">/wt/fix-rate-limit-race  </text>
+<text x="394.0" y="103.9" fill="#68D391" class="b" textLength="72.0" lengthAdjust="spacingAndGlyphs">● WORKING</text>
+<text x="1130.0" y="103.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="103.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="108.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="108.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="108.0" width="64.0" height="17.0" fill="#14161C"/>
+<rect x="258.0" y="108.0" width="64.0" height="17.0" fill="#14161C"/>
+<rect x="322.0" y="108.0" width="24.0" height="17.0" fill="#14161C"/>
+<rect x="346.0" y="108.0" width="104.0" height="17.0" fill="#14161C"/>
+<rect x="450.0" y="108.0" width="64.0" height="17.0" fill="#14161C"/>
+<rect x="514.0" y="108.0" width="608.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="108.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="108.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="120.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎PR #412 draft · ●</text>
+<text x="178.0" y="120.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="120.9" fill="#8A93A6" textLength="64.0" lengthAdjust="spacingAndGlyphs">session </text>
+<text x="258.0" y="120.9" fill="#D8DEE9" textLength="64.0" lengthAdjust="spacingAndGlyphs">3c81aaaa</text>
+<text x="322.0" y="120.9" fill="#8A93A6" textLength="24.0" lengthAdjust="spacingAndGlyphs"> · </text>
+<text x="346.0" y="120.9" fill="#B793F6" textLength="104.0" lengthAdjust="spacingAndGlyphs">model unknown</text>
+<text x="450.0" y="120.9" fill="#8A93A6" textLength="64.0" lengthAdjust="spacingAndGlyphs"> · codex</text>
+<text x="1130.0" y="120.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="120.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">behind · pushed 6… │</text>
+<rect x="178.0" y="125.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="125.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="125.0" width="72.0" height="17.0" fill="#14161C"/>
+<rect x="266.0" y="125.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="282.0" y="125.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="290.0" y="125.0" width="48.0" height="17.0" fill="#14161C"/>
+<rect x="338.0" y="125.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="354.0" y="125.0" width="24.0" height="17.0" fill="#00240E"/>
+<rect x="378.0" y="125.0" width="72.0" height="17.0" fill="#00240E"/>
+<rect x="450.0" y="125.0" width="32.0" height="17.0" fill="#00240E"/>
+<rect x="482.0" y="125.0" width="16.0" height="17.0" fill="#00240E"/>
+<rect x="498.0" y="125.0" width="24.0" height="17.0" fill="#14161C"/>
+<rect x="522.0" y="125.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="530.0" y="125.0" width="56.0" height="17.0" fill="#14161C"/>
+<rect x="586.0" y="125.0" width="536.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="125.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="125.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="137.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎▁▁█▁████▁▁▁▁▁  Cl</text>
+<text x="178.0" y="137.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="137.9" fill="#8A93A6" textLength="72.0" lengthAdjust="spacingAndGlyphs">terminal </text>
+<text x="266.0" y="137.9" fill="#00FF41" textLength="16.0" lengthAdjust="spacingAndGlyphs">██</text>
+<text x="290.0" y="137.9" fill="#D8DEE9" class="b" textLength="48.0" lengthAdjust="spacingAndGlyphs">Matrix</text>
+<text x="354.0" y="137.9" fill="#00FF41" class="b" textLength="24.0" lengthAdjust="spacingAndGlyphs"> ❯ </text>
+<text x="378.0" y="137.9" fill="#C8FACC" textLength="72.0" lengthAdjust="spacingAndGlyphs">claude · </text>
+<text x="450.0" y="137.9" fill="#00FF41" textLength="32.0" lengthAdjust="spacingAndGlyphs">opus</text>
+<text x="482.0" y="137.9" fill="#00FF41" textLength="16.0" lengthAdjust="spacingAndGlyphs"> ▌</text>
+<text x="522.0" y="137.9" fill="#FFFFFF" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">T</text>
+<text x="530.0" y="137.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> change</text>
+<text x="1130.0" y="137.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="137.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs"> untracked         │</text>
+<rect x="178.0" y="142.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="142.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="142.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="142.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="142.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="154.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="154.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="154.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="154.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="159.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="159.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="159.0" width="40.0" height="17.0" fill="#14161C"/>
+<rect x="234.0" y="159.0" width="888.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="159.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="159.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="171.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎  fix/rate-limit-</text>
+<text x="178.0" y="171.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="171.9" fill="#8A93A6" class="b" textLength="40.0" lengthAdjust="spacingAndGlyphs">AGENT</text>
+<text x="1130.0" y="171.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="171.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">oller.ts           │</text>
+<rect x="178.0" y="176.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="176.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="176.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="176.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="176.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="176.0" width="544.0" height="17.0" fill="#14161C"/>
+<rect x="1042.0" y="176.0" width="80.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="176.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="176.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="188.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎codex · 31m · 1 t</text>
+<text x="178.0" y="188.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="188.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">a </text>
+<text x="226.0" y="188.9" fill="#8A93A6" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">attach to the running agent       </text>
+<text x="498.0" y="188.9" fill="#8A93A6" textLength="544.0" lengthAdjust="spacingAndGlyphs">  it runs in a terminal One Tree did not open: switch to that window</text>
+<text x="1130.0" y="188.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="188.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">_verifier.sql      │</text>
+<rect x="178.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="193.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="193.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="193.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="193.0" width="376.0" height="17.0" fill="#14161C"/>
+<rect x="874.0" y="193.0" width="248.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="193.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="205.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎PR #409 · ✓ appro</text>
+<text x="178.0" y="205.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="205.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">i </text>
+<text x="226.0" y="205.9" fill="#8A93A6" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">message the agent                 </text>
+<text x="498.0" y="205.9" fill="#8A93A6" textLength="376.0" lengthAdjust="spacingAndGlyphs">  only agents One Tree opened can be typed into</text>
+<text x="1130.0" y="205.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="205.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ │</text>
+<rect x="178.0" y="210.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="210.0" width="8.0" height="17.0" fill="#1C2030"/>
+<rect x="194.0" y="210.0" width="16.0" height="17.0" fill="#1C2030"/>
+<rect x="210.0" y="210.0" width="16.0" height="17.0" fill="#1C2030"/>
+<rect x="226.0" y="210.0" width="272.0" height="17.0" fill="#1C2030"/>
+<rect x="498.0" y="210.0" width="80.0" height="17.0" fill="#1C2030"/>
+<rect x="578.0" y="210.0" width="544.0" height="17.0" fill="#1C2030"/>
+<rect x="1122.0" y="210.0" width="8.0" height="17.0" fill="#1C2030"/>
+<rect x="1130.0" y="210.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="222.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎▁▁▁▁▁▁▁▁▁▁▁▁█  ed</text>
+<text x="178.0" y="222.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="222.9" fill="#FFFFFF" textLength="16.0" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="210.0" y="222.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">Y </text>
+<text x="226.0" y="222.9" fill="#FFFFFF" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">copy the session id               </text>
+<text x="498.0" y="222.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs">  3c81aaaa</text>
+<text x="1130.0" y="222.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="222.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">aft                │</text>
+<rect x="178.0" y="227.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="227.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="227.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="227.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="227.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="239.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="239.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="239.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="239.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">orize flow         │</text>
+<rect x="178.0" y="244.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="244.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="244.0" width="128.0" height="17.0" fill="#14161C"/>
+<rect x="322.0" y="244.0" width="800.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="244.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="244.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="256.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎  chore/deps-bump</text>
+<text x="178.0" y="256.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="256.9" fill="#8A93A6" class="b" textLength="128.0" lengthAdjust="spacingAndGlyphs">RESUME A SESSION</text>
+<text x="1130.0" y="256.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="256.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">  ● integration 3… │</text>
+<rect x="178.0" y="261.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="261.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="261.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="261.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="261.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="261.0" width="264.0" height="17.0" fill="#14161C"/>
+<rect x="762.0" y="261.0" width="360.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="261.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="261.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="273.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎claude-code · con</text>
+<text x="178.0" y="273.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="226.0" y="273.9" fill="#8A93A6" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">codex 3c81aaaa                    </text>
+<text x="498.0" y="273.9" fill="#8A93A6" textLength="264.0" lengthAdjust="spacingAndGlyphs">  running now in its own terminal</text>
+<text x="1130.0" y="273.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="273.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="278.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="278.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="278.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="278.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="278.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="290.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎PR #407 · ✗ 2 fil</text>
+<text x="178.0" y="290.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="290.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="290.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">no conflicts       │</text>
+<rect x="178.0" y="295.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="295.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="295.0" width="296.0" height="17.0" fill="#14161C"/>
+<rect x="490.0" y="295.0" width="632.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="295.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="295.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="307.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎▁▁▁▁▁▁▁▁▁▁▁▁▁  co</text>
+<text x="178.0" y="307.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="307.9" fill="#8A93A6" class="b" textLength="296.0" lengthAdjust="spacingAndGlyphs">OPEN IN A NEW TERMINAL · Terminal.app</text>
+<text x="1130.0" y="307.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="307.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ │</text>
+<rect x="178.0" y="312.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="312.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="312.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="312.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="312.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="312.0" width="328.0" height="17.0" fill="#14161C"/>
+<rect x="826.0" y="312.0" width="296.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="312.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="312.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="324.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="324.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="324.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">T </text>
+<text x="226.0" y="324.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">terminal theme: Matrix            </text>
+<text x="498.0" y="324.9" fill="#8A93A6" textLength="328.0" lengthAdjust="spacingAndGlyphs">  sci-fi · green rain on black · ⏎ change</text>
+<text x="1130.0" y="324.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="324.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="329.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="329.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="329.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="329.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="329.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="329.0" width="232.0" height="17.0" fill="#14161C"/>
+<rect x="730.0" y="329.0" width="392.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="329.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="329.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="341.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎  main           </text>
+<text x="178.0" y="341.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="341.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">t </text>
+<text x="226.0" y="341.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">shell                             </text>
+<text x="498.0" y="341.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">  your $SHELL in the worktree</text>
+<text x="1130.0" y="341.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="341.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">ts                 │</text>
+<rect x="178.0" y="346.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="346.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="346.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="346.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="346.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="346.0" width="72.0" height="17.0" fill="#FFFFFF"/>
+<rect x="570.0" y="346.0" width="48.0" height="17.0" fill="#14161C"/>
+<rect x="618.0" y="346.0" width="64.0" height="17.0" fill="#14161C"/>
+<rect x="682.0" y="346.0" width="56.0" height="17.0" fill="#14161C"/>
+<rect x="738.0" y="346.0" width="384.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="346.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="346.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="358.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎origin/main @ 8f3</text>
+<text x="178.0" y="358.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="358.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">1 </text>
+<text x="226.0" y="358.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">Claude Code                       </text>
+<text x="498.0" y="358.9" fill="#0E0F13" class="b" textLength="72.0" lengthAdjust="spacingAndGlyphs"> default </text>
+<text x="570.0" y="358.9" fill="#8A93A6" textLength="48.0" lengthAdjust="spacingAndGlyphs"> opus </text>
+<text x="618.0" y="358.9" fill="#8A93A6" textLength="64.0" lengthAdjust="spacingAndGlyphs"> sonnet </text>
+<text x="682.0" y="358.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> haiku </text>
+<text x="1130.0" y="358.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="358.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">rate-limit-race (… │</text>
+<rect x="178.0" y="363.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="363.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="363.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="363.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="363.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="363.0" width="624.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="363.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="363.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="375.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎+2 commits today </text>
+<text x="178.0" y="375.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="375.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">2 </text>
+<text x="226.0" y="375.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">Codex                             </text>
+<text x="1130.0" y="375.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="375.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">other 1 worktree   │</text>
+<rect x="178.0" y="380.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="380.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="380.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="380.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="380.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="392.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│ ▎/w/payments-api  </text>
+<text x="178.0" y="392.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="392.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="392.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ │</text>
+<rect x="178.0" y="397.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="397.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="397.0" width="64.0" height="17.0" fill="#14161C"/>
+<rect x="258.0" y="397.0" width="864.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="397.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="397.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="409.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="409.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="409.9" fill="#8A93A6" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">WORKTREE</text>
+<text x="1130.0" y="409.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="409.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="414.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="414.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="414.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="414.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="414.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="414.0" width="624.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="414.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="414.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="426.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="426.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="426.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">o </text>
+<text x="226.0" y="426.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">open in $EDITOR                   </text>
+<text x="1130.0" y="426.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="426.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">ushed (codex)      │</text>
+<rect x="178.0" y="431.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="431.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="431.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="431.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="431.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="431.0" width="624.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="431.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="431.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="443.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="443.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="443.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">f </text>
+<text x="226.0" y="443.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">reveal in Finder                  </text>
+<text x="1130.0" y="443.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="443.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs"> @mlee             │</text>
+<rect x="178.0" y="448.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="448.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="448.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="448.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="448.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="448.0" width="200.0" height="17.0" fill="#14161C"/>
+<rect x="698.0" y="448.0" width="424.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="448.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="448.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="460.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="460.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="460.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">y </text>
+<text x="226.0" y="460.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">copy the path                     </text>
+<text x="498.0" y="460.9" fill="#8A93A6" textLength="200.0" lengthAdjust="spacingAndGlyphs">  /wt/fix-rate-limit-race</text>
+<text x="1130.0" y="460.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="460.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="465.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="465.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="465.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="465.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="465.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="465.0" width="128.0" height="17.0" fill="#14161C"/>
+<rect x="626.0" y="465.0" width="496.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="465.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="465.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="477.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="477.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="477.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">p </text>
+<text x="226.0" y="477.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">open PR #409                      </text>
+<text x="498.0" y="477.9" fill="#8A93A6" textLength="128.0" lengthAdjust="spacingAndGlyphs">  in the browser</text>
+<text x="1130.0" y="477.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="477.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="482.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="482.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="482.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="482.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="482.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="482.0" width="232.0" height="17.0" fill="#14161C"/>
+<rect x="730.0" y="482.0" width="392.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="482.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="482.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="494.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="494.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="494.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">r </text>
+<text x="226.0" y="494.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">rebase onto main                  </text>
+<text x="498.0" y="494.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">  aborted cleanly on conflict</text>
+<text x="1130.0" y="494.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="494.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="499.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="499.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="499.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="499.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="499.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="499.0" width="232.0" height="17.0" fill="#14161C"/>
+<rect x="730.0" y="499.0" width="392.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="499.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="499.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="511.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="511.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="511.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">m </text>
+<text x="226.0" y="511.9" fill="#D8DEE9" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">merge main in                     </text>
+<text x="498.0" y="511.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">  aborted cleanly on conflict</text>
+<text x="1130.0" y="511.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="511.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="516.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="516.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="516.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="516.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="516.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="528.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="528.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="528.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="528.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="533.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="533.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="533.0" width="200.0" height="17.0" fill="#14161C"/>
+<rect x="394.0" y="533.0" width="728.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="533.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="533.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="545.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="545.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="545.9" fill="#8A93A6" class="b" textLength="200.0" lengthAdjust="spacingAndGlyphs">REPOSITORY · payments-api</text>
+<text x="1130.0" y="545.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="545.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="550.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="550.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="550.0" width="312.0" height="17.0" fill="#14161C"/>
+<rect x="538.0" y="550.0" width="360.0" height="17.0" fill="#14161C"/>
+<rect x="898.0" y="550.0" width="224.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="550.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="562.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="562.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="562.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">R </text>
+<text x="226.0" y="562.9" fill="#D8DEE9" class="b" textLength="312.0" lengthAdjust="spacingAndGlyphs">remove acme/payments-api from One Tree </text>
+<text x="538.0" y="562.9" fill="#8A93A6" textLength="360.0" lengthAdjust="spacingAndGlyphs">  stops watching it · nothing on disk changes</text>
+<text x="1130.0" y="562.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="562.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="567.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="567.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="567.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="567.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="567.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="579.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="579.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="579.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="579.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="584.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="584.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="584.0" width="48.0" height="17.0" fill="#14161C"/>
+<rect x="242.0" y="584.0" width="880.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="584.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="584.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="596.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="596.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="596.9" fill="#FC8181" class="b" textLength="48.0" lengthAdjust="spacingAndGlyphs">DELETE</text>
+<text x="1130.0" y="596.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="596.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="601.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="601.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="601.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="601.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="601.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="498.0" y="601.0" width="272.0" height="17.0" fill="#14161C"/>
+<rect x="770.0" y="601.0" width="352.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="601.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="601.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="613.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="613.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="613.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">d </text>
+<text x="226.0" y="613.9" fill="#FC8181" class="b" textLength="272.0" lengthAdjust="spacingAndGlyphs">delete the worktree               </text>
+<text x="498.0" y="613.9" fill="#8A93A6" textLength="272.0" lengthAdjust="spacingAndGlyphs">  keeps branch fix/rate-limit-race</text>
+<text x="1130.0" y="613.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="613.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="618.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="618.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="618.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="618.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="226.0" y="618.0" width="408.0" height="17.0" fill="#14161C"/>
+<rect x="634.0" y="618.0" width="488.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="618.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="618.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="630.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="630.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="210.0" y="630.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">D </text>
+<text x="226.0" y="630.9" fill="#FC8181" class="b" textLength="408.0" lengthAdjust="spacingAndGlyphs">delete the worktree and branch fix/rate-limit-race </text>
+<text x="1130.0" y="630.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="630.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="635.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="635.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="635.0" width="928.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="635.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="635.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="647.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="647.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1130.0" y="647.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="647.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="652.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="186.0" y="652.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="194.0" y="652.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="210.0" y="652.0" width="80.0" height="17.0" fill="#14161C"/>
+<rect x="290.0" y="652.0" width="16.0" height="17.0" fill="#14161C"/>
+<rect x="306.0" y="652.0" width="136.0" height="17.0" fill="#14161C"/>
+<rect x="442.0" y="652.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="450.0" y="652.0" width="56.0" height="17.0" fill="#14161C"/>
+<rect x="506.0" y="652.0" width="24.0" height="17.0" fill="#14161C"/>
+<rect x="530.0" y="652.0" width="72.0" height="17.0" fill="#14161C"/>
+<rect x="602.0" y="652.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="610.0" y="652.0" width="120.0" height="17.0" fill="#14161C"/>
+<rect x="730.0" y="652.0" width="192.0" height="17.0" fill="#14161C"/>
+<rect x="922.0" y="652.0" width="200.0" height="17.0" fill="#14161C"/>
+<rect x="1122.0" y="652.0" width="8.0" height="17.0" fill="#14161C"/>
+<rect x="1130.0" y="652.0" width="8.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="664.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="664.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="194.0" y="664.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">↑↓</text>
+<text x="210.0" y="664.9" fill="#8A93A6" textLength="80.0" lengthAdjust="spacingAndGlyphs"> select   </text>
+<text x="290.0" y="664.9" fill="#FFFFFF" class="b" textLength="16.0" lengthAdjust="spacingAndGlyphs">←→</text>
+<text x="306.0" y="664.9" fill="#8A93A6" textLength="136.0" lengthAdjust="spacingAndGlyphs"> model / where   </text>
+<text x="442.0" y="664.9" fill="#FFFFFF" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">⏎</text>
+<text x="450.0" y="664.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> run   </text>
+<text x="506.0" y="664.9" fill="#FFFFFF" class="b" textLength="24.0" lengthAdjust="spacingAndGlyphs">esc</text>
+<text x="530.0" y="664.9" fill="#8A93A6" textLength="72.0" lengthAdjust="spacingAndGlyphs"> close   </text>
+<text x="602.0" y="664.9" fill="#FFFFFF" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">M</text>
+<text x="610.0" y="664.9" fill="#8A93A6" textLength="120.0" lengthAdjust="spacingAndGlyphs"> select text   </text>
+<text x="730.0" y="664.9" fill="#8A93A6" textLength="192.0" lengthAdjust="spacingAndGlyphs">· or press an item&#x27;s key</text>
+<text x="1130.0" y="664.9" fill="#FFFFFF" textLength="8.0" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="1138.0" y="664.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<rect x="178.0" y="669.0" width="960.0" height="17.0" fill="#14161C"/>
+<text x="18.0" y="681.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">│                   </text>
+<text x="178.0" y="681.9" fill="#FFFFFF" textLength="960.0" lengthAdjust="spacingAndGlyphs">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="1138.0" y="681.9" fill="#2C3240" textLength="160.0" lengthAdjust="spacingAndGlyphs">                   │</text>
+<text x="18.0" y="698.9" fill="#2C3240" textLength="1280.0" lengthAdjust="spacingAndGlyphs">│ / filter · s sort: activity · ⏎ actions      ││ › message agent… (i)                                             ││                                          │</text>
+<text x="18.0" y="715.9" fill="#2C3240" textLength="1280.0" lengthAdjust="spacingAndGlyphs">└──────────────────────────────────────────────┘└──────────────────────────────────────────────────────────────────┘└──────────────────────────────────────────┘</text>
+<text x="26.0" y="732.9" fill="#D8DEE9" class="b" textLength="64.0" lengthAdjust="spacingAndGlyphs">EVENTS ▸</text>
+<text x="90.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 13:42 </text>
+<text x="146.0" y="732.9" fill="#8A93A6" textLength="232.0" lengthAdjust="spacingAndGlyphs">#409 2 commits pushed (codex)</text>
+<text x="378.0" y="732.9" fill="#8A93A6" textLength="16.0" lengthAdjust="spacingAndGlyphs"> ·</text>
+<text x="394.0" y="732.9" fill="#8A93A6" textLength="56.0" lengthAdjust="spacingAndGlyphs"> 13:42 </text>
+<text x="450.0" y="732.9" fill="#8A93A6" textLength="176.0" lengthAdjust="spacingAndGlyphs">#409 approved by @mlee</text>
+<rect x="18.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="26.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="34.0" y="737.0" width="104.0" height="17.0" fill="#D8DEE9"/>
+<rect x="138.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="162.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="170.0" y="737.0" width="72.0" height="17.0" fill="#D8DEE9"/>
+<rect x="242.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="266.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="274.0" y="737.0" width="48.0" height="17.0" fill="#D8DEE9"/>
+<rect x="322.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="346.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="354.0" y="737.0" width="64.0" height="17.0" fill="#D8DEE9"/>
+<rect x="418.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="442.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="450.0" y="737.0" width="64.0" height="17.0" fill="#D8DEE9"/>
+<rect x="514.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="538.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="546.0" y="737.0" width="56.0" height="17.0" fill="#D8DEE9"/>
+<rect x="602.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="626.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="634.0" y="737.0" width="64.0" height="17.0" fill="#D8DEE9"/>
+<rect x="698.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="722.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="730.0" y="737.0" width="48.0" height="17.0" fill="#D8DEE9"/>
+<rect x="778.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="802.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="810.0" y="737.0" width="88.0" height="17.0" fill="#D8DEE9"/>
+<rect x="898.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="922.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="930.0" y="737.0" width="56.0" height="17.0" fill="#D8DEE9"/>
+<rect x="986.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1010.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1018.0" y="737.0" width="48.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1066.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1074.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1082.0" y="737.0" width="8.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1090.0" y="737.0" width="128.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1218.0" y="737.0" width="24.0" height="17.0" fill="#D8DEE9"/>
+<rect x="1242.0" y="737.0" width="56.0" height="17.0" fill="#D8DEE9"/>
+<text x="26.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">n</text>
+<text x="34.0" y="749.9" fill="#0E0F13" textLength="104.0" lengthAdjust="spacingAndGlyphs"> new worktree</text>
+<text x="162.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">a</text>
+<text x="170.0" y="749.9" fill="#0E0F13" textLength="72.0" lengthAdjust="spacingAndGlyphs"> add repo</text>
+<text x="266.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">O</text>
+<text x="274.0" y="749.9" fill="#0E0F13" textLength="48.0" lengthAdjust="spacingAndGlyphs"> repos</text>
+<text x="346.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">⏎</text>
+<text x="354.0" y="749.9" fill="#0E0F13" textLength="64.0" lengthAdjust="spacingAndGlyphs"> actions</text>
+<text x="442.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">i</text>
+<text x="450.0" y="749.9" fill="#0E0F13" textLength="64.0" lengthAdjust="spacingAndGlyphs"> message</text>
+<text x="538.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">r</text>
+<text x="546.0" y="749.9" fill="#0E0F13" textLength="56.0" lengthAdjust="spacingAndGlyphs"> rebase</text>
+<text x="626.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">p</text>
+<text x="634.0" y="749.9" fill="#0E0F13" textLength="64.0" lengthAdjust="spacingAndGlyphs"> open PR</text>
+<text x="722.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">m</text>
+<text x="730.0" y="749.9" fill="#0E0F13" textLength="48.0" lengthAdjust="spacingAndGlyphs"> merge</text>
+<text x="802.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">x</text>
+<text x="810.0" y="749.9" fill="#0E0F13" textLength="88.0" lengthAdjust="spacingAndGlyphs"> kill agent</text>
+<text x="922.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">/</text>
+<text x="930.0" y="749.9" fill="#0E0F13" textLength="56.0" lengthAdjust="spacingAndGlyphs"> filter</text>
+<text x="1010.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">M</text>
+<text x="1018.0" y="749.9" fill="#0E0F13" textLength="48.0" lengthAdjust="spacingAndGlyphs"> selec</text>
+<text x="1066.0" y="749.9" fill="#0E0F13" textLength="8.0" lengthAdjust="spacingAndGlyphs">…</text>
+<text x="1082.0" y="749.9" fill="#0E0F13" class="b" textLength="8.0" lengthAdjust="spacingAndGlyphs">t</text>
+<text x="1090.0" y="749.9" fill="#0E0F13" textLength="128.0" lengthAdjust="spacingAndGlyphs"> theme: spectrum</text>
+<text x="1242.0" y="749.9" fill="#0E0F13" class="b" textLength="56.0" lengthAdjust="spacingAndGlyphs">NORMAL </text>
+<g clip-path="url(#scr)"><rect class="scan" x="0" y="0" width="1316" height="120" fill="url(#sl)"/></g>
+</svg>

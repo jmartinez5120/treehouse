@@ -1,215 +1,347 @@
-# One Tree
+<p align="center">
+  <img src="docs/assets/hero.svg" alt="One Tree: mission control for AI coding agents across git worktrees" width="100%">
+</p>
 
-`onet` is a terminal UI for running AI coding agents in parallel git worktrees, across all
-your repositories: create worktrees, start Claude Code or Codex in them, see which
-are working, idle or waiting on you, and watch git, pull requests, conflicts and CI
-for all of them from one place.
+<p align="center">
+  <img alt="Go 1.24+" src="https://img.shields.io/badge/Go-1.24%2B-4FD1C5?style=for-the-badge&logo=go&logoColor=white&labelColor=0E0F13">
+  <img alt="macOS and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-terminal-63B3ED?style=for-the-badge&labelColor=0E0F13">
+  <img alt="11 AI CLIs" src="https://img.shields.io/badge/AI%20CLIs-11-B794F6?style=for-the-badge&labelColor=0E0F13">
+  <img alt="34 terminal themes" src="https://img.shields.io/badge/terminal%20themes-34-F6AD55?style=for-the-badge&labelColor=0E0F13">
+</p>
 
-One Tree was called deckhand. Opening `onet` once moves an existing install over:
-`~/.deckhand` → `~/.onet`, `~/.config/deckhand` → `~/.config/onet`, the Claude Code
-hooks in your worktrees, and the tmux session. A repository's `.deckhand.toml` and
-`.deckhand/setup.sh` are still read; rename them to `.onet.toml` and `.onet/setup.sh`
-when convenient.
+<p align="center">
+  <b>One Tree</b> (<code>onet</code>) is a terminal app for running AI coding agents in parallel,<br>
+  one <b>git worktree</b> each, across all your repositories, and watching every one of them from a single screen.
+</p>
 
-Written in Go with Bubble Tea and Lip Gloss. The spec it was built from is
-[`design/HANDOFF.md`](design/HANDOFF.md); the mockups are `design/*.dc.html`.
+<p align="center">
+  <a href="#-why-worktrees">Why worktrees</a> ·
+  <a href="#-what-one-tree-adds">Features</a> ·
+  <a href="#-supported-ai-agents">AI agents</a> ·
+  <a href="#-install">Install</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#%EF%B8%8F-keys">Keys</a> ·
+  <a href="#-how-it-works">How it works</a>
+</p>
 
-## Install
+<br>
 
-Needs Go 1.24+, git 2.38+ (for `git merge-tree --write-tree`), and ideally tmux
-and the GitHub CLI (`gh`, signed in with `gh auth login`).
+<p align="center">
+  <img src="docs/assets/bridge.svg" alt="The Bridge: every worktree, its agent's state, PR and CI at a glance" width="100%">
+</p>
+
+---
+
+## ⟁ Why worktrees
+
+An AI agent edits files, runs tests, switches branches and installs packages. Put two of them in one checkout and they trip over each other. Put each in its own **git worktree** and they can't.
+
+<p align="center">
+  <img src="docs/assets/why-worktrees.svg" alt="One checkout with many agents collides; one worktree per agent stays isolated" width="100%">
+</p>
+
+These advantages come from git itself. They hold whichever editor, terminal, AI model or vendor you use, with or without One Tree:
+
+| | Advantage | What it means day to day |
+|---|---|---|
+| ⚡ | **Real parallelism** | Three agents on three tasks at the same time, each in its own folder on its own branch. No queueing, no "wait until it's done". |
+| 🧘 | **No context-switch tax** | No `stash`, `checkout`, `stash pop`. Your own checkout stays exactly where you left it while agents work beside it. |
+| 🪶 | **Cheap and fast** | Worktrees share one `.git` object store. Creating one takes seconds and costs only the working files, not a second clone. |
+| 🧪 | **Isolated builds and tests** | Each worktree has its own files, index and build output, so a test run sees one agent's changes, never another's half-done edit. |
+| 🔍 | **One task, one branch, one PR** | Every change set is reviewable on its own, and CI results belong to exactly one task. |
+| 🎲 | **Safe experiments** | Try a risky refactor, or give the same task to two agents and keep the better result. Deleting the worktree throws the attempt away. |
+| 🚑 | **Hotfixes never wait** | A long agent run doesn't block an urgent fix: open another worktree off `main` and ship it. |
+| 🔓 | **No lock-in** | It's plain `git worktree`. `git worktree list` shows everything, any editor opens it, and any CLI runs in it. Remove One Tree and every worktree, branch and commit is still there. |
+
+The catch: with five agents in five folders across three repositories, **you lose track**. Who is waiting on a permission prompt? Which PR is red? Which branch conflicts with `main`? That's what One Tree is for.
+
+---
+
+## ◈ What One Tree adds
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🛰️ The Bridge
+Every worktree of every repository in one list. Each lane shows its agent's state, model, elapsed time, PR, checks, ahead/behind and live activity. **Anything waiting on you sorts to the top**, whichever repository it's in.
+
+### ◈ Live agent state
+`● WORKING` · `◈ WAITING` · `○ IDLE` · `■ ERROR`. The state comes from the agent's own hooks, so the moment Claude asks for a permission you see it, get a desktop notification, and press `⏎ a` to answer.
+
+### 🌳 One-key worktrees
+`n` → pick a repository from a list → name the branch → done. One Tree checks the branch name, runs `.onet/setup.sh`, copies `.env*`, and can start an agent with a task right away.
+
+### 🧭 The worktree menu
+`⏎` on any lane: attach or start its agent, message it, open a **new terminal** with a shell or any installed AI CLI, resume an old session, open the editor, Finder or PR, rebase, merge, or delete the worktree with or without its branch.
+
+### ⏮️ Resume any session
+The last sessions that ran in a worktree, read from Claude Code's and Codex's own files (including sessions from before One Tree), with id, model, age and first prompt. `c` continues the latest, in a new terminal or right there.
+
+</td>
+<td width="50%" valign="top">
+
+### ⑂ Branches agents make
+Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. One Tree tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳`.
+
+### 🐙 GitHub, built in
+PRs, review state, checks and Actions runs for every repository, polled with ETags so idle polling doesn't use up your API limit. Open or check out PRs, request reviews, **hand a failing CI log or a conflict straight to the agent**, re-run failed jobs, spot flaky workflows.
+
+### ✗ Conflict radar
+`git merge-tree` predicts conflicts with the base branch **before** you merge, and names the files on the lane and in the PR view.
+
+### 🎨 A theme for every worktree
+34 terminal themes (sci-fi movies, AI, developer tools). Each worktree's terminal windows and tmux panes take its colors, and its lane's `▎` bar matches. Ten windows open, and you know at a glance which is which.
+
+### 🖱️ Keyboard *and* mouse
+Everything has a key, and everything is clickable. `M` hands the mouse back to your terminal to select and copy text. There are five UI themes, including a light one.
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/states.svg" alt="An agent's lane cycling through WORKING, WAITING and IDLE" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/menu.svg" alt="The worktree menu: agent, resume a session, open in a new terminal, worktree actions" width="100%">
+</p>
+
+---
+
+## 🤖 Supported AI agents
+
+One Tree works with any agent you can run in a terminal. How much it can see depends on what the agent reports:
+
+| Agent | Launch in a worktree | Live state | Activity feed | Tokens · cost · context | Resume sessions |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Claude Code** (pick default, Opus, Sonnet or Haiku) | ✅ | ✅ hooks | ✅ every tool call | ✅ | ✅ `claude --resume` |
+| **Codex** | ✅ | ✅ notify hook + rollouts | ✅ | — | ✅ `codex resume` |
+| **Gemini CLI** | ✅ | — | — | — | — |
+| **GitHub Copilot CLI** | ✅ | — | — | — | — |
+| **Cursor Agent** | ✅ | — | — | — | — |
+| **opencode** | ✅ | — | — | — | — |
+| **Amp** | ✅ | — | — | — | — |
+| **Aider** | ✅ | — | — | — | — |
+| **Qwen Code** | ✅ | — | — | — | — |
+| **Goose** | ✅ | — | — | — | — |
+| **Crush** | ✅ | — | — | — | — |
+| **any shell** | ✅ | — | — | — | — |
+
+The worktree menu lists every CLI it finds on your `PATH` (keys `1`–`9`). Git, PR, CI and conflict tracking work for **every** worktree, whichever agent runs in it or whether any does.
+
+### Terminals
+
+New windows open in the terminal One Tree runs in, or one you choose:
+
+**Terminal.app** · **iTerm2** · **Ghostty** · **WezTerm** · **kitty** · **Alacritty** · **tmux** (windows or splits) · **Linux:** x-terminal-emulator, GNOME Terminal, Konsole, xterm · or any terminal through a command template, e.g. `terminal = "my-term --cwd {dir} -e sh -c {cmd}"`
+
+---
+
+## 🎨 Terminal themes
+
+<p align="center">
+  <img src="docs/assets/themes.svg" alt="34 terminal themes" width="100%">
+</p>
+
+| | |
+|---|---|
+| 🎬 **Sci-fi** | Matrix · Blade Runner · Tron · Dune · HAL 9000 · Interstellar · Nostromo · Ghost in the Shell · Her · Ex Machina · Akira · Arrival |
+| 🧠 **AI** | Neural Net · Deep Blue · AlphaGo · Transformer · Claude · Copilot · Codex · Gemini · Turing |
+| 💾 **Dev tools** | Commodore 64 · VT100 · Solarized · Windows 95 · VS Code · GitHub · Darcula · Dracula · Nord · Monokai · Xcode · Sublime Text · Game Boy |
+
+Themes are handed out automatically, least used first, so neighbors always look different. Change one with `⏎` → `T`, or in the New worktree form. Every theme is checked for readable text, and every background is tinted so a themed window never passes for a plain black terminal. You can turn themes off in Settings (`color_terminals = false`).
+
+---
+
+## 📦 Install
+
+**Requirements:** Go 1.24+ and git 2.38+ (for `git merge-tree --write-tree`). **Recommended:** tmux, and the GitHub CLI signed in (`gh auth login`).
 
 ```sh
-go install ./cmd/onet        # or: go build -o ~/bin/onet ./cmd/onet
+git clone https://github.com/jmartinez5120/worktree-manager.git
+cd worktree-manager
+go install ./cmd/onet          # or: go build -o ~/.local/bin/onet ./cmd/onet
 ```
 
-## Use
+## 🚀 Quick start
 
 ```sh
-cd path/to/repo && One Tree      # onboards this repository and opens all onboarded ones
-One Tree                         # anywhere else: opens every onboarded repository
+cd ~/code/my-repo && onet      # adds this repository and opens the Bridge
+onet                           # anywhere else: every repository you've added
 ```
 
-### Repositories
+1. Press **`a`** and point One Tree at your projects folder (say `~/git`). Add repositories with `space`, or all of them with `A`.
+2. Press **`n`** for a new worktree: pick the repository, name the branch, choose the agent.
+3. Watch the Bridge. When a lane turns **`◈ WAITING`**, press **`⏎`** then **`a`** to answer it.
+4. Optional: see Claude sessions you start yourself, too:
 
-One Tree watches several repositories at once. The Bridge lists the worktrees of
-all of them in one list, each lane titled with its repository, and anything
-waiting on you sorts to the top whichever repository it is in.
+```sh
+onet install-hooks --global
+```
 
-- **Add repositories** with `a`. The first time, One Tree asks where your
-  repositories are (say `~/git`; tab completes) and remembers it (`repos_dir`).
-  Then `a` lists every repository in that folder with its branch: `space` adds or
-  removes the selected one, `A` adds all of them, `→`/`←` walk into folders and
-  back up, `c` changes the location. Linked worktrees show as "worktree of …" and
-  add their repository. Giving one repository's own path instead lists its folder
-  with it selected. You can also run `onet` inside a repository, or
-  `onet add ~/src/api ~/src/web` from the shell. The list is saved in your
-  settings (`repos = [...]`).
-- **Remove** one from its lanes' `⏎` menu (`R`), the list (`space` again), or `O`.
-- **`O`** lists the repositories: `d` removes one (only stops watching; nothing on
-  disk changes), `⏎` filters the Bridge to it. `onet repos` and
-  `onet remove <dir>` do the same from the shell.
-- **Agents anywhere** show up too: when an agent reports from a repository you
-  have not onboarded, One Tree starts watching it (marked ◌ in `O`; `k` keeps it).
-- `s` cycles the sort (activity, name, state, **repo**: grouped by repository) and
-  `/` filters by repository, branch or path.
-- PRs and CI cover every repository, with the repository named on each row.
-  Each repository can override settings in its own `<repo>/.onet.toml`.
+---
 
-### Worktrees and agents
+## ⌨️ Keys
 
-- Press `n` to create a worktree. The **repository** field picks where it is created:
-  ⏎ (or a click) opens a list of your repositories with their paths and worktree
-  counts; type to filter, ↑↓ and ⏎ to choose, esc to close. It starts on the
-  repository of the selected lane. By default it opens Claude Code (or Codex, or a shell)
-  there, waiting for you. Open **start working right away** to send a task,
-  run setup and copy `.env*`.
-- `⏎` (or a click on the selected lane) opens the worktree's menu:
-  - **agent:** `a` attaches to its agent or starts one in One Tree's tmux, `i`
-    messages it, `x` stops it
-  - **open in a new terminal:** `t` a shell, `1`–`9` an installed AI CLI (Claude
-    Code, Codex, Gemini CLI, Cursor Agent, opencode, Copilot, Amp, Aider, …); `←→`
-    picks Claude's model (default, opus, sonnet, haiku). Claude started this way
-    still reports to the Bridge through its hooks.
-  - **resume a session:** the last 5 Claude Code and Codex sessions that ran in
-    the worktree, read from their own files (so sessions from before One Tree
-    count too), with session id, model, when and the first prompt. `c` continues
-    the latest; `←→` picks a new terminal or *here* (One Tree's tmux). Runs
-    `claude --resume <id>` / `codex resume <id>`. A session still running is not
-    offered; one active minutes ago that One Tree isn't tracking is flagged. The
-    menu's header shows the current session's full id and model; `Y` copies it.
-  - **worktree:** `o` editor, `f` Finder, `y` copy the path, `p` PR, `r` rebase,
-    `m` merge the base in
-  - **delete:** `d` the worktree (keeps the branch) or `D` with its branch, after
-    a confirmation that says what would be lost
+| Key | | Key | |
+|---|---|---|---|
+| `1` `2` `3` `4` `,` | Bridge · Agents · PRs · CI · Settings | `n` | new worktree |
+| `⏎` | the worktree's menu | `a` / `O` | add repositories / list them |
+| `i` | message the agent | `x` | stop the agent |
+| `r` / `m` | rebase onto base / merge base in | `p` | open the PR (pushes and creates it if needed) |
+| `h` | hand a conflict or CI failure to the agent | `R` | re-run failed CI · restart session · request review |
+| `/` / `s` | filter / sort (activity · name · state · repo) | `t` | cycle UI theme |
+| `M` | select mode, to copy text with the mouse | `?` / `q` | help / quit |
 
-  The new window opens in the terminal One Tree runs in (Terminal.app, iTerm2,
-  Ghostty, WezTerm, kitty, Alacritty, or a tmux window); change it in Settings →
-  new terminal, or set `terminal = "my-term --cwd {dir} -e sh -c {cmd}"`.
-- `M` toggles **select mode**: One Tree hands the mouse to your terminal so you can
-  highlight and copy any text (session ids, paths, log lines, pop-ups included);
-  `✂ SELECT` shows in the header while it's on, and `M` again brings clicks back.
-- `?` lists every key.
+**In the worktree menu:** `a` attach · `i` message · `x` stop · `Y` copy session id · `c` resume latest · `t` shell in a new terminal · `1`–`9` AI CLI in a new terminal · `T` terminal theme · `o` editor · `f` Finder · `y` copy path · `p` PR · `r` rebase · `m` merge · `R` remove repository · `d` / `D` delete worktree (keep / drop branch)
 
-### Terminal themes
+**Agents** `s` stop the turn · `l` full log · `z` zoom · `r` resume with summary · `c` compact & restart  
+**PRs** `c` check out into a worktree · `d` diff · `o` `$EDITOR` · `f` all PRs  
+**CI** `w` watch · `l` full job log · `o` open on GitHub
 
-With many terminal windows open they all look alike, so each worktree gets a
-**terminal theme**: its windows (Terminal.app, iTerm2, Ghostty, WezTerm, kitty,
-Alacritty) and tmux panes take its background, text, cursor and selection colors,
-the window title says `repo · branch` (until a CLI like Claude Code sets its own),
-and the `▎` bar down its lane on the Bridge is in the same accent (the repository
-name keeps the repository's color).
+---
 
-- Themes are handed out automatically, least used first, so worktrees differ.
-- Change one from the worktree's `⏎` menu (`T`), or pick it in the New worktree
-  form (**terminal**). A tmux pane changes at once; other windows get it the next
-  time they open.
-- 34 themes, all dark (agents' CLIs expect a dark terminal):
-  - **sci-fi:** Matrix, Blade Runner, Tron, Dune, HAL 9000, Interstellar,
-    Nostromo, Ghost in the Shell, Her, Ex Machina, Akira, Arrival
-  - **AI:** Neural Net, Deep Blue, AlphaGo, Transformer, Claude, Copilot, Codex,
-    Gemini, Turing
-  - **software:** Commodore 64, VT100, Solarized, Windows 95, VS Code, GitHub,
-    Darcula, Dracula, Nord, Monokai, Xcode, Sublime Text, Game Boy
-- Turn it off in Settings → *terminals* (`color_terminals = false`).
+## 🧬 How it works
 
-### Branches agents make
+<p align="center">
+  <img src="docs/assets/how-it-works.svg" alt="Repositories, worktrees, agents and signals flowing into the Bridge" width="100%">
+</p>
 
-Agents often create branches inside a worktree on the fly (a dynamic workflow
-splits tests onto `feat/x-tests`, a subagent gets its own worktree). One Tree
-tracks them from the worktree's own HEAD reflog (every `checkout`/`switch` made in
-it, even while One Tree was closed) and from the agent's commands (`git checkout
--b`, `switch -c`, `branch <name>`, `worktree add`), credited to the agent.
+- **Claude Code** reports through **hooks**. When One Tree starts Claude in a worktree, it writes the hooks into that worktree's `.claude/settings.local.json`, which it also lists in `.git/info/exclude`. Each hook sends one line to a Unix socket and returns immediately. Token use, cost, context and history come from Claude's transcripts.
+- **Codex** is tracked from its rollout files in `~/.codex/sessions`, and through its `notify` hook when One Tree starts it.
+- **git** is polled every few seconds and right after an agent edits, writes or runs a command. Remotes are fetched every 90 seconds, and the reflog shows which branches each worktree made.
+- **GitHub** comes through your `gh` token: pull requests via GraphQL, Actions via REST, with ETags so an unchanged poll doesn't count against your 5,000 requests per hour.
 
-- **Bridge:** a `⑂` line on the lane lists them with their PR or push state
-  (`⑂ feat/x-tests #91 ✓ · spike/y ↑2 local`); the Git pane has *Branches from
-  this worktree* with who made each and when. A worktree created inside another
-  (`.claude/worktrees/…`) is drawn as a `↳` sub-lane under its parent, and a
-  family sorts by its most urgent member. Switches show up in the event ticker.
+> **🛡️ One Tree only watches.** Hooks report and return. They never approve, deny or hold a tool call, so Claude Code's own permission prompts and settings stay in charge. When One Tree isn't running, the hooks do nothing.
+
+---
+
+## 📚 Reference
+
+<details>
+<summary><b>Repositories</b>: add, remove, filter, per-repo settings</summary>
+
+<br>
+
+- **Add** with `a`. The first time, One Tree asks where your repositories live (tab completes) and remembers it (`repos_dir`). Then `a` lists every repository there with its branch: `space` adds or removes one, `A` adds all, `→`/`←` walk into folders and back, `c` changes the location. Linked worktrees show as "worktree of …". From the shell: `onet add ~/src/api ~/src/web`.
+- **Remove** from a lane's `⏎` menu (`R`), the add list (`space` again), `O` then `d`, or `onet remove <dir>`. This only stops watching; nothing on disk changes.
+- **Agents anywhere**: when an agent reports from a repository you haven't added, One Tree starts watching it (marked `◌` in `O`; `k` keeps it).
+- `s` sorts by activity, name, state or **repo**; `/` filters by repository, branch or path.
+- Each repository can override settings in its own `<repo>/.onet.toml`.
+
+</details>
+
+<details>
+<summary><b>New worktrees</b>: the form, setup, first task</summary>
+
+<br>
+
+- **Repository:** `⏎` opens a filterable list with paths and worktree counts.
+- **Branch and path:** the branch name is checked as you type, and the path follows your `path_template`.
+- **Agent:** Claude Code (with your model), Codex, or a plain shell.
+- **Terminal theme:** pick one, or keep the automatic choice.
+- **Start working right away:** send a first task, run `.onet/setup.sh`, copy `.env*` from the base.
+- New PRs can open as drafts, and after a PR merges, One Tree can remove the worktree and branch, keep them, or ask.
+
+</details>
+
+<details>
+<summary><b>Resuming sessions</b></summary>
+
+<br>
+
+The `⏎` menu lists the last five Claude Code and Codex sessions that ran in the worktree, read from the CLIs' own files, so sessions from before One Tree count too. Each shows the session id, model, age and first prompt. `c` continues the latest, and `←→` chooses a new terminal or *here* (One Tree's tmux). A session that's still running isn't offered, and one active a few minutes ago that One Tree isn't tracking is flagged. The menu header shows the current session's full id and model, and `Y` copies it.
+
+</details>
+
+<details>
+<summary><b>Branches agents make</b></summary>
+
+<br>
+
+- **Bridge:** a `⑂` line lists them with their PR or push state (`⑂ feat/x-tests #91 ✓ · spike/y ↑2 local`). The Git pane shows who made each branch and when. A worktree created inside another (`.claude/worktrees/…`) is drawn as a `↳` sub-lane under its parent.
 - **Agents:** each pane shows `on <branch> · ⑂ …` and logs `⑂ new branch …`.
-- **PRs:** a PR from such a branch shows `⑂ branch ← worktree` and the agent
-  that made it, and is listed even when you didn't open it.
+- **PRs:** a PR from such a branch shows `⑂ branch ← worktree` and the agent that made it, and is listed even if you didn't open it.
 
-Set `ONET_NOTIFY=off` to silence desktop notifications (tests always are).
+</details>
 
-### How agents report in
+<details>
+<summary><b>Notifications</b></summary>
 
-Claude Code reports through **hooks**. When One Tree starts Claude in a worktree it
-writes its hooks to that worktree's `.claude/settings.local.json` and adds the file to
-`.git/info/exclude`. To also see Claude sessions you start yourself, install the
-hooks once for all projects:
+<br>
 
-```sh
-onet install-hooks --global   # writes ~/.claude/settings.json
-onet install-hooks [path]     # or just one worktree
+Desktop notifications fire when an agent waits on you, and, if you choose in Settings, when checks fail, a review is requested, a new conflict appears or a branch is pushed. Set `ONET_NOTIFY=off` to silence them all.
+
+</details>
+
+<details>
+<summary><b>Command line</b></summary>
+
+<br>
+
+```text
+onet [-C dir]                 open the TUI; inside a repository (or -C dir), add it too
+onet add <dir>...             add repositories
+onet remove <dir>...          stop watching repositories (nothing on disk is touched)
+onet repos                    list repositories
+onet install-hooks [--global | <worktree>]
+onet emit                     forward NDJSON events from stdin to the running TUI
+onet hook · onet codex-notify hook entry points (called by the agents)
+onet version
 ```
 
-When One Tree is not running the hooks do nothing and Claude behaves as usual.
+</details>
 
-One Tree only watches. The hooks report what each agent does and return at once;
-they never approve, deny or hold a tool call, so Claude Code's own permission
-settings and prompts stay in charge. Each agent shows one of:
+<details>
+<summary><b>Files and configuration</b></summary>
 
-- `● WORKING` running a tool or thinking
-- `◈ WAITING` asking you something in its own terminal (a permission prompt, a
-  question): `⏎` attaches so you can answer
-- `○ IDLE` its turn is over
+<br>
 
-Token use, cost, context and history come from Claude's transcripts in
-`~/.claude/projects`.
-
-Codex is tracked from its rollout files in `~/.codex/sessions`, and through its
-`notify` hook when One Tree starts it.
-
-### GitHub
-
-One Tree uses the token from `gh auth token`. Polling uses ETags, so an unchanged poll
-does not count against the 5,000 requests/hour limit. Pull requests come from
-GraphQL and Actions runs, jobs and logs from REST.
-
-## Files
-
-| | |
+| Path | |
 |---|---|
-| `~/.config/onet/config.toml` | settings and the onboarded `repos` (the `,` screen and `a` write it); per-repo overrides in `<repo>/.onet.toml` |
-| `~/.onet/onet.sock` | the socket hooks talk to |
+| `~/.config/onet/config.toml` | settings and the `repos` list (the `,` screen writes it). Per-repo overrides go in `<repo>/.onet.toml` |
+| `~/.onet/onet.sock` | the socket hooks report to |
 | `~/.onet/events.ndjson` | every event, appended (rotates at 20 MB) |
-| `~/.onet/state.json` | agents One Tree started, so it finds them again after a restart |
+| `~/.onet/state.json` | agents One Tree started, and each worktree's terminal theme |
 
-`ONET_HOME`, `ONET_SOCK` and `ONET_CONFIG` override these paths.
-`onet emit` forwards NDJSON events from stdin, so scripts can post to the event stream.
+`ONET_HOME`, `ONET_SOCK` and `ONET_CONFIG` override these paths. Model prices for the cost column are built in, and can be overridden under `[pricing."<model-prefix>"]` with `input`, `output`, `cache_read`, `cache_write` (USD per million tokens) and `context`.
 
-Model prices for the cost column are built in, and can be overridden under
-`[pricing."<model-prefix>"]` with `input`, `output`, `cache_read`, `cache_write`
-(USD per million tokens) and `context`.
+</details>
 
-## Known limits
+<details>
+<summary><b>Known limits</b></summary>
 
-- **In-progress CI logs:** GitHub only serves job logs once a job finishes, so the
-  running job shows its steps and timing, and `o` opens the live log on GitHub.
-- **Flaky detection** works per run: it counts how often the same workflow failed on
-  the base branch recently, not individual tests.
-- **Git state** is polled every 5 seconds and right after an agent edits, writes or runs
-  a command. Remotes are fetched every 90 seconds.
-- **The built-in pane** hands the whole terminal to the agent until it exits; it is
-  not a split inside One Tree.
+<br>
 
-## Develop
+- **In-progress CI logs:** GitHub only serves a job's log once the job finishes, so a running job shows its steps and timing, and `o` opens the live log on GitHub.
+- **Flaky detection** works per run: it counts how often the same workflow failed on the base branch recently, not individual tests.
+- **Live state** needs hooks, which only Claude Code and Codex provide. Other CLIs launch and get git, PR and CI tracking.
+- **Terminal colors** apply to windows One Tree opens. Windows that are already open keep theirs, though tmux panes change immediately. CLIs that set their own window title (like Claude Code) replace One Tree's.
+- **The built-in pane** hands the whole terminal to the agent until it exits; it isn't a split inside One Tree.
+- **Platforms:** macOS and Linux.
+
+</details>
+
+<details>
+<summary><b>Coming from deckhand</b></summary>
+
+<br>
+
+One Tree used to be called deckhand. Opening `onet` once moves an existing install over: `~/.deckhand` → `~/.onet`, `~/.config/deckhand` → `~/.config/onet`, the Claude Code hooks in your worktrees, and the tmux session. A repository's `.deckhand.toml` and `.deckhand/setup.sh` are still read.
+
+</details>
+
+---
+
+## 🛠️ Develop
 
 ```sh
-go test ./...                                   # includes a render check of every screen, size and theme
-ONET_DUMP=/tmp/dh go test ./internal/ui -run TestDump   # writes each screen as text
+go test ./...                                         # includes a render check of every screen, size and theme
+ONET_DUMP=/tmp/onet go test ./internal/ui -run TestDump   # writes each screen as text
 ```
 
-## Screens
+Written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lip Gloss](https://github.com/charmbracelet/lipgloss). The product spec is [`design/HANDOFF.md`](design/HANDOFF.md), and the screen mockups are `design/*.dc.html`.
 
-| | |
-|---|---|
-| 1 · Bridge | worktree lanes, the selected agent's live activity and state, git + GitHub status, conflict radar |
-| 2 · Agents | every live agent session at once |
-| 3 · PRs | pull requests, conflict detail, hand-off to an agent |
-| 4 · CI | GitHub Actions runs, the running pipeline, failures and flaky tests |
-| n · New worktree | branch, path, provider; task / setup are optional |
-| , · Settings | worktree root dir, providers, GitHub, themes |
-
-Five themes: amber, green, ice, paper (light) and spectrum, where every function has its own color.
+<p align="center"><sub>◈ one tree · many branches · every agent in sight ◈</sub></p>

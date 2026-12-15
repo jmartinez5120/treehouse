@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Without worktrees, agents collide in one checkout; with worktrees, each agent has its own folder and branch">
+  <style>
+    text { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+    .h { font-size: 15px; font-weight: 800; letter-spacing: 3px; }
+    .t { font-size: 14px; fill: #D8DEE9; }
+    .d { font-size: 13px; fill: #8A93A6; }
+    .ag { font-size: 13px; font-weight: 700; fill: #0E0F13; }
+    .bad { animation: flash 1.6s steps(1) infinite; }
+    .shake { animation: shake .35s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .flow { stroke-dasharray: 3 9; animation: flow 1s linear infinite; }
+    .ok { opacity: 0; animation: pop 3.6s ease-out infinite; }
+    @keyframes flash { 50% { opacity: .15; } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+    @keyframes flow { to { stroke-dashoffset: -12; } }
+    @keyframes pop { 0%,40% { opacity: 0; } 55%,100% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .bad, .shake, .flow { animation: none; } .ok { opacity: 1; animation: none; } }
+  </style>
+  <rect width="1280" height="380" rx="18" fill="#0E0F13" stroke="#2D3240"/>
+  <line x1="640" y1="40" x2="640" y2="340" stroke="#2D3240" stroke-dasharray="4 6"/>
+
+  <!-- WITHOUT -->
+  <text x="48" y="54" class="h" fill="#FC8181">✗ ONE CHECKOUT, MANY AGENTS</text>
+  <g fill="none" stroke-width="2.5">
+    <path class="flow" stroke="#FF7A1A" d="M110 120 C180 120 200 200 260 205"/>
+    <path class="flow" stroke="#18DCFF" d="M110 205 H260"/>
+    <path class="flow" stroke="#B48CFF" d="M110 290 C180 290 200 210 260 215"/>
+  </g>
+  <g><rect x="40" y="104" width="72" height="32" rx="8" fill="#FF7A1A"/><text x="76" y="125" text-anchor="middle" class="ag">claude</text></g>
+  <g><rect x="40" y="189" width="72" height="32" rx="8" fill="#18DCFF"/><text x="76" y="210" text-anchor="middle" class="ag">codex</text></g>
+  <g><rect x="40" y="274" width="72" height="32" rx="8" fill="#B48CFF"/><text x="76" y="295" text-anchor="middle" class="ag">gemini</text></g>
+  <g class="shake">
+    <rect x="262" y="160" width="150" height="96" rx="10" fill="#14161C" stroke="#FC8181" stroke-width="2"/>
+    <text x="337" y="196" text-anchor="middle" class="t">~/repo</text>
+    <text x="337" y="222" text-anchor="middle" class="d">one branch</text>
+    <text x="337" y="240" text-anchor="middle" class="d">one index</text>
+  </g>
+  <g class="bad">
+    <text x="440" y="130" class="t" fill="#FC8181">✗ edits overwrite edits</text>
+    <text x="440" y="170" class="t">✗ branch switched mid-task</text>
+    <text x="440" y="210" class="t">✗ tests see half-done code</text>
+    <text x="440" y="250" class="t">✗ stash · switch · pray</text>
+    <text x="440" y="290" class="t">✗ one agent at a time</text>
+  </g>
+
+  <!-- WITH -->
+  <text x="688" y="54" class="h" fill="#68D391">✓ ONE WORKTREE PER AGENT</text>
+  <g fill="none" stroke-width="2.5">
+    <path class="flow" stroke="#FF7A1A" d="M790 120 H880"/>
+    <path class="flow" stroke="#18DCFF" d="M790 205 H880"/>
+    <path class="flow" stroke="#B48CFF" d="M790 290 H880"/>
+  </g>
+  <g><rect x="718" y="104" width="72" height="32" rx="8" fill="#FF7A1A"/><text x="754" y="125" text-anchor="middle" class="ag">claude</text></g>
+  <g><rect x="718" y="189" width="72" height="32" rx="8" fill="#18DCFF"/><text x="754" y="210" text-anchor="middle" class="ag">codex</text></g>
+  <g><rect x="718" y="274" width="72" height="32" rx="8" fill="#B48CFF"/><text x="754" y="295" text-anchor="middle" class="ag">gemini</text></g>
+  <g>
+    <rect x="882" y="98" width="200" height="44" rx="10" fill="#2A0F24" stroke="#FF7A1A"/>
+    <text x="898" y="118" class="t">wt/feat-auth</text><text x="898" y="134" class="d">feat/auth</text>
+    <rect x="882" y="183" width="200" height="44" rx="10" fill="#001E33" stroke="#18DCFF"/>
+    <text x="898" y="203" class="t">wt/fix-race</text><text x="898" y="219" class="d">fix/race</text>
+    <rect x="882" y="268" width="200" height="44" rx="10" fill="#251038" stroke="#B48CFF"/>
+    <text x="898" y="288" class="t">wt/spike-cache</text><text x="898" y="304" class="d">spike/cache</text>
+  </g>
+  <g class="ok" style="animation-delay:0s"><text x="1100" y="126" class="t" fill="#68D391">● PR #412</text></g>
+  <g class="ok" style="animation-delay:.4s"><text x="1100" y="211" class="t" fill="#68D391">● PR #413</text></g>
+  <g class="ok" style="animation-delay:.8s"><text x="1100" y="296" class="t" fill="#68D391">● PR #414</text></g>
+  <text x="688" y="350" class="d">one .git · shared objects · separate folders, branches, indexes</text>
+</svg>

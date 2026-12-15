@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1298 540" width="1298" height="540" role="img" aria-label="34 terminal themes">
+<style>
+text{font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+.n{font-size:13px;font-weight:800}.p{font-size:12px}.k{font-size:13px;font-weight:800;letter-spacing:2px;fill:#8A93A6}
+.c{opacity:0;animation:in .5s ease-out forwards}
+.cur{animation:blink 1s steps(1) infinite}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.c{opacity:1;animation:none}.cur{animation:none}}
+</style>
+<rect width="1298" height="540" rx="18" fill="#0E0F13" stroke="#2D3240"/>
+<text x="36" y="44" class="k">34 TERMINAL THEMES · SCI-FI · AI · DEV TOOLS · ONE PER WORKTREE</text>
+<g class="c" style="animation-delay:0.00s">
+<rect x="36" y="70" width="196" height="64" rx="9" fill="#00240E" stroke="#0B4A20"/>
+<rect x="36" y="78" width="4" height="48" rx="2" fill="#00FF41"/>
+<text x="52" y="95" class="n" fill="#00FF41">Matrix</text>
+<text x="52" y="118" class="p" fill="#C8FACC"><tspan fill="#00FF41">❯ </tspan>claude · opus <tspan class="cur" fill="#00FF41">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.06s">
+<rect x="242" y="70" width="196" height="64" rx="9" fill="#2A0F24" stroke="#4D1C40"/>
+<rect x="242" y="78" width="4" height="48" rx="2" fill="#FF7A1A"/>
+<text x="258" y="95" class="n" fill="#FF7A1A">Blade Runner</text>
+<text x="258" y="118" class="p" fill="#F8DCE8"><tspan fill="#FF7A1A">❯ </tspan>claude · opus <tspan class="cur" fill="#FF7A1A">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.12s">
+<rect x="448" y="70" width="196" height="64" rx="9" fill="#001E33" stroke="#003F66"/>
+<rect x="448" y="78" width="4" height="48" rx="2" fill="#18DCFF"/>
+<text x="464" y="95" class="n" fill="#18DCFF">Tron</text>
+<text x="464" y="118" class="p" fill="#D2F6FF"><tspan fill="#18DCFF">❯ </tspan>claude · opus <tspan class="cur" fill="#18DCFF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.18s">
+<rect x="654" y="70" width="196" height="64" rx="9" fill="#2E1A08" stroke="#4F3212"/>
+<rect x="654" y="78" width="4" height="48" rx="2" fill="#E8913A"/>
+<text x="670" y="95" class="n" fill="#E8913A">Dune</text>
+<text x="670" y="118" class="p" fill="#F2DFB8"><tspan fill="#E8913A">❯ </tspan>claude · opus <tspan class="cur" fill="#E8913A">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.24s">
+<rect x="860" y="70" width="196" height="64" rx="9" fill="#2E0505" stroke="#551010"/>
+<rect x="860" y="78" width="4" height="48" rx="2" fill="#FF3B30"/>
+<text x="876" y="95" class="n" fill="#FF3B30">HAL 9000</text>
+<text x="876" y="118" class="p" fill="#F2DADA"><tspan fill="#FF3B30">❯ </tspan>claude · opus <tspan class="cur" fill="#FF3B30">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.30s">
+<rect x="1066" y="70" width="196" height="64" rx="9" fill="#0E1630" stroke="#22305A"/>
+<rect x="1066" y="78" width="4" height="48" rx="2" fill="#F2B34C"/>
+<text x="1082" y="95" class="n" fill="#F2B34C">Interstellar</text>
+<text x="1082" y="118" class="p" fill="#DCE2F0"><tspan fill="#F2B34C">❯ </tspan>claude · opus <tspan class="cur" fill="#F2B34C">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.36s">
+<rect x="36" y="144" width="196" height="64" rx="9" fill="#06261E" stroke="#0F4436"/>
+<rect x="36" y="152" width="4" height="48" rx="2" fill="#7FE3C4"/>
+<text x="52" y="169" class="n" fill="#7FE3C4">Nostromo</text>
+<text x="52" y="192" class="p" fill="#CBEFDD"><tspan fill="#7FE3C4">❯ </tspan>claude · opus <tspan class="cur" fill="#7FE3C4">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.42s">
+<rect x="242" y="144" width="196" height="64" rx="9" fill="#251038" stroke="#40225E"/>
+<rect x="242" y="152" width="4" height="48" rx="2" fill="#B48CFF"/>
+<text x="258" y="169" class="n" fill="#B48CFF">Ghost in the Shell</text>
+<text x="258" y="192" class="p" fill="#E6DCFA"><tspan fill="#B48CFF">❯ </tspan>claude · opus <tspan class="cur" fill="#B48CFF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.48s">
+<rect x="448" y="144" width="196" height="64" rx="9" fill="#3A1420" stroke="#5E2434"/>
+<rect x="448" y="152" width="4" height="48" rx="2" fill="#FF8A70"/>
+<text x="464" y="169" class="n" fill="#FF8A70">Her</text>
+<text x="464" y="192" class="p" fill="#FCE0DA"><tspan fill="#FF8A70">❯ </tspan>claude · opus <tspan class="cur" fill="#FF8A70">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.54s">
+<rect x="654" y="144" width="196" height="64" rx="9" fill="#1A232C" stroke="#2E3C4A"/>
+<rect x="654" y="152" width="4" height="48" rx="2" fill="#A9C7DA"/>
+<text x="670" y="169" class="n" fill="#A9C7DA">Ex Machina</text>
+<text x="670" y="192" class="p" fill="#E6EBEF"><tspan fill="#A9C7DA">❯ </tspan>claude · opus <tspan class="cur" fill="#A9C7DA">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.60s">
+<rect x="860" y="144" width="196" height="64" rx="9" fill="#2B0A14" stroke="#4E1426"/>
+<rect x="860" y="152" width="4" height="48" rx="2" fill="#FF2E63"/>
+<text x="876" y="169" class="n" fill="#FF2E63">Akira</text>
+<text x="876" y="192" class="p" fill="#F6D8E0"><tspan fill="#FF2E63">❯ </tspan>claude · opus <tspan class="cur" fill="#FF2E63">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.66s">
+<rect x="1066" y="144" width="196" height="64" rx="9" fill="#24231D" stroke="#3E3C32"/>
+<rect x="1066" y="152" width="4" height="48" rx="2" fill="#D9D2B6"/>
+<text x="1082" y="169" class="n" fill="#D9D2B6">Arrival</text>
+<text x="1082" y="192" class="p" fill="#E8E4D8"><tspan fill="#D9D2B6">❯ </tspan>claude · opus <tspan class="cur" fill="#D9D2B6">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.72s">
+<rect x="36" y="218" width="196" height="64" rx="9" fill="#1B0E3D" stroke="#311C66"/>
+<rect x="36" y="226" width="4" height="48" rx="2" fill="#8B5CF6"/>
+<text x="52" y="243" class="n" fill="#8B5CF6">Neural Net</text>
+<text x="52" y="266" class="p" fill="#DED8FF"><tspan fill="#8B5CF6">❯ </tspan>claude · opus <tspan class="cur" fill="#8B5CF6">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.78s">
+<rect x="242" y="218" width="196" height="64" rx="9" fill="#061A4A" stroke="#123080"/>
+<rect x="242" y="226" width="4" height="48" rx="2" fill="#4D82FF"/>
+<text x="258" y="243" class="n" fill="#4D82FF">Deep Blue</text>
+<text x="258" y="266" class="p" fill="#D6E0FF"><tspan fill="#4D82FF">❯ </tspan>claude · opus <tspan class="cur" fill="#4D82FF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.84s">
+<rect x="448" y="218" width="196" height="64" rx="9" fill="#2B2115" stroke="#4A3A24"/>
+<rect x="448" y="226" width="4" height="48" rx="2" fill="#E3B566"/>
+<text x="464" y="243" class="n" fill="#E3B566">AlphaGo</text>
+<text x="464" y="266" class="p" fill="#F0E6D2"><tspan fill="#E3B566">❯ </tspan>claude · opus <tspan class="cur" fill="#E3B566">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.90s">
+<rect x="654" y="218" width="196" height="64" rx="9" fill="#04282A" stroke="#0A4A4C"/>
+<rect x="654" y="226" width="4" height="48" rx="2" fill="#2DD4BF"/>
+<text x="670" y="243" class="n" fill="#2DD4BF">Transformer</text>
+<text x="670" y="266" class="p" fill="#D1F4EF"><tspan fill="#2DD4BF">❯ </tspan>claude · opus <tspan class="cur" fill="#2DD4BF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:0.96s">
+<rect x="860" y="218" width="196" height="64" rx="9" fill="#2A1810" stroke="#4A2A1A"/>
+<rect x="860" y="226" width="4" height="48" rx="2" fill="#D97757"/>
+<text x="876" y="243" class="n" fill="#D97757">Claude</text>
+<text x="876" y="266" class="p" fill="#F2E3D5"><tspan fill="#D97757">❯ </tspan>claude · opus <tspan class="cur" fill="#D97757">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.02s">
+<rect x="1066" y="218" width="196" height="64" rx="9" fill="#1C1533" stroke="#35285E"/>
+<rect x="1066" y="226" width="4" height="48" rx="2" fill="#C297FF"/>
+<text x="1082" y="243" class="n" fill="#C297FF">Copilot</text>
+<text x="1082" y="266" class="p" fill="#E8E1FF"><tspan fill="#C297FF">❯ </tspan>claude · opus <tspan class="cur" fill="#C297FF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.08s">
+<rect x="36" y="292" width="196" height="64" rx="9" fill="#2B2C36" stroke="#40414F"/>
+<rect x="36" y="300" width="4" height="48" rx="2" fill="#10A37F"/>
+<text x="52" y="317" class="n" fill="#10A37F">Codex</text>
+<text x="52" y="340" class="p" fill="#ECECF1"><tspan fill="#10A37F">❯ </tspan>claude · opus <tspan class="cur" fill="#10A37F">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.14s">
+<rect x="242" y="292" width="196" height="64" rx="9" fill="#162040" stroke="#26386A"/>
+<rect x="242" y="300" width="4" height="48" rx="2" fill="#8AB4F8"/>
+<text x="258" y="317" class="n" fill="#8AB4F8">Gemini</text>
+<text x="258" y="340" class="p" fill="#DCE6FF"><tspan fill="#8AB4F8">❯ </tspan>claude · opus <tspan class="cur" fill="#8AB4F8">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.20s">
+<rect x="448" y="292" width="196" height="64" rx="9" fill="#2A2610" stroke="#3D3918"/>
+<rect x="448" y="300" width="4" height="48" rx="2" fill="#FFD23F"/>
+<text x="464" y="317" class="n" fill="#FFD23F">Turing</text>
+<text x="464" y="340" class="p" fill="#EEEBDC"><tspan fill="#FFD23F">❯ </tspan>claude · opus <tspan class="cur" fill="#FFD23F">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.26s">
+<rect x="654" y="292" width="196" height="64" rx="9" fill="#25257A" stroke="#3E3EA8"/>
+<rect x="654" y="300" width="4" height="48" rx="2" fill="#A5A5FF"/>
+<text x="670" y="317" class="n" fill="#A5A5FF">Commodore 64</text>
+<text x="670" y="340" class="p" fill="#C4C4FF"><tspan fill="#A5A5FF">❯ </tspan>claude · opus <tspan class="cur" fill="#A5A5FF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.32s">
+<rect x="860" y="292" width="196" height="64" rx="9" fill="#1F1400" stroke="#3D2A05"/>
+<rect x="860" y="300" width="4" height="48" rx="2" fill="#FFB000"/>
+<text x="876" y="317" class="n" fill="#FFB000">VT100</text>
+<text x="876" y="340" class="p" fill="#FFC14D"><tspan fill="#FFB000">❯ </tspan>claude · opus <tspan class="cur" fill="#FFB000">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.38s">
+<rect x="1066" y="292" width="196" height="64" rx="9" fill="#002B36" stroke="#073642"/>
+<rect x="1066" y="300" width="4" height="48" rx="2" fill="#B58900"/>
+<text x="1082" y="317" class="n" fill="#B58900">Solarized</text>
+<text x="1082" y="340" class="p" fill="#EEE8D5"><tspan fill="#B58900">❯ </tspan>claude · opus <tspan class="cur" fill="#B58900">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.44s">
+<rect x="36" y="366" width="196" height="64" rx="9" fill="#003B3B" stroke="#0A5A5A"/>
+<rect x="36" y="374" width="4" height="48" rx="2" fill="#5FD7D7"/>
+<text x="52" y="391" class="n" fill="#5FD7D7">Windows 95</text>
+<text x="52" y="414" class="p" fill="#E0F2F2"><tspan fill="#5FD7D7">❯ </tspan>claude · opus <tspan class="cur" fill="#5FD7D7">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.50s">
+<rect x="242" y="366" width="196" height="64" rx="9" fill="#1B2838" stroke="#264F78"/>
+<rect x="242" y="374" width="4" height="48" rx="2" fill="#3794FF"/>
+<text x="258" y="391" class="n" fill="#3794FF">VS Code</text>
+<text x="258" y="414" class="p" fill="#D9DEE5"><tspan fill="#3794FF">❯ </tspan>claude · opus <tspan class="cur" fill="#3794FF">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.56s">
+<rect x="448" y="366" width="196" height="64" rx="9" fill="#22272E" stroke="#2D4A36"/>
+<rect x="448" y="374" width="4" height="48" rx="2" fill="#3FB950"/>
+<text x="464" y="391" class="n" fill="#3FB950">GitHub</text>
+<text x="464" y="414" class="p" fill="#CDD9E5"><tspan fill="#3FB950">❯ </tspan>claude · opus <tspan class="cur" fill="#3FB950">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.62s">
+<rect x="654" y="366" width="196" height="64" rx="9" fill="#2B2B2B" stroke="#214283"/>
+<rect x="654" y="374" width="4" height="48" rx="2" fill="#CC7832"/>
+<text x="670" y="391" class="n" fill="#CC7832">Darcula</text>
+<text x="670" y="414" class="p" fill="#D2DAE2"><tspan fill="#CC7832">❯ </tspan>claude · opus <tspan class="cur" fill="#CC7832">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.68s">
+<rect x="860" y="366" width="196" height="64" rx="9" fill="#282A36" stroke="#44475A"/>
+<rect x="860" y="374" width="4" height="48" rx="2" fill="#FF79C6"/>
+<text x="876" y="391" class="n" fill="#FF79C6">Dracula</text>
+<text x="876" y="414" class="p" fill="#F8F8F2"><tspan fill="#FF79C6">❯ </tspan>claude · opus <tspan class="cur" fill="#FF79C6">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.74s">
+<rect x="1066" y="366" width="196" height="64" rx="9" fill="#2E3440" stroke="#434C5E"/>
+<rect x="1066" y="374" width="4" height="48" rx="2" fill="#88C0D0"/>
+<text x="1082" y="391" class="n" fill="#88C0D0">Nord</text>
+<text x="1082" y="414" class="p" fill="#ECEFF4"><tspan fill="#88C0D0">❯ </tspan>claude · opus <tspan class="cur" fill="#88C0D0">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.80s">
+<rect x="36" y="440" width="196" height="64" rx="9" fill="#272822" stroke="#49483E"/>
+<rect x="36" y="448" width="4" height="48" rx="2" fill="#A6E22E"/>
+<text x="52" y="465" class="n" fill="#A6E22E">Monokai</text>
+<text x="52" y="488" class="p" fill="#F8F8F2"><tspan fill="#A6E22E">❯ </tspan>claude · opus <tspan class="cur" fill="#A6E22E">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.86s">
+<rect x="242" y="440" width="196" height="64" rx="9" fill="#24242B" stroke="#3F3F4E"/>
+<rect x="242" y="448" width="4" height="48" rx="2" fill="#FC5FA3"/>
+<text x="258" y="465" class="n" fill="#FC5FA3">Xcode</text>
+<text x="258" y="488" class="p" fill="#E4E4E8"><tspan fill="#FC5FA3">❯ </tspan>claude · opus <tspan class="cur" fill="#FC5FA3">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.92s">
+<rect x="448" y="440" width="196" height="64" rx="9" fill="#303841" stroke="#4E5A65"/>
+<rect x="448" y="448" width="4" height="48" rx="2" fill="#F9AE58"/>
+<text x="464" y="465" class="n" fill="#F9AE58">Sublime Text</text>
+<text x="464" y="488" class="p" fill="#E6EBEF"><tspan fill="#F9AE58">❯ </tspan>claude · opus <tspan class="cur" fill="#F9AE58">▌</tspan></text>
+</g>
+<g class="c" style="animation-delay:1.98s">
+<rect x="654" y="440" width="196" height="64" rx="9" fill="#0F380F" stroke="#306230"/>
+<rect x="654" y="448" width="4" height="48" rx="2" fill="#8BAC0F"/>
+<text x="670" y="465" class="n" fill="#8BAC0F">Game Boy</text>
+<text x="670" y="488" class="p" fill="#CADC9F"><tspan fill="#8BAC0F">❯ </tspan>claude · opus <tspan class="cur" fill="#8BAC0F">▌</tspan></text>
+</g>
+</svg>
