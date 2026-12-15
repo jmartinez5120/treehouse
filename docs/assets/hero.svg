@@ -48,7 +48,7 @@
 
     <!-- wordmark -->
     <text x="64" y="92" class="dim">◈ MISSION CONTROL FOR AI CODING AGENTS</text>
-    <text x="58" y="182" class="title" fill="url(#tg)" filter="url(#neon)">ONE TREE</text>
+    <text x="58" y="182" class="title" fill="url(#tg)" filter="url(#neon)">1-TREE</text>
     <text x="64" y="228" class="sub">Run a fleet of agents in parallel git worktrees,</text>
     <text x="64" y="256" class="sub">across every repository, and see all of them at once.</text>
     <text x="64" y="322" font-size="22" fill="#4FD1C5">❯ <tspan fill="#D8DEE9">onet</tspan><tspan class="blink" fill="#4FD1C5">▌</tspan></text>
