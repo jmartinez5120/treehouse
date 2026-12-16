@@ -199,14 +199,27 @@ func (m *Model) paneWorktrees(w, h int) []string {
 		first = sel - visible + 1
 	}
 	var rows []Row
+	guides := treeGuides(ls)
 	for i := first; i < len(ls) && i < first+visible; i++ {
+		g := guides[i]
 		bar, hasBar := m.laneBar(ls[i])
-		lane := m.laneRows(ls[i], i == sel, inner-btoi(hasBar))
+		lane := m.laneRows(ls[i], i == sel, inner-btoi(hasBar)-width(g.first), g.nested)
 		for k := range lane {
 			lane[k].Z = zf("wt", i)
 			if hasBar {
 				lane[k].S = append([]Seg{bar}, lane[k].S...)
 			}
+			if g.first != "" {
+				pre := g.rest
+				if k == 0 {
+					pre = g.first
+				}
+				lane[k].S = append([]Seg{s(pre, theme.Dim)}, lane[k].S...)
+			}
+		}
+		if g.above != "" && len(rows) > 0 {
+			// The gap over a sub-worktree carries its parent's line down to it.
+			rows[len(rows)-1] = row(s(g.above, theme.Dim))
 		}
 		rows = append(rows, lane...)
 		rows = append(rows, blank())
@@ -242,7 +255,7 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	return m.r.pane(w, h, theme.BWT, title, rows, theme.BG)
 }
 
-func (m *Model) laneRowsBase(wt *WT, selected bool, inner int) []Row {
+func (m *Model) laneRowsBase(wt *WT, selected bool, inner int, nested bool) []Row {
 	bg := theme.None
 	if selected {
 		bg = theme.Sel
@@ -261,8 +274,8 @@ func (m *Model) laneRowsBase(wt *WT, selected bool, inner int) []Row {
 		// Several repositories: say which one, since branch names repeat.
 		title = append(title, sb(wt.R.repo.Name, m.repoTok(wt.R)), s(" ", theme.FG))
 	}
-	if wt.Parent != "" {
-		title = append(title, s("↳ ", theme.Agent)) // a sub-worktree, under its parent
+	if wt.Parent != "" && !nested {
+		title = append(title, s("↳ ", theme.Agent)) // a sub-worktree whose parent is filtered out
 	}
 	title = append(title, sb(name, nameTok))
 	r1 := Row{S: title, BG: bg, Right: m.badge(m.laneState(wt))}
@@ -303,10 +316,75 @@ func (m *Model) laneRowsBase(wt *WT, selected bool, inner int) []Row {
 	return []Row{r1, r2, r3, m.activityRow(wt, sess, bg)}
 }
 
+// laneGuide is the tree drawing left of a lane listed under its parent:
+// first goes on its title row, rest on its other rows, above on the blank
+// row over it.
+type laneGuide struct {
+	first, rest, above string
+	nested             bool
+}
+
+// treeGuides draws sub-worktrees as a tree under their parent lanes,
+// which orderWithChildren has already put right after them:
+//
+//	main
+//	│
+//	├─ child
+//	│  …
+//	│
+//	└─ last child
+//	   └─ grandchild
+func treeGuides(ls []*WT) []laneGuide {
+	at := map[string]int{}
+	for i, w := range ls {
+		at[w.Path] = i
+	}
+	parent := func(i int) int {
+		if p, ok := at[ls[i].Parent]; ok && ls[i].Parent != "" && p < i {
+			return p
+		}
+		return -1
+	}
+	// last[i]: no later lane has the same parent, so no line goes on past it.
+	last := make([]bool, len(ls))
+	for i := range ls {
+		last[i] = true
+		for j := i + 1; j < len(ls); j++ {
+			if parent(j) == parent(i) && parent(i) >= 0 {
+				last[i] = false
+				break
+			}
+		}
+	}
+	out := make([]laneGuide, len(ls))
+	for i := range ls {
+		if parent(i) < 0 {
+			continue
+		}
+		// Columns for the ancestors above the parent level, outermost first.
+		var outer string
+		for a := parent(i); parent(a) >= 0; a = parent(a) {
+			if last[a] {
+				outer = "   " + outer
+			} else {
+				outer = "│  " + outer
+			}
+		}
+		g := laneGuide{nested: true, above: outer + "│"}
+		if last[i] {
+			g.first, g.rest = outer+"└─ ", outer+"   "
+		} else {
+			g.first, g.rest = outer+"├─ ", outer+"│  "
+		}
+		out[i] = g
+	}
+	return out
+}
+
 // laneRows is a lane: its rows, plus a ⑂ line for the branches agents made
 // in it and, for a sub-worktree, where it came from.
-func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
-	rows := m.laneRowsBase(wt, selected, inner)
+func (m *Model) laneRows(wt *WT, selected bool, inner int, nested bool) []Row {
+	rows := m.laneRowsBase(wt, selected, inner, nested)
 	bg := theme.None
 	if selected {
 		bg = theme.Sel
@@ -314,7 +392,7 @@ func (m *Model) laneRows(wt *WT, selected bool, inner int) []Row {
 	if side := m.sideSummary(wt, inner); side != nil {
 		rows = append(rows, Row{S: side, BG: bg})
 	}
-	if wt.Parent != "" {
+	if wt.Parent != "" && !nested { // nested lanes show it with tree lines
 		if p := m.wtByPath(wt.Parent); p != nil {
 			rows = append(rows, Row{S: []Seg{s("↳ sub-worktree of ", theme.Dim), s(firstNonEmpty(p.Branch, filepath.Base(p.Path)), theme.Agent)}, BG: bg})
 		}
@@ -453,19 +531,19 @@ func tagFor(ev event.Event) (string, theme.Tok, bool) {
 	case event.Read:
 		return "READ", theme.Info, false
 	case event.Think:
-		return "THINK", theme.Dim, false
+		return "THINK", theme.Agent, false
 	case event.Edit:
 		return "EDIT", theme.Edit, false
 	case event.Write:
 		return "WRITE", theme.Edit, false
 	case event.Bash:
-		return "BASH", theme.Bash, false
+		return "BASH", theme.Approve, false
 	case event.Hook:
 		return "HOOK", theme.Warn, false
 	case event.Wait:
 		return "WAIT", theme.Err, true
 	case event.Error:
-		return "ERROR", theme.Err, false
+		return "ERROR", theme.Err, true
 	case event.Git:
 		return "GIT", theme.Git, false
 	case event.GH:
@@ -476,45 +554,153 @@ func tagFor(ev event.Event) (string, theme.Tok, bool) {
 	return strings.ToUpper(ev.Kind), theme.Dim, false
 }
 
+// critical lines need the user now: an error, an agent waiting on input, a
+// command that failed. They show red with a blinking tag, and a ✗ or ◈ glyph so
+// the state never rests on color alone.
+func critical(ev event.Event) bool {
+	return ev.Kind == event.Error || ev.Kind == event.Wait || ev.Failed
+}
+
 // logDetail colors the detail part of a log line.
 func logDetail(ev event.Event) []Seg {
 	switch ev.Kind {
 	case event.Think:
+		if rest, ok := strings.CutPrefix(ev.Detail, "you: "); ok {
+			return []Seg{sb("you ", theme.Hi), s("› ", theme.Agent), s(rest, theme.FG)}
+		}
 		return []Seg{si(ev.Detail, theme.Dim)}
+	case event.Read:
+		return pathSegs(ev.Detail)
 	case event.Edit:
-		return []Seg{s(ev.Detail+" ", theme.FG), s(fmt.Sprintf("+%d", ev.Added), theme.OK), s(" ", theme.FG), s(fmt.Sprintf("−%d", ev.Removed), theme.Err)}
+		return append(pathSegs(ev.Detail), s(" ", theme.FG), s(fmt.Sprintf("+%d", ev.Added), theme.OK), s(" ", theme.FG), s(fmt.Sprintf("−%d", ev.Removed), theme.Err))
 	case event.Write:
-		return []Seg{s(ev.Detail+" ", theme.FG), s(fmt.Sprintf("+%d", ev.Added), theme.OK)}
+		return append(pathSegs(ev.Detail), s(" ", theme.FG), s(fmt.Sprintf("+%d", ev.Added), theme.OK))
 	case event.Bash:
-		if i := strings.Index(ev.Detail, " → "); i >= 0 {
-			out := ev.Detail[i+len(" → "):]
+		cmd, out, hasOut := strings.Cut(ev.Detail, " → ")
+		segs := shellSegs(cmd)
+		if hasOut {
 			tok := theme.FG
 			low := strings.ToLower(out)
-			switch {
-			case ev.Failed:
-				tok = theme.Err
-			case strings.Contains(low, "pass") || strings.HasPrefix(low, "ok") || strings.Contains(out, "✓"):
+			if strings.Contains(low, "pass") || strings.HasPrefix(low, "ok") || strings.Contains(out, "✓") {
 				tok = theme.OK
 			}
-			return []Seg{s(ev.Detail[:i]+" → ", theme.FG), s(out, tok)}
+			segs = append(segs, s(" → ", theme.Dim), s(out, tok))
 		}
-		return []Seg{s(ev.Detail, theme.FG)}
-	case event.Wait:
-		return []Seg{s(ev.Detail, theme.Hi)}
-	case event.Error:
-		return []Seg{s(ev.Detail, theme.Err)}
-	}
-	if ev.Failed {
-		return []Seg{s(ev.Detail, theme.Err)}
+		return segs
+	case event.Git:
+		return []Seg{s(ev.Detail, theme.Git)}
+	case event.GH, event.CI:
+		return []Seg{s(ev.Detail, theme.GH)}
+	case event.Hook:
+		return []Seg{s(ev.Detail, theme.Warn)}
 	}
 	return []Seg{s(ev.Detail, theme.FG)}
 }
 
+// pathSegs dims a path's folder so the file name stands out:
+// "internal/ui/" dim, "view.go" bright. Text after the path keeps FG.
+func pathSegs(d string) []Seg {
+	p, rest, _ := strings.Cut(d, " ")
+	var segs []Seg
+	if i := strings.LastIndex(p, "/"); i >= 0 && i < len(p)-1 {
+		segs = []Seg{s(p[:i+1], theme.Dim), s(p[i+1:], theme.Info)}
+	} else {
+		segs = []Seg{s(p, theme.Info)}
+	}
+	if rest != "" {
+		segs = append(segs, s(" "+rest, theme.FG))
+	}
+	return segs
+}
+
+// shellSegs colors a shell command like an editor would: programs bright,
+// flags, quoted strings, paths, variables and operators each in their own
+// token, so a long `cd … && sed … | grep …` line reads at a glance.
+func shellSegs(cmd string) []Seg {
+	var segs []Seg
+	head := true // the next word is a program name
+	for i := 0; i < len(cmd); {
+		c := cmd[i]
+		switch {
+		case c == ' ' || c == '\t':
+			j := i
+			for j < len(cmd) && (cmd[j] == ' ' || cmd[j] == '\t') {
+				j++
+			}
+			segs = append(segs, s(cmd[i:j], theme.FG))
+			i = j
+		case c == '\'' || c == '"':
+			j := strings.IndexByte(cmd[i+1:], c)
+			if j < 0 {
+				j = len(cmd)
+			} else {
+				j += i + 2
+			}
+			segs = append(segs, s(cmd[i:j], theme.OK))
+			i, head = j, false
+		case strings.ContainsRune("|&;<>()", rune(c)):
+			j := i
+			for j < len(cmd) && strings.ContainsRune("|&;<>()", rune(cmd[j])) {
+				j++
+			}
+			op := cmd[i:j]
+			segs = append(segs, sb(op, theme.Approve))
+			i = j
+			// A pipe or list operator starts a new command; a redirect's target does not.
+			head = !strings.ContainsAny(op, "<>")
+		default:
+			j := i
+			for j < len(cmd) && !strings.ContainsRune(" \t'\"|&;<>()", rune(cmd[j])) {
+				j++
+			}
+			w := cmd[i:j]
+			if j == i { // a lone quote char inside a word, e.g. it's
+				j, w = i+1, cmd[i:i+1]
+			}
+			segs = append(segs, wordSeg(w, head))
+			if head && !strings.Contains(w, "=") { // FOO=1 cmd: still waiting for cmd
+				head = false
+			}
+			i = j
+		}
+	}
+	return segs
+}
+
+func wordSeg(w string, head bool) Seg {
+	switch {
+	case head && strings.Contains(w, "="):
+		return s(w, theme.Edit)
+	case head:
+		return sb(w, theme.Hi)
+	case strings.HasPrefix(w, "-"):
+		return s(w, theme.Agent)
+	case strings.HasPrefix(w, "$"):
+		return s(w, theme.Edit)
+	case strings.ContainsAny(w, "/~") || strings.HasPrefix(w, "."):
+		return s(w, theme.WT)
+	}
+	return s(w, theme.FG)
+}
+
 func logRow(ev event.Event) Row {
+	ts := s(ev.TS.Local().Format("15:04:05")+"  ", theme.Dim)
+	if critical(ev) {
+		tag, _, _ := tagFor(ev)
+		if ev.Failed && ev.Kind != event.Error && ev.Kind != event.Wait {
+			tag = "FAIL"
+		}
+		glyph := "✗ "
+		if ev.Kind == event.Wait {
+			glyph = "◈ "
+		}
+		return row(ts,
+			Seg{T: glyph + fmt.Sprintf("%-6s ", tag), FG: theme.Err, BG: theme.None, B: true, K: true},
+			s(ev.Detail, theme.Err))
+	}
 	tag, tok, bold := tagFor(ev)
-	t := Seg{T: fmt.Sprintf("%-6s ", tag), FG: tok, BG: theme.None, B: bold}
-	segs := []Seg{s(ev.TS.Local().Format("15:04:05")+"  ", theme.Dim), t}
-	return row(append(segs, logDetail(ev)...)...)
+	t := Seg{T: fmt.Sprintf("  %-6s ", tag), FG: tok, BG: theme.None, B: bold}
+	return row(append([]Seg{ts, t}, logDetail(ev)...)...)
 }
 
 func (m *Model) paneAgent(w, h int) []string {

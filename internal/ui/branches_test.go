@@ -78,10 +78,17 @@ func TestAgentBranchesAreTracked(t *testing.T) {
 		}
 	}
 	out := checkFrame(t, m, "bridge")
-	for _, want := range []string{"⑂ feat/api-tests ↑1 local", "↳ agent/helper", "↳ sub-worktree of feat/api", "BRANCHES FROM THIS WORKTREE", "claude "} {
+	for _, want := range []string{"⑂ feat/api-tests ↑1 local", "BRANCHES FROM THIS WORKTREE", "claude "} {
 		if !strings.Contains(out, want) {
 			t.Errorf("Bridge is missing %q", want)
 		}
+	}
+	nested := false
+	for _, l := range strings.Split(out, "\n") {
+		nested = nested || strings.Contains(l, "└─ ") && strings.Contains(l, "agent/helper")
+	}
+	if !nested {
+		t.Error("the sub-worktree is not drawn nested under its parent")
 	}
 	if s := m.sessions["claude-code:s9"]; s == nil || !strings.Contains(logText(s), "⑂ new branch feat/api-tests") {
 		t.Error("the agent's log does not record the new branch")

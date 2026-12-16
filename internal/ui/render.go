@@ -21,6 +21,7 @@ type Seg struct {
 	BG theme.Tok // theme.None = row background
 	B  bool      // bold
 	I  bool      // italic
+	K  bool      // blink: critical log lines only
 	// Raw text is already styled (e.g. a text input's View); it is measured
 	// ANSI-aware and written as is.
 	Raw bool
@@ -91,6 +92,9 @@ func newR(th theme.Theme) *R { return &R{th: th, cache: map[string]lipgloss.Styl
 
 func (r *R) segStyle(x Seg, bg theme.Tok) lipgloss.Style {
 	st := r.style(x.FG, bg, x.B, x.I)
+	if x.K {
+		st = st.Blink(true)
+	}
 	if x.Hex != "" {
 		st = st.Foreground(lipgloss.Color(x.Hex))
 	}
