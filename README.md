@@ -7,6 +7,8 @@
   <img alt="macOS and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-terminal-63B3ED?style=for-the-badge&labelColor=0E0F13">
   <img alt="11 AI CLIs" src="https://img.shields.io/badge/AI%20CLIs-11-B794F6?style=for-the-badge&labelColor=0E0F13">
   <img alt="34 terminal themes" src="https://img.shields.io/badge/terminal%20themes-34-F6AD55?style=for-the-badge&labelColor=0E0F13">
+  <a href="https://github.com/jmartinez5120/treehouse/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jmartinez5120/treehouse?style=for-the-badge&color=68D391&labelColor=0E0F13"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-F6E05E?style=for-the-badge&labelColor=0E0F13"></a>
 </p>
 
 <p align="center">
@@ -16,7 +18,7 @@
 
 <p align="center">
   <a href="#-why-worktrees">Why worktrees</a> ·
-  <a href="#-what-one-tree-adds">Features</a> ·
+  <a href="#-what-treehouse-adds">Features</a> ·
   <a href="#-supported-ai-agents">AI agents</a> ·
   <a href="#-install">Install</a> ·
   <a href="#-quick-start">Quick start</a> ·
@@ -27,7 +29,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/assets/screen-bridge.svg" alt="The Bridge: every worktree, its agent's state, PR and CI at a glance" width="100%">
+  <img src="docs/assets/demo.gif" alt="Treehouse running three Claude Code agents: one waits for permission and jumps to the top, a failed test shows in red, the worktree menu, terminal themes, and the Agents screen" width="100%">
 </p>
 
 ---
@@ -157,7 +159,20 @@ Themes are handed out automatically, least used first, so neighbors always look 
 
 ## 📦 Install
 
-**Requirements:** Go 1.24+ and git 2.38+ (for `git merge-tree --write-tree`). **Recommended:** tmux, and the GitHub CLI signed in (`gh auth login`).
+**Requirements:** git 2.38+ (for `git merge-tree --write-tree`), on macOS or Linux. **Recommended:** tmux, and the GitHub CLI signed in (`gh auth login`).
+
+**Prebuilt binary** (no Go needed). Download it from [Releases](https://github.com/jmartinez5120/treehouse/releases/latest), or:
+
+```sh
+os=$(uname -s | tr A-Z a-z); arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+v=$(curl -fsSL https://api.github.com/repos/jmartinez5120/treehouse/releases/latest | sed -n 's/.*"tag_name": "v\(.*\)".*/\1/p')
+curl -fsSL "https://github.com/jmartinez5120/treehouse/releases/download/v$v/treehouse_${v}_${os}_${arch}.tar.gz" | tar -xz th
+mkdir -p ~/.local/bin && mv th ~/.local/bin/
+```
+
+On macOS, a binary downloaded through a browser is quarantined; clear it with `xattr -d com.apple.quarantine ~/.local/bin/th`.
+
+**With Go 1.24+:**
 
 ```sh
 go install github.com/jmartinez5120/treehouse/cmd/th@latest
@@ -345,8 +360,17 @@ Treehouse used to be called One Tree (command `onet`), and before that deckhand.
 ```sh
 go test ./...                                      # includes a render check of every screen, size and theme
 TH_DUMP=/tmp/th go test ./internal/ui -run TestDump # writes each screen as text
+docs/demo/record.sh                                 # re-records docs/assets/demo.gif (needs vhs)
 ```
 
+The demo is the real `th` binary in a throwaway HOME ([`docs/demo/setup.sh`](docs/demo/setup.sh)), with agents played by feeding Claude Code hook events to `th hook` ([`docs/demo/play.sh`](docs/demo/play.sh)).
+
+Releases: pushing a `v*` tag runs [GoReleaser](https://goreleaser.com) ([`.goreleaser.yaml`](.goreleaser.yaml)), which tests, builds macOS and Linux binaries for amd64 and arm64, and publishes them with checksums.
+
 Written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lip Gloss](https://github.com/charmbracelet/lipgloss). The product spec is [`design/HANDOFF.md`](design/HANDOFF.md), and the screen mockups are `design/*.dc.html`.
+
+## 📄 License
+
+[MIT](LICENSE) © jmartinez5120
 
 <p align="center"><sub>◈ one tree · many branches · every agent in sight ◈</sub></p>

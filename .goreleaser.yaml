@@ -1,0 +1,45 @@
+# Builds the th binaries for a GitHub release when a v* tag is pushed
+# (.github/workflows/release.yml). Try it locally: goreleaser release --snapshot --clean
+version: 2
+
+project_name: treehouse
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: th
+    main: ./cmd/th
+    binary: th
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - id: th
+    formats: [tar.gz]
+    # treehouse_0.1.0_darwin_arm64.tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE*
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+
+release:
+  github:
+    owner: jmartinez5120
+    name: treehouse
