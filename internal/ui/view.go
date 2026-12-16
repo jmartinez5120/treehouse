@@ -168,7 +168,7 @@ func (m *Model) footerKeys() ([]key, string) {
 	}
 	switch m.scr {
 	case scrAgents:
-		return []key{{"←↑↓→", "move"}, {"⏎", "actions"}, {"i", "message"}, {"s", "stop"}, {"R", "restart"}, {"l", "full log"}, {"z", "zoom pane"}, {"n", "new worktree"}, {"M", "select text"}, {"q", "quit"}}, "NORMAL"
+		return []key{{"←↑↓→", "move"}, {"⏎", "actions"}, {"F", "its terminal"}, {"i", "message"}, {"s", "stop"}, {"R", "restart"}, {"l", "full log"}, {"z", "zoom pane"}, {"n", "new worktree"}, {"M", "select text"}, {"q", "quit"}}, "NORMAL"
 	case scrPRs:
 		return []key{{"↑↓", "select"}, {"⏎", "open in browser"}, {"h", "hand to agent"}, {"r", "rebase"}, {"m", "merge"}, {"c", "checkout"}, {"R", "request review"}, {"d", "diff"}, {"n", "new worktree"}, {"M", "select text"}, {"q", "quit"}}, "NORMAL"
 	case scrCI:
@@ -176,7 +176,7 @@ func (m *Model) footerKeys() ([]key, string) {
 	case scrSettings:
 		return []key{{"tab", "next field"}, {"space", "toggle"}, {"⏎", "save"}, {"esc", "back"}}, "SETTINGS"
 	}
-	return []key{{"n", "new worktree"}, {"a", "add repo"}, {"O", "repos"}, {"⏎", "actions"}, {"i", "message"}, {"r", "rebase"}, {"p", "open PR"}, {"m", "merge"}, {"x", "kill agent"}, {"/", "filter"}, {"M", "select text"}, {"?", "help"}, {"q", "quit"}}, "NORMAL"
+	return []key{{"n", "new worktree"}, {"a", "add repo"}, {"O", "repos"}, {"⏎", "actions"}, {"F", "its terminal"}, {"i", "message"}, {"r", "rebase"}, {"p", "open PR"}, {"m", "merge"}, {"x", "kill agent"}, {"/", "filter"}, {"M", "select text"}, {"?", "help"}, {"q", "quit"}}, "NORMAL"
 }
 
 func (m *Model) footer() string {

@@ -47,3 +47,17 @@ func TestMigrateFromOnetAndDeckhand(t *testing.T) {
 		t.Errorf("second run did something: %v", again)
 	}
 }
+
+func TestUpdateArgsNeverUpdateOnHelpOrTypos(t *testing.T) {
+	if msg, ok := updateArgs(nil); !ok || msg != "" {
+		t.Fatalf("no args should update: %q %v", msg, ok)
+	}
+	for _, a := range []string{"-h", "--help", "help"} {
+		if msg, ok := updateArgs([]string{a}); !ok || msg == "" {
+			t.Errorf("%s should print usage: %q %v", a, msg, ok)
+		}
+	}
+	if _, ok := updateArgs([]string{"--frobnicate"}); ok {
+		t.Error("an unknown argument should fail")
+	}
+}

@@ -75,7 +75,7 @@ Every worktree of every repository in one list. Each lane shows its agent's stat
 `n` → pick a repository from a list → name the branch → done. Treehouse checks the branch name, runs `.th/setup.sh`, copies `.env*`, and can start an agent with a task right away.
 
 ### 🧭 The worktree menu
-`⏎` on any lane: attach or start its agent, message it, open a **new terminal** with a shell or any installed AI CLI, resume an old session, open the editor, Finder or PR, rebase, merge, or delete the worktree with or without its branch.
+`⏎` on any lane: attach or start its agent (or bring the terminal it runs in to the front, `F`), message it, open a **new terminal** with a shell or any installed AI CLI, resume an old session, open the editor, Finder or PR, rebase, merge, or delete the worktree with or without its branch.
 
 ### ⏮️ Resume any session
 The last sessions that ran in a worktree, read from Claude Code's and Codex's own files (including sessions from before Treehouse), with id, model, age and first prompt. `c` continues the latest, in a new terminal or right there.
@@ -216,8 +216,11 @@ th install-hooks --global
 | `h` | hand a conflict or CI failure to the agent | `R` | re-run failed CI · restart session · request review |
 | `/` / `s` | filter / sort (activity · name · state · repo) | `t` | cycle UI theme |
 | `M` | select mode, to copy text with the mouse | `?` / `q` | help / quit |
+| `F` | bring the agent's terminal to the front | | |
 
-**In the worktree menu:** `a` attach · `i` message · `x` stop · `Y` copy session id · `c` resume latest · `t` shell in a new terminal · `1`–`9` AI CLI in a new terminal · `T` terminal theme · `o` editor · `f` Finder · `y` copy path · `p` PR · `r` rebase · `m` merge · `R` remove repository · `d` / `D` delete worktree (keep / drop branch)
+**Which terminal is which?** With many tabs open, select the worktree and press `F`: Treehouse finds the tab its agent runs in (by the agent's folder and tty), selects it and raises its window. It works for Terminal, iTerm2, WezTerm, kitty (with `allow_remote_control`) and tmux (it also raises the tab tmux is attached in). Ghostty, Alacritty and editor terminals can't be told which tab, so Treehouse brings the app forward and names the tty to look for. With two agents in one worktree, `F` again goes to the next. The first time, macOS asks whether Treehouse may control your terminal.
+
+**In the worktree menu:** `a` attach (or show its terminal) · `i` message · `x` stop · `Y` copy session id · `c` resume latest · `t` shell in a new terminal · `1`–`9` AI CLI in a new terminal · `T` terminal theme · `o` editor · `f` Finder · `y` copy path · `p` PR · `r` rebase · `m` merge · `R` remove repository · `d` / `D` delete worktree (keep / drop branch)
 
 **Agents** `s` stop the turn · `l` full log · `z` zoom · `r` resume with summary · `c` compact & restart  
 **PRs** `c` check out into a worktree · `d` diff · `o` `$EDITOR` · `f` all PRs  

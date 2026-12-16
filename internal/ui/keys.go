@@ -25,6 +25,9 @@ const helpText = `Treehouse · keys
   ⏎              the worktree's menu: attach or start its agent, open it in a new
                  terminal (shell, Claude Code with a model, Codex, …), editor,
                  Finder, PR, rebase, delete the worktree (keep or drop the branch)
+  F              bring the agent's terminal to the front: the tab it runs in
+                 (Terminal, iTerm2, WezTerm, kitty, tmux) is selected and its
+                 window raised; F again goes to the next agent in that worktree
   i              message the agent
   r / m          rebase onto base · merge base in (aborted cleanly on conflict)
   p              open the PR (pushes and opens one if there is none)
@@ -46,7 +49,7 @@ PRs      c checkout (worktree for the PR branch) · d diff · o $EDITOR · f all
 CI       w watch (5s refresh) · l full job log · o open on GitHub
 
 States: ● WORKING  ◈ WAITING (the agent asks you something in its own
-terminal: ⏎ then a attaches)  ◷ SCRIPT (its turn is over but a command or
+terminal: F brings that terminal forward)  ◷ SCRIPT (its turn is over but a command or
 subagent it started in the background still runs; it picks up when that
 finishes)  ○ IDLE  ■ ERROR. Treehouse only watches: it never
 approves, denies or holds a tool call.
@@ -248,6 +251,8 @@ func (m *Model) bridgeKey(k tea.KeyMsg) tea.Cmd {
 		if w != nil {
 			return m.openEditor(w)
 		}
+	case "F":
+		return m.showTerminal(w)
 	}
 	return nil
 }
@@ -276,6 +281,8 @@ func (m *Model) agentsKey(k tea.KeyMsg) tea.Cmd {
 		m.agSel = clamp(m.agSel+cols, 0, max(0, len(ss)-1))
 	case "z":
 		m.zoom = !m.zoom
+	case "F":
+		return m.showTerminal(w)
 	case "enter":
 		// The worktree's menu: attach, new terminal with any AI CLI, delete…
 		m.openMenu(w)

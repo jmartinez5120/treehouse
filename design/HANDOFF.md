@@ -138,6 +138,7 @@ Saved to `~/.config/onet/config.toml`; per-repo overrides in `.onet.toml`.
 | `⏎` | attach to the selected worktree's session |
 | `a` / `A` / `d` / `e` / `v` | approve · always allow · deny · edit command · view diff |
 | `i` | message the agent |
+| `F` | bring the agent's terminal to the front: the tmux pane, or the tab of the user's own terminal it runs in (found by the agent's folder and tty) |
 | `r` / `m` | rebase onto base · merge (context dependent) |
 | `p` | open PR |
 | `h` | hand conflict / CI log to the agent |

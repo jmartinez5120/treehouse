@@ -149,8 +149,8 @@ func (m *Model) openMenu(w *WT) {
 		add(menuItem{section: agentSec, key: "a", label: "attach to the running agent", note: where,
 			run: func(m *Model, _ string) tea.Cmd { return m.attach(path, branch) }})
 	case sess != nil && sess.live():
-		add(menuItem{section: agentSec, key: "a", label: "attach to the running agent",
-			disabled: "it runs in a terminal Treehouse did not open: switch to that window"})
+		add(menuItem{section: agentSec, key: "a", label: "show its terminal", note: "selects the tab it runs in and raises the window · F from anywhere",
+			run: func(m *Model, _ string) tea.Cmd { return m.showTerminal(m.wtByPath(path)) }})
 	default:
 		prov := providerLabel(m.cfg.Agents.DefaultProvider)
 		note := "in Treehouse's tmux · ⏎ on the lane attaches"

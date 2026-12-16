@@ -95,8 +95,9 @@ type Model struct {
 
 	zones []zone // clickable regions of the last frame (mouse.go)
 
-	version string    // this build's version ("dev" or "" = not a release)
-	upd     *updState // a newer release, once one is found (update.go)
+	version  string         // this build's version ("dev" or "" = not a release)
+	upd      *updState      // a newer release, once one is found (update.go)
+	termTurn map[string]int // F presses per worktree: which of its agents' terminals is next (focus.go)
 
 	flash    string
 	flashBad bool

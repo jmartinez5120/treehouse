@@ -23,7 +23,7 @@ import (
 	"github.com/jmartinez5120/treehouse/internal/update"
 )
 
-var version = "0.1.3"
+var version = "0.1.4"
 
 const usage = `Treehouse — manage AI coding agents across git worktrees
 
@@ -73,6 +73,13 @@ func main() {
 			manageRepos(os.Args[1], os.Args[2:])
 			return
 		case "update", "upgrade":
+			if msg, ok := updateArgs(os.Args[2:]); !ok {
+				fmt.Fprint(os.Stderr, msg)
+				os.Exit(2)
+			} else if msg != "" {
+				fmt.Print(msg)
+				return
+			}
 			selfUpdate()
 			return
 		case "version", "--version", "-v":
@@ -239,6 +246,27 @@ func firstNonEmptyStr(a, b string) string {
 		return a
 	}
 	return b
+}
+
+const updateUsage = `usage: th update
+
+Installs the newest Treehouse release in place of this th: it downloads the
+archive for this system from GitHub, checks it against checksums.txt and
+swaps the binary. A th installed with go install is updated with go install.
+Restart th afterwards.
+`
+
+// updateArgs checks th update's arguments: help prints the usage (and does
+// not update); anything else is an error, so a typo never updates by surprise.
+func updateArgs(args []string) (string, bool) {
+	if len(args) == 0 {
+		return "", true
+	}
+	switch args[0] {
+	case "-h", "--help", "help":
+		return updateUsage, true
+	}
+	return "th update: unknown argument " + args[0] + "\n\n" + updateUsage, false
 }
 
 // selfUpdate installs the newest release over this binary (th update).
