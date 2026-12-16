@@ -50,7 +50,10 @@ for exact **text, layout, glyphs, colors and keybindings**.
 
 ### 1 · Bridge (`Main.dc.html`) — three panes + ticker
 1. **Worktrees** (left, 430px ≈ 55 cols). One lane per worktree, 4 lines each:
-   - branch name + state badge: `◈ APPROVE`, `● RUNNING`, `✗ CONFLICT`, `■ ERROR`, `BASE`
+   - branch name + state badge: `◈ APPROVE`, `● RUNNING`, `✗ CONFLICT`, `■ ERROR`, `BASE`,
+     `◷ SCRIPT` (the agent's turn is over but a command or subagent it started in the
+     background still runs; color `info`; the lane's line 2 reads `waiting on N background
+     job(s) · <elapsed>` and line 4 names the job)
    - provider · model · elapsed · tool-call count
    - PR number · checks `2/3` · review state · ahead/behind
    - activity sparkline (`▁▂▅▇█`) + the agent's current action
@@ -156,11 +159,13 @@ Unix socket (`~/.onet/onet.sock`):
  "session":"7f2c91e","kind":"hook","tool":"Bash","detail":"pnpm run migrate:dev",
  "policy":"db-write","state":"held"}
 ```
-`kind`: `read | think | edit | write | bash | hook | wait | error | git | gh | ci`.
+`kind`: `read | think | edit | write | bash | hook | wait | error | git | gh | ci | job`.
+A `job` is a background job the agent waits on: `state` is `start`, then its final status
+(`completed | failed | killed`), with `task` holding its id.
 
 | Source | How |
 |---|---|
-| Claude Code | hooks (`PreToolUse`, `PostToolUse`, `Notification`, `Stop`) post to the socket; `PreToolUse` **blocks until the TUI answers** for gated tools (this is the `◈` approval). Transcripts under `~/.claude/projects/` for back-fill, tokens and cost. |
+| Claude Code | hooks (`PreToolUse`, `PostToolUse`, `Notification`, `Stop`) post to the socket; `PreToolUse` **blocks until the TUI answers** for gated tools (this is the `◈` approval). Transcripts under `~/.claude/projects/` for back-fill, tokens and cost, and background jobs: a tool result with `backgroundTaskId` (Bash) or `agentId` + `isAsync` (subagent) starts one; a `<task-notification>` with its `<task-id>` and `<status>` ends it. |
 | Codex | App Server (JSON-RPC 2.0): thread / turn / item events, approvals. |
 | git | `git worktree list --porcelain`, `git status --porcelain=v2 --branch`, a file watcher per worktree. Conflict prediction: `git merge-tree --write-tree <base> <branch>`; radar: intersect `git diff --name-only <merge-base>...HEAD` (+ working tree) across worktrees. |
 | GitHub | `gh` auth token; GraphQL for PRs, reviews and check rollups; REST with ETag polling (default 15s) so unchanged polls don't count against the rate limit. |
@@ -213,7 +218,7 @@ Token meanings: `bg` screen · `panel` raised surface · `sel` selection / callo
 `bwt` `bagent` `bgit` `bgh` pane borders per function.
 
 Every text color passes WCAG 4.5:1 on `bg` and on `sel` in all five themes. Keep it that way.
-Status is never color-only: always pair with a glyph (`✓ ✗ ● ○ ◈ ■ ⚠`).
+Status is never color-only: always pair with a glyph (`✓ ✗ ● ○ ◈ ◷ ■ ⚠`).
 
 ---
 

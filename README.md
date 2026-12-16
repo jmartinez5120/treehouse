@@ -69,7 +69,7 @@ The catch: with five agents in five folders across three repositories, **you los
 Every worktree of every repository in one list. Each lane shows its agent's state, model, elapsed time, PR, checks, ahead/behind and live activity. **Anything waiting on you sorts to the top**, whichever repository it's in.
 
 ### ◈ Live agent state
-`● WORKING` · `◈ WAITING` · `○ IDLE` · `■ ERROR`. The state comes from the agent's own hooks, so the moment Claude asks for a permission you see it, get a desktop notification, and press `⏎ a` to answer.
+`● WORKING` · `◈ WAITING` · `◷ SCRIPT` · `○ IDLE` · `■ ERROR`. The state comes from the agent's own hooks, so the moment Claude asks for a permission you see it, get a desktop notification, and press `⏎ a` to answer. **`◷ SCRIPT`** means the agent's turn is over but it's waiting on a command or subagent it started in the background: the lane names the job and how long it has run, the Agent pane shows its latest output line, and the agent picks up on its own when the job finishes.
 
 ### 🌳 One-key worktrees
 `n` → pick a repository from a list → name the branch → done. Treehouse checks the branch name, runs `.th/setup.sh`, copies `.env*`, and can start an agent with a task right away.
@@ -103,7 +103,7 @@ Everything has a key, and everything is clickable. `M` hands the mouse back to y
 </table>
 
 <p align="center">
-  <img src="docs/assets/states.svg" alt="An agent's lane cycling through WORKING, WAITING and IDLE" width="100%">
+  <img src="docs/assets/states.svg" alt="An agent's lane cycling through WORKING, WAITING, SCRIPT and IDLE" width="100%">
 </p>
 
 <p align="center">

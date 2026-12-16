@@ -143,6 +143,7 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 		case event.StateEnded:
 			s.State, s.Ended, s.Reason = stExited, ev.TS, strings.TrimPrefix(ev.Detail, "session ended · ")
 			s.Now = "ended"
+			s.Jobs = nil // its background jobs die with it
 		}
 		s.NowSince = ev.TS
 		if ev.TS.After(s.LastEvent) {
@@ -171,6 +172,9 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 		if live && s.State == stWait {
 			notify.Send("Treehouse · "+ev.Worktree, ev.Detail)
 		}
+		return
+	case event.Job:
+		m.onJob(s, ev)
 		return
 	case event.Error:
 		s.addLog(ev)

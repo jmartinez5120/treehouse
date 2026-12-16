@@ -366,6 +366,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.flash != "" && time.Since(m.flashAt) > 6*time.Second {
 			m.flash = ""
 		}
+		m.pollJobs()
 		return m, tick()
 	case evMsg:
 		cmds = append(cmds, m.ingest(msg.ev, msg.p))

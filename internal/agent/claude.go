@@ -49,7 +49,16 @@ type claudeLine struct {
 	Timestamp     time.Time `json:"timestamp"`
 	IsAPIErrorMsg bool      `json:"isApiErrorMessage"`
 	IsSidechain   bool      `json:"isSidechain"`
-	Message       struct {
+	// Background jobs: the tool result that started one, and the
+	// <task-notification> that ends it (queued as a command).
+	ToolUseResult json.RawMessage `json:"toolUseResult"`
+	Operation     string          `json:"operation"` // queue-operation: enqueue | remove
+	Content       json.RawMessage `json:"content"`   // queue-operation text
+	Attachment    struct {
+		Type   string `json:"type"`
+		Prompt string `json:"prompt"`
+	} `json:"attachment"`
+	Message struct {
 		ID      string          `json:"id"`
 		Model   string          `json:"model"`
 		Role    string          `json:"role"`
@@ -82,8 +91,10 @@ type claudeTail struct {
 	path     string
 	offset   int64
 	seen     map[string]usageSeen
-	pending  map[string]int // tool_use id → index into the current batch
-	toolsTil time.Time      // emit tool events only for lines before this time
+	pending  map[string]int    // tool_use id → index into the current batch
+	toolsTil time.Time         // emit tool events only for lines before this time
+	bgDesc   map[string]string // background tool_use id → what it runs
+	jobs     map[string]bool   // task ids started and not yet reported done
 	session  string
 	cwd      string
 	started  time.Time
@@ -150,6 +161,7 @@ func (t *claudeTail) parse(raw []byte, u *Update, batch *[]event.Event) {
 	if l.IsSidechain {
 		return // subagent traffic: count usage but not log lines
 	}
+	t.jobLine(&l, batch)
 	var blocks []block
 	if len(l.Message.Content) > 0 && l.Message.Content[0] == '[' {
 		_ = json.Unmarshal(l.Message.Content, &blocks)
@@ -191,6 +203,15 @@ func (t *claudeTail) parse(raw []byte, u *Update, batch *[]event.Event) {
 					*batch = append(*batch, mk(event.Think, s))
 				}
 			case "tool_use":
+				// Any Bash or Agent call can end up in the background
+				// (run_in_background, or moved there while it runs): keep
+				// what it runs until its result says.
+				if b.Name == "Bash" || b.Name == "Agent" || b.Name == "Task" {
+					if t.bgDesc == nil || len(t.bgDesc) > 256 {
+						t.bgDesc = map[string]string{}
+					}
+					t.bgDesc[b.ID] = bgDescription(b.Name, b.Input)
+				}
 				if !l.Timestamp.Before(t.toolsTil) {
 					continue // live hooks report these
 				}
@@ -334,4 +355,107 @@ func LatestClaudeTranscript(cwd string, maxAge time.Duration) string {
 	}
 	sort.Slice(fs, func(i, j int) bool { return fs[i].t.After(fs[j].t) })
 	return fs[0].p
+}
+
+// bgDescription is what a background tool call runs, in a few words.
+func bgDescription(tool string, in map[string]any) string {
+	for _, k := range []string{"description", "command", "prompt"} {
+		if v, _ := in[k].(string); strings.TrimSpace(v) != "" {
+			return oneLine(v)
+		}
+	}
+	return tool
+}
+
+var (
+	reTaskID     = regexp.MustCompile(`<task-id>([^<]+)</task-id>`)
+	reTaskStatus = regexp.MustCompile(`<status>([^<]+)</status>`)
+	reTaskSum    = regexp.MustCompile(`(?s)<summary>(.*?)</summary>`)
+)
+
+// jobLine turns a background job's start (the tool result carries its task
+// id) and its end (a <task-notification>) into Job events. A job is reported
+// once each way: copies of a notification (queued, dequeued, attached) are
+// dropped, and so is one for a job this transcript never started.
+func (t *claudeTail) jobLine(l *claudeLine, batch *[]event.Event) {
+	if t.jobs == nil {
+		t.jobs = map[string]bool{}
+	}
+	mk := func(state, task, tool, detail, file string) event.Event {
+		return event.Event{TS: l.Timestamp, Provider: "claude-code", Session: t.session, Cwd: t.cwd,
+			Kind: event.Job, State: state, Task: task, Tool: tool, Detail: detail, File: file}
+	}
+	// Start: the tool result of a background Bash command or subagent.
+	if l.Type == "user" && len(l.ToolUseResult) > 0 && l.ToolUseResult[0] == '{' {
+		var r struct {
+			BackgroundTaskID     string `json:"backgroundTaskId"`
+			BackgroundOutputPath string `json:"backgroundOutputPath"`
+			AgentID              string `json:"agentId"`
+			IsAsync              bool   `json:"isAsync"`
+			OutputFile           string `json:"outputFile"`
+			Description          string `json:"description"`
+		}
+		if json.Unmarshal(l.ToolUseResult, &r) == nil {
+			var blocks []block
+			if len(l.Message.Content) > 0 && l.Message.Content[0] == '[' {
+				_ = json.Unmarshal(l.Message.Content, &blocks)
+			}
+			useID := ""
+			for _, b := range blocks {
+				if b.Type == "tool_result" {
+					useID = b.ToolUseID
+				}
+			}
+			desc := t.bgDesc[useID]
+			delete(t.bgDesc, useID)
+			switch {
+			case r.BackgroundTaskID != "" && !t.jobs[r.BackgroundTaskID]:
+				t.jobs[r.BackgroundTaskID] = true
+				*batch = append(*batch, mk(event.StateStart, r.BackgroundTaskID, "Bash", firstNonEmptyS(desc, "background command"), r.BackgroundOutputPath))
+			case r.IsAsync && r.AgentID != "" && !t.jobs[r.AgentID]:
+				t.jobs[r.AgentID] = true
+				*batch = append(*batch, mk(event.StateStart, r.AgentID, "Agent", firstNonEmptyS(oneLine(r.Description), desc, "background agent"), r.OutputFile))
+			}
+		}
+	}
+	// End: a <task-notification>, as Claude Code queues it for the agent.
+	var text string
+	switch {
+	case l.Type == "queue-operation" && l.Operation == "enqueue":
+		_ = json.Unmarshal(l.Content, &text)
+	case l.Type == "attachment" && l.Attachment.Type == "queued_command":
+		text = l.Attachment.Prompt
+	case l.Type == "user" && len(l.Message.Content) > 0 && l.Message.Content[0] == '"':
+		_ = json.Unmarshal(l.Message.Content, &text)
+	}
+	if !strings.Contains(text, "<task-notification>") {
+		return
+	}
+	for _, n := range strings.Split(text, "<task-notification>")[1:] {
+		id := firstMatch(reTaskID, n)
+		if id == "" || !t.jobs[id] {
+			continue
+		}
+		delete(t.jobs, id)
+		status := firstNonEmptyS(firstMatch(reTaskStatus, n), "completed")
+		ev := mk(status, id, "", oneLine(firstMatch(reTaskSum, n)), "")
+		ev.Failed = status == "failed"
+		*batch = append(*batch, ev)
+	}
+}
+
+func firstMatch(re *regexp.Regexp, s string) string {
+	if m := re.FindStringSubmatch(s); m != nil {
+		return strings.TrimSpace(m[1])
+	}
+	return ""
+}
+
+func firstNonEmptyS(vs ...string) string {
+	for _, v := range vs {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }

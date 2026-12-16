@@ -147,7 +147,7 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 	case sess.State == stWait:
 		border, state = theme.Err, "wait"
 	case sess.State == stIdle:
-		state = "idle"
+		state = sessionLaneState(sess) // idle, or script while a background job runs
 	case sess.State == stExited:
 		state = "done"
 	}
@@ -194,6 +194,7 @@ func (m *Model) sessionPane(sess *Session, w, h int, selected bool) []string {
 		}
 		rows = append(rows, row(on...))
 	}
+	rows = append(rows, jobRows(sess, inner)...)
 	rows = append(rows, rule(inner, theme.Line))
 	logH := h - 2 - len(rows) - 1
 	start := max(0, len(sess.Log)-logH)

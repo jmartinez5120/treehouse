@@ -30,7 +30,7 @@ func (m *Model) lanes() []*WT {
 			return 1
 		case m.hasConflict(w):
 			return 2 // still sorted up, without hiding the agent's state
-		case st == "running":
+		case st == "running", st == "script":
 			return 3
 		}
 		return 4
@@ -142,6 +142,9 @@ func sessionLaneState(s *Session) string {
 	case stWait:
 		return "wait"
 	case stIdle:
+		if len(s.Jobs) > 0 {
+			return "script" // its turn is over, but it waits on a background job
+		}
 		return "idle"
 	case stError:
 		return "error"
@@ -159,6 +162,8 @@ func (m *Model) badge(state string) []Seg {
 		return []Seg{sb("◈ WAITING", theme.Err)}
 	case "idle":
 		return []Seg{sb("○ IDLE", theme.Dim)}
+	case "script":
+		return []Seg{sb("◷ SCRIPT", theme.Info)}
 	case "queued":
 		return []Seg{sb("○ QUEUED", theme.Dim)}
 	case "done":
@@ -416,6 +421,8 @@ func (m *Model) sessionLine(wt *WT, sess *Session) string {
 		l2 = fmt.Sprintf("%s · %s · %s ago", sess.provModel(), firstNonEmpty(sess.Reason, "error"), ago(firstTime(sess.Ended, sess.LastEvent)))
 	case sess.State == stExited:
 		l2 = fmt.Sprintf("%s · %s %s ago · %s", sess.provModel(), firstNonEmpty(sess.Reason, "ended"), ago(firstTime(sess.Ended, sess.LastEvent)), plural(sess.Tools, "tool call"))
+	case sess.State == stIdle && len(sess.Jobs) > 0:
+		l2 = fmt.Sprintf("%s · waiting on %s · %s", sess.provModel(), plural(len(sess.Jobs), "background job"), dur(time.Since(sess.Jobs[0].Started)))
 	case sess.State == stIdle:
 		l2 = fmt.Sprintf("%s · done %s ago · idle", sess.provModel(), ago(sess.LastEvent))
 	default:
@@ -434,6 +441,9 @@ func (m *Model) activityRow(wt *WT, sess *Session, bg theme.Tok) Row {
 		now := sess.Now
 		if sess.State == stIdle || sess.State == stExited {
 			now = firstNonEmpty(map[bool]string{true: sess.Reason}[sess.State == stExited], "idle")
+		}
+		if j := sess.oldestJob(); j != nil && sess.State == stIdle {
+			now = "◷ " + j.Desc
 		}
 		if sess.State == stError {
 			now = firstNonEmpty(sess.Reason, "error")
@@ -550,6 +560,8 @@ func tagFor(ev event.Event) (string, theme.Tok, bool) {
 		return "GH", theme.GH, false
 	case event.CI:
 		return "CI", theme.GH, false
+	case event.Job:
+		return "JOB", theme.Info, false
 	}
 	return strings.ToUpper(ev.Kind), theme.Dim, false
 }
@@ -757,6 +769,10 @@ func (m *Model) paneAgent(w, h int) []string {
 		metrics = append(metrics, s("ctx ", theme.Dim))
 		metrics = append(metrics, ctxBar(sess.ctxPct())...)
 		top = append(top, row(metrics...))
+		if len(sess.Jobs) > 0 {
+			top = append(top, rule(inner, theme.Line))
+			top = append(top, jobRows(sess, inner)...)
+		}
 	}
 	top = append(top, rule(inner, theme.Line))
 

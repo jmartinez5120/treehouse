@@ -46,7 +46,9 @@ PRs      c checkout (worktree for the PR branch) · d diff · o $EDITOR · f all
 CI       w watch (5s refresh) · l full job log · o open on GitHub
 
 States: ● WORKING  ◈ WAITING (the agent asks you something in its own
-terminal: ⏎ then a attaches)  ○ IDLE  ■ ERROR. Treehouse only watches: it never
+terminal: ⏎ then a attaches)  ◷ SCRIPT (its turn is over but a command or
+subagent it started in the background still runs; it picks up when that
+finishes)  ○ IDLE  ■ ERROR. Treehouse only watches: it never
 approves, denies or holds a tool call.
 
 Agents report through Claude Code hooks Treehouse writes into each worktree's

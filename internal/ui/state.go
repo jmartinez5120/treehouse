@@ -59,7 +59,7 @@ type Session struct {
 	Started    time.Time
 	LastEvent  time.Time
 	Ended      time.Time
-	State      string // running (working) | idle | wait (waiting on you) | error | exited
+	State      string // running (working) | idle | wait (waiting on you) | error | exited; idle with Jobs shows as SCRIPT
 	ExitCode   int
 	Reason     string // why it ended / errored
 	In, Out    int64
@@ -76,6 +76,7 @@ type Session struct {
 	Now        string
 	NowSince   time.Time
 	Transcript string
+	Jobs       []*Job      // background jobs it started and is waiting on (jobs.go)
 	tool       []time.Time // tool call times, for the sparkline
 }
 

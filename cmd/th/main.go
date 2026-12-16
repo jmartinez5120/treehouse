@@ -23,7 +23,7 @@ import (
 	"github.com/jmartinez5120/treehouse/internal/update"
 )
 
-var version = "0.1.2"
+var version = "0.1.3"
 
 const usage = `Treehouse — manage AI coding agents across git worktrees
 

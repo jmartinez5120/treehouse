@@ -26,6 +26,10 @@ const (
 	// Session lifecycle (start / stop / end); carried in State.
 	Session = "session"
 	Prompt  = "prompt"
+	// Job is a background job an agent started and is waiting on: a Bash
+	// command or subagent run in the background. State is "start" when it
+	// starts, then its final status (completed, failed, killed); Task is its id.
+	Job = "job"
 )
 
 // States.
@@ -62,6 +66,7 @@ type Event struct {
 	Pid        int            `json:"pid,omitempty"`
 	Hook       string         `json:"hook,omitempty"` // PreToolUse, PostToolUse, ...
 	Failed     bool           `json:"failed,omitempty"`
+	Task       string         `json:"task,omitempty"` // a Job's task id
 }
 
 // Decision is the TUI's answer to an Await event.

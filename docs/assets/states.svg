@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" width="1280" height="220" role="img" aria-label="An agent's lane cycling through WORKING, WAITING and IDLE">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" width="1280" height="220" role="img" aria-label="An agent's lane cycling through WORKING, WAITING, SCRIPT and IDLE">
   <style>
     text { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
     .t { font-size: 15px; fill: #D8DEE9; }
@@ -6,17 +6,18 @@
     .d { font-size: 14px; fill: #8A93A6; }
     .s { font-size: 15px; font-weight: 800; letter-spacing: 1px; }
     .k { font-size: 13px; font-weight: 800; letter-spacing: 2px; }
-    .a { animation: a 9s steps(1) infinite; } .w { animation: w 9s steps(1) infinite; } .i { animation: i 9s steps(1) infinite; }
-    .bar { animation: bar 9s linear infinite; transform-box: fill-box; transform-origin: left center; }
-    .toast { animation: toast 9s ease-out infinite; }
+    .a { animation: a 12s steps(1) infinite; } .w { animation: w 12s steps(1) infinite; } .sc { animation: sc 12s steps(1) infinite; } .i { animation: i 12s steps(1) infinite; }
+    .bar { animation: bar 12s linear infinite; transform-box: fill-box; transform-origin: left center; }
+    .toast { animation: toast 12s ease-out infinite; }
     .ping { transform-box: fill-box; transform-origin: center; animation: ping 1.2s ease-out infinite; }
-    @keyframes a { 0% { opacity: 1; } 33.33% { opacity: 0; } }
-    @keyframes w { 0% { opacity: 0; } 33.33% { opacity: 1; } 66.66% { opacity: 0; } }
-    @keyframes i { 0% { opacity: 0; } 66.66% { opacity: 1; } }
-    @keyframes bar { 0% { transform: scaleX(.05); } 33% { transform: scaleX(.6); } 66% { transform: scaleX(.6); } 100% { transform: scaleX(1); } }
-    @keyframes toast { 0%,33% { opacity: 0; transform: translateX(40px); } 37%,62% { opacity: 1; transform: translateX(0); } 66%,100% { opacity: 0; transform: translateX(40px); } }
+    @keyframes a { 0% { opacity: 1; } 25% { opacity: 0; } }
+    @keyframes w { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } }
+    @keyframes sc { 0% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } }
+    @keyframes i { 0% { opacity: 0; } 75% { opacity: 1; } }
+    @keyframes bar { 0% { transform: scaleX(.05); } 25% { transform: scaleX(.5); } 50% { transform: scaleX(.5); } 75% { transform: scaleX(.8); } 100% { transform: scaleX(1); } }
+    @keyframes toast { 0%,25% { opacity: 0; transform: translateX(40px); } 28%,47% { opacity: 1; transform: translateX(0); } 50%,100% { opacity: 0; transform: translateX(40px); } }
     @keyframes ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .a, .w, .i, .bar, .toast, .ping { animation: none; } .w, .i, .toast { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .a, .w, .sc, .i, .bar, .toast, .ping { animation: none; } .w, .sc, .i, .toast { opacity: 0; } }
   </style>
   <rect width="1280" height="220" rx="18" fill="#0E0F13" stroke="#2D3240"/>
   <text x="48" y="44" class="k" fill="#8A93A6">STATUS IS NEVER COLOR ALONE: EVERY STATE HAS A GLYPH</text>
@@ -38,6 +39,10 @@
     <circle cx="664" cy="89" r="6" fill="#FC8181" class="ping"/>
     <text x="788" y="94" text-anchor="end" class="s" fill="#FC8181">◈ WAITING</text>
     <text x="390" y="171" class="d" fill="#FC8181">Claude needs your permission to use Bash</text>
+  </g>
+  <g class="sc">
+    <text x="788" y="94" text-anchor="end" class="s" fill="#90CDF4">◷ SCRIPT</text>
+    <text x="390" y="171" class="d">◷ pnpm test:e2e · in the background · 2m</text>
   </g>
   <g class="i">
     <text x="788" y="94" text-anchor="end" class="s" fill="#8A93A6">○ IDLE</text>
