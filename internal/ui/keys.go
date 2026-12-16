@@ -36,6 +36,8 @@ const helpText = `Treehouse · keys
   M              select mode: the mouse goes to your terminal so you can
                  highlight and copy text (anywhere, pop-ups too); M again
                  gives it back to Treehouse for clicks
+  U              a new Treehouse release (↑ in the header): what's new, the
+                 command to paste in a terminal (c copies it), u updates now
   ? q            help · quit
 
 Agents   ←↑↓→ move · s stop the current turn · l full log · z zoom
@@ -121,6 +123,9 @@ func (m *Model) onKey(k tea.KeyMsg) tea.Cmd {
 		return nil
 	case "?":
 		m.ov = textOverlay("HELP", helpText, false)
+		return nil
+	case "U":
+		m.openUpdate()
 		return nil
 	}
 	switch m.scr {

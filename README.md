@@ -185,6 +185,8 @@ git clone https://github.com/jmartinez5120/treehouse.git
 cd treehouse && go build -o ~/.local/bin/th ./cmd/th
 ```
 
+**Updating.** When a new release is out, the header shows `↑ v… ready · U`. Press `U` for what's new, the command to paste in a terminal (`c` copies it), or `u` to update in place. From a shell, `th update` does the same. Either way, the download is checked against the release's `checksums.txt` before it replaces `th`. Turn the check off under Settings › GitHub › updates.
+
 ## 🚀 Quick start
 
 ```sh

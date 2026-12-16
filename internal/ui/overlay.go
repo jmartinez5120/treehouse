@@ -20,6 +20,7 @@ const (
 	ovBrowse // the repository browser (browse.go)
 	ovMenu   // a worktree's menu (menu.go)
 	ovThemes // the terminal theme picker (termthemes.go)
+	ovUpdate // a newer Treehouse release (update.go)
 )
 
 type overlay struct {
@@ -110,6 +111,8 @@ func (m *Model) overlayKey(k tea.KeyMsg) tea.Cmd {
 		return m.menuKey(k)
 	case ovThemes:
 		return m.themePickKey(k)
+	case ovUpdate:
+		return m.updateKey(k)
 	case ovText:
 		page := m.h - 8
 		switch k.String() {
@@ -137,7 +140,7 @@ func (m *Model) overlayKey(k tea.KeyMsg) tea.Cmd {
 func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 	o := m.ov
 	w := min(bw-4, 110)
-	if o.kind == ovConfirm || o.kind == ovPrompt {
+	if o.kind == ovConfirm || o.kind == ovPrompt || o.kind == ovUpdate {
 		w = min(bw-4, 84)
 	}
 	if o.kind == ovRepos || o.kind == ovBrowse {
@@ -186,6 +189,9 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 		h = len(rows) + 2
 	case ovThemes:
 		rows = m.themePickRows(w-4, bh-2)
+		h = len(rows) + 2
+	case ovUpdate:
+		rows = m.updateRows(w - 4)
 		h = len(rows) + 2
 	case ovText:
 		h = bh - 2

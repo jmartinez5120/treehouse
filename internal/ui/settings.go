@@ -87,6 +87,7 @@ func (m *Model) openSettings() tea.Cmd {
 			[]string{"checks fail", "review requested", "new conflict", "every push"}),
 		radio(3, "new PRs open as", &w.GitHub.NewPR, []string{"draft", "ready"}, []string{"draft", "ready for review"}),
 		radio(3, "when CI fails", &w.GitHub.OnCIFail, []string{"notify", "offer", "send"}, []string{"notify me", "notify + offer log to agent", "send log to agent"}),
+		checks(3, "updates", []*bool{&w.GitHub.CheckUpdates}, []string{"tell me when a new Treehouse release is out"}),
 	}
 	m.set = f
 	m.prevScr = m.scr

@@ -45,6 +45,9 @@ type GitHub struct {
 	NotifyPush            bool   `toml:"notify_push"`
 	NewPR                 string `toml:"new_pr"`     // draft | ready
 	OnCIFail              string `toml:"on_ci_fail"` // notify | offer | send
+	// CheckUpdates asks GitHub for a newer Treehouse release at start and
+	// every 6 hours, and shows it in the header.
+	CheckUpdates bool `toml:"check_updates"`
 }
 
 // Price is USD per million tokens.
@@ -98,6 +101,7 @@ func Default() Config {
 			NotifyConflict:        true,
 			NewPR:                 "draft",
 			OnCIFail:              "offer",
+			CheckUpdates:          true,
 		},
 		Pricing: map[string]Price{},
 	}

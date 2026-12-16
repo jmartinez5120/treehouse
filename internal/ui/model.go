@@ -95,6 +95,9 @@ type Model struct {
 
 	zones []zone // clickable regions of the last frame (mouse.go)
 
+	version string    // this build's version ("dev" or "" = not a release)
+	upd     *updState // a newer release, once one is found (update.go)
+
 	flash    string
 	flashBad bool
 	flashAt  time.Time
@@ -109,12 +112,15 @@ type Options struct {
 	Repo   *git.Repo
 	Config config.Config
 	Server *server.Server
+	// Version is this build's version; a release version turns on the
+	// update check.
+	Version string
 }
 
 // New builds the model. Background work starts in Init.
 func New(o Options) *Model {
 	m := &Model{
-		cfg: o.Config, srv: o.Server,
+		cfg: o.Config, srv: o.Server, version: o.Version,
 		lookedUp: map[string]time.Time{},
 		removed:  map[string]bool{},
 		bus:      make(chan tea.Msg, 512),
@@ -210,7 +216,7 @@ func (m *Model) Init() tea.Cmd {
 	if term.Available() {
 		go m.paneLoop()
 	}
-	return tea.Batch(m.listen(), tick(), textinput.Blink)
+	return tea.Batch(m.listen(), tick(), textinput.Blink, updateTick(3*time.Second))
 }
 
 func (m *Model) roots() []string {
@@ -399,6 +405,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.ov != nil && m.ov.waitJob == msg.job.ID {
 			m.openJobLog(msg.job.ID)
 		}
+	case updCheckMsg, updFoundMsg, updDoneMsg:
+		cmds = append(cmds, m.onUpdateMsg(msg))
 	case flashMsg:
 		m.setFlash(msg.text, msg.bad)
 	case doneMsg:

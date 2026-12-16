@@ -104,23 +104,46 @@ func (m *Model) header() string {
 		}
 		segs = append(segs, s(" ", theme.FG))
 	}
-	var right []Seg
+	banner := m.updateBanner()
+	var urgent []Seg // what needs you: select mode, agents waiting
 	if m.selectOn {
 		// Not just color: the glyph and the word say it too.
-		right = append(right, fillb(" ✂ SELECT · M ", theme.On, theme.Hi).z("key:M"), s(" ", theme.Dim))
+		urgent = append(urgent, fillb(" ✂ SELECT · M ", theme.On, theme.Hi).z("key:M"), s(" ", theme.Dim))
 	}
 	if n := m.waitingCount(); n > 0 {
-		right = append(right, sb(fmt.Sprintf("◈ %d waiting on you", n), theme.Err), s(" · ", theme.Dim))
+		urgent = append(urgent, sb(fmt.Sprintf("◈ %d waiting on you", n), theme.Err), s(" · ", theme.Dim))
 	}
+	var status []Seg
 	if ok, synced, errText := m.ghStatus(); ok {
-		right = append(right, s("gh ", theme.Dim), s("✓", theme.OK), s(" authed · synced "+ago(synced)+" ago", theme.Dim))
+		status = append(status, s("gh ", theme.Dim), s("✓", theme.OK), s(" authed · synced "+ago(synced)+" ago", theme.Dim))
 		if m.ghWarn() {
-			right = append(right, s(" ", theme.Dim), s("⚠", theme.Warn))
+			status = append(status, s(" ", theme.Dim), s("⚠", theme.Warn))
 		}
 	} else if len(m.repos) > 0 {
-		right = append(right, s("gh ", theme.Dim), s("✗", theme.Err), s(" "+firstNonEmpty(shortErr(errText), "connecting…"), theme.Dim))
+		status = append(status, s("gh ", theme.Dim), s("✗", theme.Err), s(" "+firstNonEmpty(shortErr(errText), "connecting…"), theme.Dim))
 	}
-	right = append(right, s(fmt.Sprintf(" · %s · %s live · %s ", plural(len(m.allWTs()), "worktree"), plural(len(m.liveSessions()), "agent"), time.Now().Format("15:04")), theme.Dim))
+	status = append(status, s(fmt.Sprintf(" · %s · %s live · %s ", plural(len(m.allWTs()), "worktree"), plural(len(m.liveSessions()), "agent"), time.Now().Format("15:04")), theme.Dim))
+	join := func(parts ...[]Seg) []Seg {
+		var out []Seg
+		for _, p := range parts {
+			out = append(out, p...)
+		}
+		if n := len(out); n > 0 && out[n-1].T == " · " {
+			out[n-1].T = " " // nothing follows the separator
+		}
+		return out
+	}
+	right := join(banner, urgent, status)
+	// With an update notice, the tabs stay whole: the status text goes
+	// first, then what's urgent; the notice stays.
+	if len(banner) > 0 {
+		for _, try := range [][]Seg{right, join(banner, urgent, []Seg{s(time.Now().Format("15:04")+" ", theme.Dim)}), join(banner, urgent), banner} {
+			right = try
+			if segsWidth(segs)+segsWidth(try)+1 <= m.w {
+				break
+			}
+		}
+	}
 	return m.r.line(Row{S: segs, BG: theme.Panel, Right: right}, m.w, theme.Panel)
 }
 

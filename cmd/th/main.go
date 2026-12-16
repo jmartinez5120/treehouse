@@ -3,12 +3,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -18,9 +20,10 @@ import (
 	"github.com/jmartinez5120/treehouse/internal/hook"
 	"github.com/jmartinez5120/treehouse/internal/server"
 	"github.com/jmartinez5120/treehouse/internal/ui"
+	"github.com/jmartinez5120/treehouse/internal/update"
 )
 
-var version = "0.1.1"
+var version = "0.1.2"
 
 const usage = `Treehouse — manage AI coding agents across git worktrees
 
@@ -36,6 +39,8 @@ usage:
                               write Treehouse's Claude Code hooks into a worktree's
                               .claude/settings.local.json (default: .) or ~/.claude/settings.json
   th emit                     forward NDJSON events from stdin to the running TUI
+  th update                   install the newest release in place of this th
+                              (checks its SHA-256 against the release's checksums.txt)
   th version
 
 files:
@@ -66,6 +71,9 @@ func main() {
 			return
 		case "add", "remove", "repos":
 			manageRepos(os.Args[1], os.Args[2:])
+			return
+		case "update", "upgrade":
+			selfUpdate()
 			return
 		case "version", "--version", "-v":
 			fmt.Println("th", version)
@@ -128,7 +136,7 @@ func run(dir string) {
 	if srv != nil {
 		defer srv.Close()
 	}
-	m := ui.New(ui.Options{Repo: repo, Config: cfg, Server: srv})
+	m := ui.New(ui.Options{Repo: repo, Config: cfg, Server: srv, Version: version})
 	// Mouse: clicks and the wheel. Hold Option (iTerm2) or fn (Terminal.app)
 	// while dragging to select text natively.
 	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
@@ -231,4 +239,27 @@ func firstNonEmptyStr(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// selfUpdate installs the newest release over this binary (th update).
+func selfUpdate() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	r, err := update.Latest(ctx)
+	if err != nil {
+		fail(err)
+	}
+	if update.Valid(version) && !update.Newer(version, r.Version()) {
+		fmt.Println("th", version, "is the latest")
+		return
+	}
+	exe, err := update.Executable()
+	if err != nil {
+		fail(err)
+	}
+	fmt.Printf("th %s → %s: installing %s…\n", version, r.Tag, exe)
+	if err := update.Install(ctx, r, exe); err != nil {
+		fail(err)
+	}
+	fmt.Printf("✓ installed %s · restart th to use it\n", r.Tag)
 }
