@@ -304,8 +304,15 @@ func maxI(a, b int64) int64 {
 // ClaudeProjectDir is where Claude Code keeps transcripts for a cwd.
 func ClaudeProjectDir(cwd string) string {
 	h, _ := os.UserHomeDir()
-	esc := regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(cwd, "-")
-	return filepath.Join(h, ".claude", "projects", esc)
+	return filepath.Join(h, ".claude", "projects", ClaudeProjectKey(cwd))
+}
+
+var reProjectKey = regexp.MustCompile(`[^A-Za-z0-9]`)
+
+// ClaudeProjectKey is a cwd escaped the way Claude Code names its folder
+// under ~/.claude/projects.
+func ClaudeProjectKey(cwd string) string {
+	return reProjectKey.ReplaceAllString(cwd, "-")
 }
 
 // LatestClaudeTranscript finds the newest transcript for a worktree modified

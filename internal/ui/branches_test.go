@@ -1,12 +1,14 @@
 package ui
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jmartinez5120/treehouse/internal/agent"
 	"github.com/jmartinez5120/treehouse/internal/event"
 	"github.com/jmartinez5120/treehouse/internal/gh"
 	"github.com/jmartinez5120/treehouse/internal/git"
@@ -141,4 +143,53 @@ func logText(s *Session) string {
 		b.WriteString(e.Detail + "\n")
 	}
 	return b.String()
+}
+
+// Claude Code puts a subagent's worktree under the MAIN checkout's
+// .claude/worktrees even when the spawning session ran in another worktree.
+// The subagent's meta.json names the real parent; it beats folder nesting.
+func TestSubagentWorktreeNestsUnderSpawningSession(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	root := gitInit(t)
+	repo, err := git.Discover(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := m.addRepo(repo, true)
+	android := filepath.Join(root, "..", filepath.Base(root)+"-android")
+	gitAt(t, root, "worktree", "add", "-q", "-b", "feature/android", android)
+	android, _ = filepath.EvalSymlinks(android)
+	sub := filepath.Join(root, ".claude", "worktrees", "agent-abc")
+	gitAt(t, root, "worktree", "add", "-q", "-b", "worktree-agent-abc", sub)
+	sub, _ = filepath.EvalSymlinks(sub)
+
+	// Without a record, folder nesting puts it under main.
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	if c := m.wtByPath(sub); c == nil || c.Parent != root {
+		t.Fatalf("without a record, parent = %+v; want %s", c, root)
+	}
+
+	// The session ran in a folder inside the android worktree.
+	dir := filepath.Join(home, ".claude", "projects", agent.ClaudeProjectKey(filepath.Join(android, "app")), "sess1", "subagents")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	meta := `{"agentType":"general-purpose","spawnedWithWorktree":true,"worktreePath":"` + sub + `","worktreeBranch":"worktree-agent-abc"}`
+	if err := os.WriteFile(filepath.Join(dir, "agent-abc.meta.json"), []byte(meta), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	if c := m.wtByPath(sub); c == nil || c.Parent != android {
+		t.Fatalf("parent = %+v; want the spawning worktree %s", c, android)
+	}
+	for i, l := range m.lanes() {
+		if l.Path == android {
+			if nx := m.lanes(); i+1 >= len(nx) || nx[i+1].Path != sub {
+				t.Error("the subagent's worktree is not listed under the worktree that spawned it")
+			}
+		}
+	}
 }

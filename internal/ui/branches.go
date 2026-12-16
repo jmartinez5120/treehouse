@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jmartinez5120/treehouse/internal/agent"
 	"github.com/jmartinez5120/treehouse/internal/event"
 	"github.com/jmartinez5120/treehouse/internal/gh"
 	"github.com/jmartinez5120/treehouse/internal/git"
@@ -21,6 +22,8 @@ import (
 //     while Treehouse was closed;
 //   - the agents' own commands (hooks and transcripts): git checkout -b,
 //     switch -c, branch <name>, worktree add — attributed to the session;
+//   - Claude Code's subagent records (subagents/*.meta.json): a worktree made
+//     for a subagent is the child of the worktree whose session spawned it;
 //   - nesting: a worktree inside another (.claude/worktrees/…) is its child.
 //
 // and shows them with the worktree they came from on the Bridge, the Agents
@@ -50,6 +53,37 @@ type SideBranch struct {
 	In            string    // a worktree that has it checked out ("" = none)
 }
 
+// subagentParents resolves agent.SubagentWorktrees (child path → escaped cwd
+// of the spawning session) to parent worktree paths. The session may have run
+// in a folder inside its worktree, so the longest worktree whose key is the
+// cwd's key or a prefix of it wins.
+func subagentParents(wts []WT, spawned map[string]string) map[string]string {
+	out := map[string]string{}
+	if len(spawned) == 0 {
+		return out
+	}
+	for _, w := range wts {
+		cwdKey, ok := spawned[w.Path]
+		if !ok {
+			continue
+		}
+		best := ""
+		for _, o := range wts {
+			if o.Path == w.Path {
+				continue
+			}
+			k := agent.ClaudeProjectKey(o.Path)
+			if (cwdKey == k || strings.HasPrefix(cwdKey, k+"-")) && len(o.Path) > len(best) {
+				best = o.Path
+			}
+		}
+		if best != "" {
+			out[w.Path] = best
+		}
+	}
+	return out
+}
+
 // attachBranches fills each worktree's side branches and parent. It runs in
 // the git poller, after every worktree's status and moves are read.
 func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
@@ -60,14 +94,19 @@ func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
 			checkedOut[w.Branch] = w.Path
 		}
 	}
-	// Parents: a worktree inside another worktree's folder, or one an agent
-	// added with git worktree add.
+	// Parents, most certain first: the worktree whose Claude Code session
+	// spawned this one for a subagent (its folder is always under the main
+	// checkout, so nesting would lie); a worktree inside another worktree's
+	// folder; one an agent added with git worktree add.
+	spawned := subagentParents(s.WTs, agent.SubagentWorktrees())
 	for i := range s.WTs {
 		w := &s.WTs[i]
-		best := ""
-		for _, o := range s.WTs {
-			if o.Path != w.Path && strings.HasPrefix(w.Path, o.Path+"/") && len(o.Path) > len(best) {
-				best = o.Path
+		best := spawned[w.Path]
+		if best == "" {
+			for _, o := range s.WTs {
+				if o.Path != w.Path && strings.HasPrefix(w.Path, o.Path+"/") && len(o.Path) > len(best) {
+					best = o.Path
+				}
 			}
 		}
 		if best == "" {
