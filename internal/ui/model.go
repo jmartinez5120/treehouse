@@ -95,9 +95,9 @@ type Model struct {
 
 	zones []zone // clickable regions of the last frame (mouse.go)
 
-	version  string         // this build's version ("dev" or "" = not a release)
-	upd      *updState      // a newer release, once one is found (update.go)
-	termTurn map[string]int // F presses per worktree: which of its agents' terminals is next (focus.go)
+	version  string              // this build's version ("dev" or "" = not a release)
+	upd      *updState           // a newer release, once one is found (update.go)
+	termTurn map[string]termTurn // F presses per worktree: which of its agents' terminals is next (focus.go)
 
 	flash    string
 	flashBad bool
@@ -411,6 +411,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.onUpdateMsg(msg))
 	case flashMsg:
 		m.setFlash(msg.text, msg.bad)
+	case noTermMsg:
+		m.onNoTerm(msg)
 	case doneMsg:
 		if msg.err != nil {
 			m.setFlash(msg.err.Error(), true)

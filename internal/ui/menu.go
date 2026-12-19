@@ -148,6 +148,8 @@ func (m *Model) openMenu(w *WT) {
 		}
 		add(menuItem{section: agentSec, key: "a", label: "attach to the running agent", note: where,
 			run: func(m *Model, _ string) tea.Cmd { return m.attach(path, branch) }})
+		add(menuItem{section: agentSec, key: "F", label: "show its terminal", note: "the tab its tmux is open in · Treehouse stays where it is",
+			run: func(m *Model, _ string) tea.Cmd { return m.showTerminal(m.wtByPath(path)) }})
 	case sess != nil && sess.live():
 		add(menuItem{section: agentSec, key: "a", label: "show its terminal", note: "selects the tab it runs in and raises the window · F from anywhere",
 			run: func(m *Model, _ string) tea.Cmd { return m.showTerminal(m.wtByPath(path)) }})

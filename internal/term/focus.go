@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // An Agent is an AI CLI running in some terminal tab: Treehouse finds it by
@@ -19,6 +20,13 @@ type Agent struct {
 	TTY  string // ttys004 (no /dev/)
 	Cwd  string
 	Name string // claude, codex…
+
+	// From Claude Code's record of the process (~/.claude/sessions/<pid>.json).
+	Session string    // its session id
+	Title   string    // the session's name, as Claude Code shows it
+	Used    time.Time // last time its status changed
+
+	otherPid int // tmux: a client on another session, to switch over
 }
 
 // agentNames are the process names of the AI CLIs Treehouse knows.
@@ -142,8 +150,56 @@ func Agents() []Agent {
 		}
 		found[i].Cwd = d
 	}
+	for i := range found {
+		readClaudeSession(&found[i])
+	}
 	sort.Slice(found, func(i, j int) bool { return found[i].Pid < found[j].Pid })
 	return found
+}
+
+// readClaudeSession fills in what Claude Code records about a running
+// process: the session it is on, its name and when it was last used.
+func readClaudeSession(a *Agent) {
+	if a.Name != "claude" {
+		return
+	}
+	dir := os.Getenv("CLAUDE_CONFIG_DIR")
+	if dir == "" {
+		h, _ := os.UserHomeDir()
+		dir = filepath.Join(h, ".claude")
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "sessions", strconv.Itoa(a.Pid)+".json"))
+	if err != nil {
+		return
+	}
+	var rec struct {
+		Pid             int    `json:"pid"`
+		SessionID       string `json:"sessionId"`
+		Name            string `json:"name"`
+		NameSource      string `json:"nameSource"`
+		UpdatedAt       int64  `json:"updatedAt"`
+		StatusUpdatedAt int64  `json:"statusUpdatedAt"`
+	}
+	if json.Unmarshal(b, &rec) != nil || rec.Pid != a.Pid {
+		return // a record left by an older process with the same pid
+	}
+	a.Session = rec.SessionID
+	if rec.NameSource != "derived" { // derived names are just the folder
+		a.Title = rec.Name
+	}
+	if t := max(rec.UpdatedAt, rec.StatusUpdatedAt); t > 0 {
+		a.Used = time.UnixMilli(t)
+	}
+}
+
+// Visible reports whether the agent's terminal is on screen somewhere, or
+// can be raised: false only for a tmux pane no terminal has open.
+func Visible(a Agent) bool {
+	if HostOf(a.Pid).Kind != "tmux" {
+		return true
+	}
+	_, client, ok := tmuxPane("/dev/" + a.TTY)
+	return ok && (client.Pid != 0 || client.TTY != "")
 }
 
 // Host is the app (or tmux) that draws an agent's terminal.
@@ -195,8 +251,34 @@ func HostOf(pid int) Host {
 	return Host{}
 }
 
+// NotOpen is BringForward's answer when no terminal on screen shows the
+// agent: a tmux session no terminal has attached (Tmux names it), or a tab
+// that is gone.
+type NotOpen struct {
+	Agent Agent
+	Tmux  string // the tmux session holding it, if any
+	Where string // its pane, session:window
+}
+
+func (e *NotOpen) Error() string {
+	if e.Tmux != "" {
+		return "no terminal has tmux session " + e.Tmux + " open"
+	}
+	return "no terminal tab shows " + e.Agent.TTY
+}
+
+// OpenAttached opens a new terminal window (a setting value, as for
+// OpenWindow) attached to a tmux session.
+func OpenAttached(terminal, dir, session string) error {
+	if Resolve(terminal) == "tmux" {
+		return fmt.Errorf("the new-terminal setting is tmux · pick a terminal app in Settings (,)")
+	}
+	return OpenWindow(terminal, dir, session, "tmux attach -t "+ShellQuote(session), nil)
+}
+
 // BringForward shows the terminal tab an agent runs in: it selects the tab
 // and raises its window. It says where the agent is.
+// When no terminal shows it, the error is a *NotOpen.
 func BringForward(a Agent) (string, error) {
 	return bring(a, 0)
 }
@@ -211,7 +293,8 @@ func bring(a Agent, depth int) (string, error) {
 			return where, err
 		}
 		if client.Pid == 0 {
-			return where + " (no terminal has it open · tmux attach -t " + client.Name + ")", nil
+			// The pane is selected, but no terminal shows its session.
+			return "", &NotOpen{Agent: a, Tmux: client.Name, Where: where}
 		}
 		// tmux draws in a terminal tab of its own: show that one too.
 		outer, err := bring(client, depth+1)
@@ -241,7 +324,7 @@ func bring(a Agent, depth int) (string, error) {
 			return "", err
 		}
 		if out == "" {
-			return "", fmt.Errorf("no Terminal tab is on %s", a.TTY)
+			return "", &NotOpen{Agent: a}
 		}
 		return "Terminal" + tabNote(out), nil
 	case "iterm":
@@ -268,7 +351,7 @@ func bring(a Agent, depth int) (string, error) {
 			return "", err
 		}
 		if out == "" {
-			return "", fmt.Errorf("no iTerm2 session is on %s", a.TTY)
+			return "", &NotOpen{Agent: a}
 		}
 		return "iTerm2" + tabNote(out), nil
 	case "wezterm":
@@ -327,23 +410,44 @@ func raise(h Host) error {
 // switched to it; with none at all, the client has no Pid and Name is the
 // session to attach.
 func bringTmux(tty string) (string, Agent, error) {
+	pane, client, ok := tmuxPane(tty)
+	if !ok {
+		return "", Agent{}, fmt.Errorf("no tmux pane is on %s", tty)
+	}
+	if _, err := tmux("select-window", "-t", pane.id); err != nil {
+		return "", Agent{}, err
+	}
+	if _, err := tmux("select-pane", "-t", pane.id); err != nil {
+		return "", Agent{}, err
+	}
+	where := "tmux " + pane.session + ":" + pane.window
+	if client.Pid == 0 && client.TTY != "" {
+		// A terminal shows another session: switch it to this one.
+		if _, err := tmux("switch-client", "-c", "/dev/"+client.TTY, "-t", pane.session); err == nil {
+			client.Pid = client.otherPid
+		}
+	}
+	client.otherPid = 0
+	return where, client, nil
+}
+
+type tmuxPaneInfo struct{ id, session, window string }
+
+// tmuxPane finds the pane on tty and the tmux client to show it in: one on
+// its session (Pid set), else one on another session (Pid 0, TTY and
+// otherPid set), else none (Name is the session to attach).
+func tmuxPane(tty string) (tmuxPaneInfo, Agent, bool) {
 	out, err := tmux("list-panes", "-a", "-F", "#{pane_tty}\t#{pane_id}\t#{session_name}\t#{window_index}")
 	if err != nil {
-		return "", Agent{}, err
+		return tmuxPaneInfo{}, Agent{}, false
 	}
 	for _, line := range strings.Split(out, "\n") {
 		f := strings.Split(line, "\t")
 		if len(f) != 4 || f[0] != tty {
 			continue
 		}
-		sess := f[2]
-		if _, err := tmux("select-window", "-t", f[1]); err != nil {
-			return "", Agent{}, err
-		}
-		if _, err := tmux("select-pane", "-t", f[1]); err != nil {
-			return "", Agent{}, err
-		}
-		where := "tmux " + sess + ":" + f[3]
+		pane := tmuxPaneInfo{id: f[1], session: f[2], window: f[3]}
+		sess := pane.session
 		client := Agent{Name: sess}
 		cl, _ := tmux("list-clients", "-F", "#{client_pid}\t#{client_tty}\t#{client_session}")
 		var other Agent
@@ -355,20 +459,18 @@ func bringTmux(tty string) (string, Agent, error) {
 			pid, _ := strconv.Atoi(g[0])
 			a := Agent{Pid: pid, TTY: strings.TrimPrefix(g[1], "/dev/"), Name: "tmux"}
 			if g[2] == sess {
-				return where, a, nil
+				return pane, a, true
 			}
 			if other.Pid == 0 {
 				other = a
 			}
 		}
 		if other.Pid != 0 {
-			if _, err := tmux("switch-client", "-c", "/dev/"+other.TTY, "-t", sess); err == nil {
-				return where, other, nil
-			}
+			client.TTY, client.otherPid = other.TTY, other.Pid
 		}
-		return where, client, nil
+		return pane, client, true
 	}
-	return "", Agent{}, fmt.Errorf("no tmux pane is on %s", tty)
+	return tmuxPaneInfo{}, Agent{}, false
 }
 
 func bringWezTerm(tty string) error {

@@ -21,6 +21,7 @@ const (
 	ovMenu   // a worktree's menu (menu.go)
 	ovThemes // the terminal theme picker (termthemes.go)
 	ovUpdate // a newer Treehouse release (update.go)
+	ovNotice // a short message, sized to its text
 )
 
 type overlay struct {
@@ -59,6 +60,11 @@ func (m *Model) promptOverlay(title, value, hint string, submit func(m *Model, v
 	in.Cursor.Style = m.r.style(theme.BG, theme.FG, false, false)
 	in.Cursor.TextStyle = m.r.style(theme.FG, theme.BG, false, false)
 	return &overlay{kind: ovPrompt, title: title, input: &in, hint: hint, onSubmit: submit, border: theme.Hi}
+}
+
+// noticeOverlay is a small pop-up with a few lines of text and no choice.
+func noticeOverlay(title string, lines ...string) *overlay {
+	return &overlay{kind: ovNotice, title: title, lines: lines, border: theme.Warn}
 }
 
 func textOverlay(title string, text string, diff bool) *overlay {
@@ -113,6 +119,11 @@ func (m *Model) overlayKey(k tea.KeyMsg) tea.Cmd {
 		return m.themePickKey(k)
 	case ovUpdate:
 		return m.updateKey(k)
+	case ovNotice:
+		switch k.String() {
+		case "esc", "q", "enter":
+			m.ov = nil
+		}
 	case ovText:
 		page := m.h - 8
 		switch k.String() {
@@ -142,6 +153,9 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 	w := min(bw-4, 110)
 	if o.kind == ovConfirm || o.kind == ovPrompt || o.kind == ovUpdate {
 		w = min(bw-4, 84)
+	}
+	if o.kind == ovNotice {
+		w = min(bw-4, 72)
 	}
 	if o.kind == ovRepos || o.kind == ovBrowse {
 		w = min(bw-4, 104)
@@ -192,6 +206,18 @@ func (m *Model) renderOverlay(body []string, bw, bh int) []string {
 		h = len(rows) + 2
 	case ovUpdate:
 		rows = m.updateRows(w - 4)
+		h = len(rows) + 2
+	case ovNotice:
+		for _, l := range o.lines {
+			if l == "" {
+				rows = append(rows, blank())
+				continue
+			}
+			for _, wl := range wrap(l, w-4) {
+				rows = append(rows, row(s(wl, theme.FG)))
+			}
+		}
+		rows = append(rows, blank(), row(sb("esc", theme.Hi).z("ovkey:esc"), s(" close", theme.Dim).z("ovkey:esc")))
 		h = len(rows) + 2
 	case ovText:
 		h = bh - 2
