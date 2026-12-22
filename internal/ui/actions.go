@@ -336,19 +336,102 @@ func (m *Model) mergeBase(path, branch string) tea.Cmd {
 	}
 }
 
-func (m *Model) removeWorktree(path, branch string) tea.Cmd {
-	return m.removeWorktreeAnd(path, branch, true)
-}
-
 // removeWorktreeAnd removes a worktree (closing its Treehouse terminal) and,
-// if deleteBranch, its local branch.
-func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch bool) tea.Cmd {
+// if deleteBranch, its local branch. First goes every sub-worktree under it
+// (deepest first): a subagent's worktree has no use once the worktree that
+// spawned it is gone. The sub-worktrees' branches follow deleteBranch.
+//
+// overrideLock deletes locked worktrees too. Pass it only when the user has
+// confirmed a prompt that showed lockWarnings; without it a lock on any of
+// them stops the delete before anything, the agent included, is touched.
+func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch, overrideLock bool) tea.Cmd {
 	r := m.repoOf(path)
 	if r == nil {
 		m.setFlash(config.Tilde(path)+" is not a worktree Treehouse watches", true)
 		return nil
 	}
+	if locks := m.lockWarnings(path); len(locks) > 0 && !overrideLock {
+		m.setFlash("not deleted: "+strings.Join(locks, "; "), true)
+		return nil
+	}
+	type target struct{ path, branch string }
+	var subs []target
+	for _, c := range m.descendants(path) {
+		m.forgetWorktree(c.Path)
+		subs = append(subs, target{c.Path, c.Branch})
+	}
 	repo := r.repo
+	m.forgetWorktree(path)
+	return func() tea.Msg {
+		var failed []string
+		for _, c := range subs {
+			if err := repo.RemoveWorktree(c.path, c.branch, deleteBranch, overrideLock); err != nil {
+				failed = append(failed, filepath.Base(c.path)+": "+err.Error())
+			}
+		}
+		if err := repo.RemoveWorktree(path, branch, deleteBranch, overrideLock); err != nil {
+			return doneMsg{err: err, refresh: true}
+		}
+		text := "removed " + config.Tilde(path)
+		if deleteBranch && branch != "" {
+			text += " and branch " + branch
+		} else if branch != "" {
+			text += " · branch " + branch + " kept"
+		}
+		if n := len(subs) - len(failed); n > 0 {
+			text += " · and " + plural(n, "sub-worktree")
+		}
+		if len(failed) > 0 {
+			return doneMsg{err: fmt.Errorf("%s · could not remove %s", text, strings.Join(failed, "; ")), refresh: true}
+		}
+		return doneMsg{text: text, refresh: true}
+	}
+}
+
+// lockWarnings names each locked worktree that deleting path would remove:
+// itself and its sub-worktrees.
+func (m *Model) lockWarnings(path string) []string {
+	var out []string
+	for _, w := range append([]*WT{m.wtByPath(path)}, m.descendants(path)...) {
+		if w != nil && w.Locked {
+			out = append(out, firstNonEmpty(w.Branch, filepath.Base(w.Path))+" is "+w.LockNote())
+		}
+	}
+	return out
+}
+
+// confirmRemove asks before removing a worktree and its branch, and says
+// which locks a yes overrides.
+func (m *Model) confirmRemove(title, question, path, branch string) *overlay {
+	ov := confirmOverlay(title, question, func(m *Model) tea.Cmd { return m.removeWorktreeAnd(path, branch, true, true) })
+	for _, l := range m.lockWarnings(path) {
+		ov.lines = append(ov.lines, "⚠ "+l+" · deleting overrides the lock.")
+	}
+	return ov
+}
+
+// descendants lists the sub-worktrees under path, deepest first.
+func (m *Model) descendants(path string) []*WT {
+	var out []*WT
+	var walk func(p string, depth int)
+	walk = func(p string, depth int) {
+		if depth > 8 {
+			return
+		}
+		for _, w := range m.allWTs() {
+			if w.Parent == p && w.Path != path {
+				walk(w.Path, depth+1)
+				out = append(out, w)
+			}
+		}
+	}
+	walk(path, 0)
+	return out
+}
+
+// forgetWorktree stops a worktree's tmux agent and drops what Treehouse
+// keeps about it, before the worktree itself is removed.
+func (m *Model) forgetWorktree(path string) {
 	if p, ok := m.paneFor(path); ok {
 		_ = term.Kill(p.ID)
 	} else if l := m.st.Launches[path]; l != nil && l.Pane != "" {
@@ -361,15 +444,6 @@ func (m *Model) removeWorktreeAnd(path, branch string, deleteBranch bool) tea.Cm
 		if s.Worktree == path {
 			delete(m.sessions, k)
 		}
-	}
-	return func() tea.Msg {
-		if err := repo.RemoveWorktree(path, branch, deleteBranch); err != nil {
-			return doneMsg{err: err, refresh: true}
-		}
-		if !deleteBranch || branch == "" {
-			return doneMsg{text: "removed " + config.Tilde(path) + " · branch " + branch + " kept", refresh: true}
-		}
-		return doneMsg{text: "removed " + config.Tilde(path) + " and branch " + branch, refresh: true}
 	}
 }
 

@@ -4,6 +4,7 @@ package git
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -106,13 +107,32 @@ func (r Repo) BaseRef(base string) string {
 
 // Worktree is one entry of `git worktree list --porcelain`.
 type Worktree struct {
-	Path     string
-	Head     string
-	Branch   string // short name; empty when detached
-	Bare     bool
-	Detached bool
-	Locked   bool
-	Prunable bool
+	Path      string
+	Head      string
+	Branch    string // short name; empty when detached
+	Bare      bool
+	Detached  bool
+	Locked    bool
+	LockedFor string // the reason given to `git worktree lock`, if any
+	Prunable  bool
+}
+
+// LockNote says who or what locked the worktree; "" when it is not locked.
+// Tools that lock the worktrees they make name themselves in a JSON reason.
+func (w Worktree) LockNote() string {
+	if !w.Locked {
+		return ""
+	}
+	if w.LockedFor == "" {
+		return "locked"
+	}
+	var by struct {
+		Owner string `json:"owner"`
+	}
+	if json.Unmarshal([]byte(w.LockedFor), &by) == nil && by.Owner != "" {
+		return "locked by " + by.Owner
+	}
+	return "locked: " + strings.Join(strings.Fields(w.LockedFor), " ")
 }
 
 // Worktrees lists all worktrees, main first.
@@ -144,6 +164,11 @@ func ParseWorktrees(out string) []Worktree {
 			cur.Detached = true
 		case strings.HasPrefix(line, "locked"):
 			cur.Locked = true
+			cur.LockedFor = strings.TrimPrefix(strings.TrimPrefix(line, "locked"), " ")
+			// git C-quotes a reason with special characters in it.
+			if u, err := strconv.Unquote(cur.LockedFor); err == nil {
+				cur.LockedFor = u
+			}
 		case strings.HasPrefix(line, "prunable"):
 			cur.Prunable = true
 		}
@@ -428,15 +453,61 @@ func (r Repo) AddWorktree(path, branch, baseRef string) error {
 	return err
 }
 
-// RemoveWorktree removes a worktree and optionally its branch.
-func (r Repo) RemoveWorktree(path, branch string, deleteBranch bool) error {
-	if _, err := Run(r.Root, "worktree", "remove", "--force", path); err != nil {
+// RemoveWorktree removes a worktree and optionally its branch. Uncommitted
+// work goes with it; a locked worktree stays unless overrideLock, for which
+// git wants --force twice.
+func (r Repo) RemoveWorktree(path, branch string, deleteBranch, overrideLock bool) error {
+	args := []string{"worktree", "remove", "--force"}
+	if overrideLock {
+		args = append(args, "--force")
+	}
+	if _, err := Run(r.Root, append(args, path)...); err != nil {
+		// The reason first: the command and path would push it off the line.
+		var ge *Error
+		if errors.As(err, &ge) {
+			return fmt.Errorf("not deleted: %s", strings.TrimPrefix(ge.Msg, "fatal: "))
+		}
 		return err
 	}
 	if deleteBranch && branch != "" {
 		_, _ = Run(r.Root, "branch", "-D", branch)
 	}
 	return nil
+}
+
+// Landed reports whether every commit on branch that is not on base has
+// reached base anyway: as the same change (a rebase or cherry-pick), or
+// named in a commit message there (a squash merge lists the commits it
+// folds in, and leaves no other trace in git). No such commits: true.
+func Landed(dir, base, branch string) bool {
+	out, err := Run(dir, "cherry", base, branch)
+	if err != nil {
+		return false
+	}
+	var missing []string // shas whose change is not on base
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "+ ") {
+			missing = append(missing, strings.TrimPrefix(l, "+ "))
+		}
+	}
+	if len(missing) == 0 {
+		return true
+	}
+	mb, err := Run(dir, "merge-base", base, branch)
+	if err != nil {
+		return false
+	}
+	msgs, err := Run(dir, "log", "--format=%B", "-n", "2000", mb+".."+base)
+	if err != nil || msgs == "" {
+		return false
+	}
+	for _, sha := range missing {
+		subj, err := Run(dir, "log", "-1", "--format=%s", sha)
+		if err != nil || len(strings.TrimSpace(subj)) < 12 || !strings.Contains(msgs, strings.TrimSpace(subj)) {
+			return false // short subjects ("fix", "wip") prove nothing
+		}
+	}
+	return true
 }
 
 // Fetch updates remote refs.

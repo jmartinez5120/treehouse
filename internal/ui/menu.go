@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/jmartinez5120/treehouse/internal/agent"
 	"github.com/jmartinez5120/treehouse/internal/config"
+	"github.com/jmartinez5120/treehouse/internal/git"
 	"github.com/jmartinez5120/treehouse/internal/hook"
 	"github.com/jmartinez5120/treehouse/internal/term"
 	"github.com/jmartinez5120/treehouse/internal/theme"
@@ -346,17 +348,29 @@ func (m *Model) openMenu(w *WT) {
 	}
 }
 
-// deleteRisk says what deleting the worktree loses.
+// landed: the worktree's commits all reached its base, squash merges too.
+func (m *Model) landed(w *WT) bool {
+	if w.R == nil || w.Branch == "" {
+		return false
+	}
+	base := firstNonEmpty(w.R.git.BaseRef, w.R.git.Base)
+	return base != "" && git.Landed(w.R.repo.Root, base, w.Branch)
+}
+
+// deleteRisk says what deleting the worktree loses or overrides.
 func (m *Model) deleteRisk(w *WT) string {
 	var parts []string
 	if mod, unt, _ := w.Status.Counts(); mod+unt > 0 {
 		parts = append(parts, plural(mod+unt, "uncommitted file")+" will be lost")
 	}
-	if w.Status.Upstream == "" && w.Ahead > 0 {
-		parts = append(parts, plural(w.Ahead, "commit")+" never pushed")
+	if w.Status.Upstream == "" && w.Ahead > 0 && !m.landed(w) {
+		parts = append(parts, plural(w.Ahead, "commit")+" never pushed or merged")
 	}
 	if s := m.sessionFor(w.Path); s != nil && s.live() {
 		parts = append(parts, "its agent is still running")
+	}
+	if w.Locked {
+		parts = append(parts, w.LockNote()+" (deleting overrides the lock)")
 	}
 	return strings.Join(parts, " · ")
 }
@@ -368,9 +382,26 @@ func (m *Model) confirmDelete(path, branch string, withBranch bool, risk string)
 	} else if branch != "" {
 		q += " The branch " + branch + " stays."
 	}
-	ov := confirmOverlay("DELETE WORKTREE", q, func(m *Model) tea.Cmd { return m.removeWorktreeAnd(path, branch, withBranch) })
+	ov := confirmOverlay("DELETE WORKTREE", q, func(m *Model) tea.Cmd { return m.removeWorktreeAnd(path, branch, withBranch, true) })
 	if risk != "" {
 		ov.lines = append(ov.lines, "⚠ "+risk+".")
+	}
+	if subs := m.descendants(path); len(subs) > 0 {
+		what := "their branches too"
+		if !withBranch {
+			what = "their branches stay"
+		}
+		ov.lines = append(ov.lines, "", "Its "+plural(len(subs), "sub-worktree")+" go with it ("+what+"):")
+		for i := len(subs) - 1; i >= 0; i-- { // the order they show in
+			c := subs[i]
+			line := "  └ " + firstNonEmpty(c.Branch, filepath.Base(c.Path))
+			if r := m.deleteRisk(c); r != "" {
+				line += " · ⚠ " + r
+			} else {
+				line += " · nothing to lose"
+			}
+			ov.lines = append(ov.lines, line)
+		}
 	}
 	ov.border = theme.Err
 	m.ov = ov

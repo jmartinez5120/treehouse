@@ -84,7 +84,7 @@ The last sessions that ran in a worktree, read from Claude Code's and Codex's ow
 <td width="50%" valign="top">
 
 ### ⑂ Branches agents make
-Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. Treehouse tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳`.
+Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. Treehouse tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳` (a subagent's worktree under the worktree whose session spawned it). Deleting a worktree deletes its sub-worktrees too: the confirmation lists each one with what would be lost (uncommitted files, commits not pushed or merged; a squash merge that names the commits counts as merged) and any lock another tool put on it, which deleting overrides, and `D` drops their branches as well. A sub-worktree whose parent was deleted outside Treehouse is marked `⚠ its parent worktree was deleted` instead of moving under the base checkout.
 
 ### 🐙 GitHub, built in
 PRs, review state, checks and Actions runs for every repository, polled with ETags so idle polling doesn't use up your API limit. Open or check out PRs, request reviews, **hand a failing CI log or a conflict straight to the agent**, re-run failed jobs, spot flaky workflows.
@@ -220,7 +220,7 @@ th install-hooks --global
 
 **Which terminal is which?** With many tabs open, select the worktree and press `F`: Treehouse finds the tab its agent runs in (by the agent's folder and tty), selects it and raises its window. It works for Terminal, iTerm2, WezTerm, kitty (with `allow_remote_control`) and tmux (it also raises the tab tmux is attached in). Ghostty, Alacritty and editor terminals can't be told which tab, so Treehouse brings the app forward and names the tty to look for. With two agents in one worktree, the first `F` goes to the lane's own session, else the one you can see and used last (Claude Code's own record of each process says which), and `F` again goes to the next. When no terminal shows the agent (no agent runs there, its tab was closed, or it sits in a tmux session nobody has open), a **No terminal found** pop-up says so; for tmux it gives the `tmux attach` command and offers to open it in a new window (`y`). The first time, macOS asks whether Treehouse may control your terminal.
 
-**In the worktree menu:** `a` attach (or show its terminal) · `i` message · `x` stop · `Y` copy session id · `c` resume latest · `t` shell in a new terminal · `1`–`9` AI CLI in a new terminal · `T` terminal theme · `o` editor · `f` Finder · `y` copy path · `p` PR · `r` rebase · `m` merge · `R` remove repository · `d` / `D` delete worktree (keep / drop branch)
+**In the worktree menu:** `a` attach (or show its terminal) · `i` message · `x` stop · `Y` copy session id · `c` resume latest · `t` shell in a new terminal · `1`–`9` AI CLI in a new terminal · `T` terminal theme · `o` editor · `f` Finder · `y` copy path · `p` PR · `r` rebase · `m` merge · `R` remove repository · `d` / `D` delete worktree and its sub-worktrees (keep / drop branches)
 
 **Agents** `s` stop the turn · `l` full log · `z` zoom · `r` resume with summary · `c` compact & restart  
 **PRs** `c` check out into a worktree · `d` diff · `o` `$EDITOR` · `f` all PRs  

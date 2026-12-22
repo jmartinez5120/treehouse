@@ -397,6 +397,9 @@ func (m *Model) laneRows(wt *WT, selected bool, inner int, nested bool) []Row {
 	if side := m.sideSummary(wt, inner); side != nil {
 		rows = append(rows, Row{S: side, BG: bg})
 	}
+	if wt.Orphan {
+		rows = append(rows, Row{S: []Seg{s("⚠ its parent worktree was deleted · ⏎ then D removes it", theme.Warn)}, BG: bg})
+	}
 	if wt.Parent != "" && !nested { // nested lanes show it with tree lines
 		if p := m.wtByPath(wt.Parent); p != nil {
 			rows = append(rows, Row{S: []Seg{s("↳ sub-worktree of ", theme.Dim), s(firstNonEmpty(p.Branch, filepath.Base(p.Path)), theme.Agent)}, BG: bg})

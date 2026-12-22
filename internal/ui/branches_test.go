@@ -193,3 +193,136 @@ func TestSubagentWorktreeNestsUnderSpawningSession(t *testing.T) {
 		}
 	}
 }
+
+// Deleting a worktree takes its sub-worktrees (and, with D, their branches)
+// with it; one deleted outside Treehouse leaves its children marked, not
+// filed under the checkout their folder sits in.
+func TestDeletingAWorktreeTakesItsSubWorktrees(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	root := gitInit(t)
+	repo, err := git.Discover(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := m.addRepo(repo, true)
+	add := func(name, branch string, in string) string {
+		p := filepath.Join(in, name)
+		gitAt(t, root, "worktree", "add", "-q", "-b", branch, p)
+		p, _ = filepath.EvalSymlinks(p)
+		return p
+	}
+	spawn := func(parent, sub, id string) {
+		dir := filepath.Join(home, ".claude", "projects", agent.ClaudeProjectKey(parent), "sess-"+id, "subagents")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		meta := `{"spawnedWithWorktree":true,"worktreePath":"` + sub + `"}`
+		if err := os.WriteFile(filepath.Join(dir, "agent-"+id+".meta.json"), []byte(meta), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		// The session's transcript names its folder exactly.
+		line := `{"type":"user","cwd":"` + parent + `","sessionId":"sess-` + id + `"}` + "\n"
+		if err := os.WriteFile(filepath.Dir(filepath.Dir(dir))+"/sess-"+id+".jsonl", []byte(line), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	outside := filepath.Dir(root)
+	android := add(filepath.Base(root)+"-android", "feature/android", outside)
+	subA := add(filepath.Join(".claude", "worktrees", "agent-a"), "worktree-agent-a", root)
+	subB := add(filepath.Join(".claude", "worktrees", "agent-b"), "worktree-agent-b", root)
+	spawn(android, subA, "a")
+	spawn(android, subB, "b")
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	if got := m.descendants(android); len(got) != 2 {
+		t.Fatalf("sub-worktrees of android: %d, want 2", len(got))
+	}
+
+	// The confirmation names them.
+	m.confirmDelete(android, "feature/android", true, "")
+	out := checkFrame(t, m, "delete with sub-worktrees")
+	for _, want := range []string{"Its 2 sub-worktrees go with it (their branches too)", "worktree-agent-a · nothing to lose", "worktree-agent-b · nothing to lose"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("confirmation is missing %q", want)
+		}
+	}
+	m.ov = nil
+
+	// Deleting android outside Treehouse: its children are orphans, not
+	// main's sub-worktrees.
+	gitAt(t, root, "worktree", "remove", "--force", android)
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	for _, p := range []string{subA, subB} {
+		c := m.wtByPath(p)
+		if c == nil || c.Parent != "" || !c.Orphan {
+			t.Fatalf("orphan %s: %+v", p, c)
+		}
+	}
+	if out := checkFrame(t, m, "orphans"); !strings.Contains(out, "its parent worktree was deleted") {
+		t.Error("orphans are not marked on the Bridge")
+	}
+
+	// Through Treehouse, with D: the sub-worktree and its branch go too.
+	android = add(filepath.Base(root)+"-android2", "feature/android2", outside)
+	spawn(android, subA, "a")
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	if c := m.wtByPath(subA); c == nil || c.Parent != android {
+		t.Fatalf("subA not under the new android: %+v", c)
+	}
+	msg := m.removeWorktreeAnd(android, "feature/android2", true, false)()
+	if d, ok := msg.(doneMsg); !ok || d.err != nil || !strings.Contains(d.text, "and 1 sub-worktree") {
+		t.Fatalf("delete: %+v", msg)
+	}
+	for _, p := range []string{android, subA} {
+		if _, err := os.Stat(p); err == nil {
+			t.Errorf("%s still on disk", p)
+		}
+	}
+	branches := strings.Join(repo.Branches(), " ")
+	if strings.Contains(branches, "worktree-agent-a") || strings.Contains(branches, "feature/android2") {
+		t.Errorf("branches left behind: %s", branches)
+	}
+	if !strings.Contains(branches, "worktree-agent-b") {
+		t.Error("an unrelated sub-worktree's branch was deleted")
+	}
+}
+
+// Another tool (Supacode) can lock a worktree. The confirmation says so and a
+// yes deletes it; a removal nobody confirmed leaves it, its agent and state alone.
+func TestDeletingALockedWorktree(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	t.Setenv("HOME", t.TempDir())
+	root := gitInit(t)
+	repo, err := git.Discover(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := m.addRepo(repo, true)
+	p := filepath.Join(filepath.Dir(root), filepath.Base(root)+"-locked")
+	gitAt(t, root, "worktree", "add", "-q", "-b", "feature/locked", p)
+	p, _ = filepath.EvalSymlinks(p)
+	gitAt(t, root, "worktree", "lock", "--reason", `{"owner":"supacode"}`, p)
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	m.st.Launches[p] = &Launch{Provider: "claude-code", Branch: "feature/locked"}
+
+	if cmd := m.removeWorktreeAnd(p, "feature/locked", true, false); cmd != nil {
+		t.Fatal("an unconfirmed removal went ahead on a locked worktree")
+	}
+	if !strings.Contains(m.flash, "locked by supacode") || m.st.Launches[p] == nil {
+		t.Fatalf("flash %q, launch %v", m.flash, m.st.Launches[p])
+	}
+
+	m.confirmDelete(p, "feature/locked", true, m.deleteRisk(m.wtByPath(p)))
+	if out := checkFrame(t, m, "delete a locked worktree"); !strings.Contains(out, "locked by supacode") {
+		t.Error("the confirmation does not mention the lock")
+	}
+	if d, ok := m.ov.onYes(m)().(doneMsg); !ok || d.err != nil {
+		t.Fatalf("delete: %+v", d)
+	}
+	if _, err := os.Stat(p); err == nil {
+		t.Error("the locked worktree is still on disk")
+	}
+}

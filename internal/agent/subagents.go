@@ -2,8 +2,10 @@ package agent
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync"
 	"time"
 )
@@ -31,12 +33,46 @@ type subCacheEnt struct {
 var (
 	subMu    sync.Mutex
 	subCache = map[string]subCacheEnt{} // meta.json path → what it says
+	cwdCache = map[string]string{}      // session transcript → its cwd
 )
 
+// sessionCwd reads the folder a session ran in from the start of its
+// transcript (the "cwd" of its first lines). "" if unknown.
+func sessionCwd(transcript string) string {
+	if c, ok := cwdCache[transcript]; ok {
+		return c
+	}
+	f, err := os.Open(transcript)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	buf := make([]byte, 256<<10)
+	n, _ := io.ReadFull(f, buf)
+	c := ""
+	if m := cwdRe.FindSubmatch(buf[:n]); m != nil {
+		var s string
+		if json.Unmarshal(append(append([]byte{'"'}, m[1]...), '"'), &s) == nil {
+			c = filepath.Clean(s)
+			if r, err := filepath.EvalSymlinks(c); err == nil {
+				c = r
+			}
+		}
+	}
+	if c != "" {
+		cwdCache[transcript] = c
+	}
+	return c
+}
+
+var cwdRe = regexp.MustCompile(`"cwd":"((?:[^"\\]|\\.)*)"`)
+
 // SubagentWorktrees maps each worktree Claude Code made for a subagent to the
-// escaped cwd of the session that spawned it: compare it with
-// ClaudeProjectKey of a worktree's path. A record read once is kept until its
-// file changes, so this is cheap to call on every git poll.
+// session that spawned it: the session's folder (an absolute path) when its
+// transcript says, else its escaped cwd (compare that with ClaudeProjectKey
+// of a worktree's path; the escaping is lossy: "a-b" and "a/b" look the
+// same). A record read once is kept until its file changes, so this is cheap
+// to call on every git poll.
 func SubagentWorktrees() map[string]string {
 	h, _ := os.UserHomeDir()
 	files, _ := filepath.Glob(filepath.Join(h, ".claude", "projects", "*", "*", "subagents", "*.meta.json"))
@@ -65,8 +101,14 @@ func SubagentWorktrees() map[string]string {
 			subCache[f] = e
 		}
 		if e.path != "" {
-			// f = projects/<key>/<session>/subagents/x.meta.json
-			out[e.path] = filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(f))))
+			// f = projects/<key>/<session>/subagents/x.meta.json, next to
+			// the session's transcript projects/<key>/<session>.jsonl
+			sess := filepath.Dir(filepath.Dir(f))
+			if cwd := sessionCwd(sess + ".jsonl"); cwd != "" {
+				out[e.path] = cwd
+			} else {
+				out[e.path] = filepath.Base(filepath.Dir(sess))
+			}
 		}
 	}
 	for f := range subCache {

@@ -328,9 +328,7 @@ func (m *Model) agentsKey(k tea.KeyMsg) tea.Cmd {
 		}
 		path, branch := w.Path, w.Branch
 		if sess != nil && sess.State == stError && !w.IsMain {
-			m.ov = confirmOverlay("DISCARD WORKTREE", fmt.Sprintf("Remove %s and delete branch %s? Uncommitted work there is lost.", config.Tilde(path), branch), func(m *Model) tea.Cmd {
-				return m.removeWorktree(path, branch)
-			})
+			m.ov = m.confirmRemove("DISCARD WORKTREE", fmt.Sprintf("Remove %s and delete branch %s? Uncommitted work there is lost.", config.Tilde(path), branch), path, branch)
 			return nil
 		}
 		m.ov = confirmOverlay("KILL AGENT", "Stop the agent in "+branch+"? Its tmux pane is closed.", func(m *Model) tea.Cmd { return m.killAgent(path, branch) })

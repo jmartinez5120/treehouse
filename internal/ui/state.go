@@ -32,6 +32,7 @@ type WT struct {
 	Moves       []git.Move   // branch switches inside this worktree (HEAD reflog)
 	Side        []SideBranch // other branches made or used here (branches.go)
 	Parent      string       // the worktree this one was made from ("" = none)
+	Orphan      bool         // a subagent's worktree whose spawning worktree is gone
 }
 
 // GitSnap is one poll of all worktrees.

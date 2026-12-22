@@ -57,6 +57,9 @@ type SideBranch struct {
 // of the spawning session) to parent worktree paths. The session may have run
 // in a folder inside its worktree, so the longest worktree whose key is the
 // cwd's key or a prefix of it wins.
+//
+// A subagent worktree whose spawning worktree is gone maps to "": it is an
+// orphan, and must not be filed under the checkout its folder sits in.
 func subagentParents(wts []WT, spawned map[string]string) map[string]string {
 	out := map[string]string{}
 	if len(spawned) == 0 {
@@ -72,14 +75,18 @@ func subagentParents(wts []WT, spawned map[string]string) map[string]string {
 			if o.Path == w.Path {
 				continue
 			}
-			k := agent.ClaudeProjectKey(o.Path)
-			if (cwdKey == k || strings.HasPrefix(cwdKey, k+"-")) && len(o.Path) > len(best) {
+			var in bool
+			if filepath.IsAbs(cwdKey) { // the session's own folder: exact
+				in = cwdKey == o.Path || strings.HasPrefix(cwdKey, o.Path+string(filepath.Separator))
+			} else {
+				k := agent.ClaudeProjectKey(o.Path)
+				in = cwdKey == k || strings.HasPrefix(cwdKey, k+"-")
+			}
+			if in && len(o.Path) > len(best) {
 				best = o.Path
 			}
 		}
-		if best != "" {
-			out[w.Path] = best
-		}
+		out[w.Path] = best
 	}
 	return out
 }
@@ -101,7 +108,12 @@ func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
 	spawned := subagentParents(s.WTs, agent.SubagentWorktrees())
 	for i := range s.WTs {
 		w := &s.WTs[i]
-		best := spawned[w.Path]
+		best, isSub := spawned[w.Path]
+		w.Orphan = isSub && best == ""
+		if w.Orphan {
+			w.Parent = ""
+			continue
+		}
 		if best == "" {
 			for _, o := range s.WTs {
 				if o.Path != w.Path && strings.HasPrefix(w.Path, o.Path+"/") && len(o.Path) > len(best) {

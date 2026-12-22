@@ -400,11 +400,10 @@ func (m *Model) afterMerge(p gh.PR, path string) tea.Cmd {
 			m.setFlash(fmt.Sprintf("#%d merged · %s kept: an agent is still live there", p.Number, p.Branch), false)
 			return nil
 		}
-		return m.removeWorktree(path, p.Branch)
+		return m.removeWorktreeAnd(path, p.Branch, true, false) // nobody was asked: locks hold
 	case "ask":
-		m.ov = confirmOverlay(fmt.Sprintf("#%d merged", p.Number),
-			fmt.Sprintf("Remove worktree %s and delete branch %s?", config.Tilde(path), p.Branch),
-			func(m *Model) tea.Cmd { return m.removeWorktree(path, p.Branch) })
+		m.ov = m.confirmRemove(fmt.Sprintf("#%d merged", p.Number),
+			fmt.Sprintf("Remove worktree %s and delete branch %s?", config.Tilde(path), p.Branch), path, p.Branch)
 	}
 	return nil
 }

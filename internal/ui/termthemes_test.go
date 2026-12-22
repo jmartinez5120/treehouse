@@ -93,7 +93,7 @@ func TestWorktreesGetDistinctTerminalThemes(t *testing.T) {
 	}
 	// Deleting a worktree frees its theme.
 	m.nw = nil
-	m.removeWorktreeAnd(path, "fix/rate-limit-race", false)
+	m.removeWorktreeAnd(path, "fix/rate-limit-race", false, false)
 	if _, ok := m.st.Themes[path]; ok {
 		t.Error("a removed worktree keeps its theme")
 	}
