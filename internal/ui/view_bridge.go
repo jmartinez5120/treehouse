@@ -474,39 +474,46 @@ func firstTime(ts ...time.Time) time.Time {
 	return time.Time{}
 }
 
+// prLabel is a PR's number and state in the state's color.
+func prLabel(p *gh.PR) Seg {
+	t := fmt.Sprintf("PR #%d", p.Number)
+	switch {
+	case p.State == "MERGED":
+		return sb(t+" MERGED", theme.Merged)
+	case p.State != "OPEN":
+		return s(t+" "+strings.ToLower(p.State), theme.FG)
+	case p.Draft:
+		return sb(t+" draft", theme.Approve)
+	}
+	return sb(t, theme.OK)
+}
+
 // prSummary renders "PR #412 draft · ● checks 2/3 · ↑3 ↓0".
 func (m *Model) prSummary(wt *WT) []Seg {
 	var segs []Seg
 	sep := func() { segs = append(segs, s(" · ", theme.FG)) }
 	p := m.prFor(wt)
 	if p != nil {
-		t := fmt.Sprintf("PR #%d", p.Number)
-		if p.Draft {
-			t += " draft"
-		}
-		if p.State == "MERGED" {
-			t += " merged"
-		}
-		segs = append(segs, s(t, theme.FG))
+		segs = append(segs, prLabel(p))
 		pass, fail, running, total := p.CheckCounts()
 		if total > 0 {
 			sep()
 			switch {
 			case fail > 0:
-				segs = append(segs, s("✗", theme.Err), s(fmt.Sprintf(" %d/%d", pass, total), theme.FG))
+				segs = append(segs, s(fmt.Sprintf("✗ %d/%d", pass, total), theme.Err))
 			case running > 0:
-				segs = append(segs, s("●", theme.Hi), s(fmt.Sprintf(" checks %d/%d", pass, total), theme.FG))
+				segs = append(segs, s(fmt.Sprintf("● checks %d/%d", pass, total), theme.Info))
 			default:
-				segs = append(segs, s("✓", theme.OK), s(fmt.Sprintf(" %d/%d", pass, total), theme.FG))
+				segs = append(segs, s(fmt.Sprintf("✓ %d/%d", pass, total), theme.OK))
 			}
 		}
 		switch p.ReviewDecision {
 		case "APPROVED":
 			sep()
-			segs = append(segs, s("✓", theme.OK), s(" approved", theme.FG))
+			segs = append(segs, s("✓ approved", theme.OK))
 		case "CHANGES_REQUESTED":
 			sep()
-			segs = append(segs, s("✗", theme.Err), s(" changes requested", theme.FG))
+			segs = append(segs, s("✗ changes requested", theme.Err))
 		}
 	} else if wt.R.ghc != nil {
 		segs = append(segs, s("no PR", theme.FG))

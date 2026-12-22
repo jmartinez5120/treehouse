@@ -211,12 +211,14 @@ In the single-color themes the function tokens fold into `--fg` / `--hi`.
 | `--bagent` | `#FFB000` | `#4BE37A` | `#7FD8FF` | `#2A2418` | `#B794F6` |
 | `--bgit` | `#4A3A1C` | `#1F4A2C` | `#23455A` | `#B9AA8C` | `#F6AD55` |
 | `--bgh` | `#4A3A1C` | `#1F4A2C` | `#23455A` | `#B9AA8C` | `#63B3ED` |
+| `--merged` | `#C792FF` | `#C792FF` | `#D08CFF` | `#6F2DA8` | `#C77DFF` |
 
 Token meanings: `bg` screen · `panel` raised surface · `sel` selection / callouts ·
 `line` borders · `line2` faint rules · `fg` text · `hi` emphasis · `dim` secondary text ·
 `on` text on filled bars/buttons · `ok` `err` `warn` `info` status · `approve` `◈` ·
 `bash` shell text · `edit` file changes · `wt` `agent` `git` `gh` function colors ·
-`bwt` `bagent` `bgit` `bgh` pane borders per function.
+`bwt` `bagent` `bgit` `bgh` pane borders per function ·
+`merged` a merged PR (`PR #90 MERGED`; an open PR's label is `ok`, a draft's is `approve`, all bold).
 
 Every text color passes WCAG 4.5:1 on `bg` and on `sel` in all five themes. Keep it that way.
 Status is never color-only: always pair with a glyph (`✓ ✗ ● ○ ◈ ◷ ■ ⚠`).
