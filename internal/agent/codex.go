@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/git"
 	"github.com/jmartinez5120/treehouse/internal/hook"
 )
 
@@ -157,6 +158,13 @@ func (t *codexTail) parse(raw []byte, u *Update) {
 			}
 			ev := mk(event.Bash, firstLine(cmd))
 			ev.Tool = "Bash"
+			dir := t.cwd
+			if filepath.IsAbs(a.Workdir) {
+				dir = a.Workdir
+			} else if a.Workdir != "" {
+				dir = filepath.Join(dir, a.Workdir)
+			}
+			ev.Creates = git.ParseCreates(cmd, dir)
 			u.Events = append(u.Events, ev)
 		case "custom_tool_call":
 			if p.Name == "apply_patch" {

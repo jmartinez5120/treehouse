@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLockedBy(t *testing.T) {
@@ -51,5 +52,33 @@ func TestRemoveLockedWorktree(t *testing.T) {
 	}
 	if _, err := os.Stat(wt); err == nil {
 		t.Fatal("the worktree is still on disk")
+	}
+}
+
+// A branch git will not delete is reported, never claimed as gone.
+func TestRemoveWorktreeSaysWhenTheBranchStays(t *testing.T) {
+	dir := t.TempDir()
+	root, wt := filepath.Join(dir, "r"), filepath.Join(dir, "wt")
+	if err := os.Mkdir(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sh(t, root, "init", "-q", "-b", "main")
+	sh(t, root, "commit", "-q", "--allow-empty", "-m", "init")
+	sh(t, root, "worktree", "add", "-q", "--detach", wt)
+	r := Repo{Root: root}
+	if at := WorktreeAdded(wt); time.Since(at) > time.Minute {
+		t.Errorf("added at %v", at)
+	}
+	if at := WorktreeAdded(root); !at.IsZero() {
+		t.Errorf("the main checkout was never added: %v", at)
+	}
+	// main is checked out in root, so git refuses.
+	if err := r.RemoveWorktree(wt, "main", true, false); err == nil || !strings.Contains(err.Error(), "branch main stays") {
+		t.Fatalf("err = %v", err)
+	}
+	// Already gone is what was asked for.
+	sh(t, root, "worktree", "add", "-q", "--detach", wt)
+	if err := r.RemoveWorktree(wt, "nope", true, false); err != nil {
+		t.Fatal(err)
 	}
 }

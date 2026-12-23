@@ -196,16 +196,9 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	ls := m.lanes()
 	inner := w - 4
 	sel := clamp(m.sel, 0, max(0, len(ls)-1))
-	per := 5
-	avail := h - 4
-	visible := max(1, (avail+1)/per)
-	first := 0
-	if sel >= visible {
-		first = sel - visible + 1
-	}
-	var rows []Row
+	room := max(1, h-3) // rows above the hint
 	guides := treeGuides(ls)
-	for i := first; i < len(ls) && i < first+visible; i++ {
+	draw := func(i int) []Row {
 		g := guides[i]
 		bar, hasBar := m.laneBar(ls[i])
 		lane := m.laneRows(ls[i], i == sel, inner-btoi(hasBar)-width(g.first), g.nested)
@@ -222,11 +215,45 @@ func (m *Model) paneWorktrees(w, h int) []string {
 				lane[k].S = append([]Seg{s(pre, theme.Dim)}, lane[k].S...)
 			}
 		}
+		if len(lane) > room {
+			cut := lane[room-1]
+			cut.S = []Seg{s(fmt.Sprintf("… +%d more lines", len(lane)-room+1), theme.Dim)}
+			lane = append(lane[:room-1], cut)
+		}
+		return lane
+	}
+	// Lanes differ in height (one line per branch). Start as far up as keeps
+	// the selected lane whole, and fill what is left below it.
+	first := sel
+	var above [][]Row // lanes first..sel
+	if len(ls) > 0 {
+		above = [][]Row{draw(sel)}
+		for used := len(above[0]); first > 0; first-- {
+			l := draw(first - 1)
+			if used += len(l) + 1; used > room {
+				break
+			}
+			above = append([][]Row{l}, above...)
+		}
+	}
+	var rows []Row
+	hidden := len(ls)
+	for i := first; i < len(ls) && len(rows) < room; i++ {
+		g := guides[i]
+		var lane []Row
+		if i <= sel {
+			lane = above[i-first]
+		} else {
+			lane = draw(i)
+		}
 		if g.above != "" && len(rows) > 0 {
 			// The gap over a sub-worktree carries its parent's line down to it.
 			rows[len(rows)-1] = row(s(g.above, theme.Dim))
 		}
 		rows = append(rows, lane...)
+		if len(rows) <= room {
+			hidden-- // all of it is shown
+		}
 		rows = append(rows, blank())
 	}
 	switch {
@@ -241,15 +268,15 @@ func (m *Model) paneWorktrees(w, h int) []string {
 	case len(ls) == 0:
 		rows = append(rows, row(s("no worktrees", theme.Dim)))
 	}
-	for len(rows) < h-3 {
+	for len(rows) < room {
 		rows = append(rows, blank())
 	}
-	rows = rows[:h-3]
+	rows = rows[:room]
 	hint := "/ filter · s sort: " + m.sortBy + " · ⏎ actions"
 	if m.filter != "" {
 		hint = "/ filter: " + m.filter + " · s sort: " + m.sortBy + " · ⏎ actions"
 	}
-	if hidden := len(ls) - visible; hidden > 0 {
+	if hidden > 0 {
 		hint += fmt.Sprintf(" · %d more ↓", hidden)
 	}
 	rows = append(rows, row(s(hint, theme.Dim)))
@@ -386,17 +413,15 @@ func treeGuides(ls []*WT) []laneGuide {
 	return out
 }
 
-// laneRows is a lane: its rows, plus a ⑂ line for the branches agents made
-// in it and, for a sub-worktree, where it came from.
+// laneRows is a lane: its rows, plus a ⑂ line for each branch agents made in
+// it and, for a sub-worktree, where it came from.
 func (m *Model) laneRows(wt *WT, selected bool, inner int, nested bool) []Row {
 	rows := m.laneRowsBase(wt, selected, inner, nested)
 	bg := theme.None
 	if selected {
 		bg = theme.Sel
 	}
-	if side := m.sideSummary(wt, inner); side != nil {
-		rows = append(rows, Row{S: side, BG: bg})
-	}
+	rows = append(rows, m.sideLines(wt, inner, bg)...)
 	if wt.Orphan {
 		rows = append(rows, Row{S: []Seg{s("⚠ its parent worktree was deleted · ⏎ then D removes it", theme.Warn)}, BG: bg})
 	}
@@ -488,33 +513,44 @@ func prLabel(p *gh.PR) Seg {
 	return sb(t, theme.OK)
 }
 
+// prStatus is a PR's own state: "PR #412 draft · ● checks 2/3 · ✓ approved".
+func prStatus(p *gh.PR) []Seg {
+	segs := []Seg{prLabel(p)}
+	add := func(x Seg) { segs = append(segs, s(" · ", theme.FG), x) }
+	pass, fail, running, total := p.CheckCounts()
+	switch {
+	case total == 0:
+	case fail > 0:
+		add(s(fmt.Sprintf("✗ %d/%d", pass, total), theme.Err))
+	case running > 0:
+		add(s(fmt.Sprintf("● checks %d/%d", pass, total), theme.Info))
+	default:
+		add(s(fmt.Sprintf("✓ %d/%d", pass, total), theme.OK))
+	}
+	switch p.ReviewDecision {
+	case "APPROVED":
+		add(s("✓ approved", theme.OK))
+	case "CHANGES_REQUESTED":
+		add(s("✗ changes requested", theme.Err))
+	}
+	return segs
+}
+
+// prConflict says that GitHub reports an open PR in conflict with its base.
+func prConflict(p *gh.PR, base string) []Seg {
+	if p.State != "OPEN" || p.Mergeable != "CONFLICTING" {
+		return nil
+	}
+	return []Seg{s("✗", theme.Err), s(" conflicts w/ "+firstNonEmpty(p.Base, base), theme.FG)}
+}
+
 // prSummary renders "PR #412 draft · ● checks 2/3 · ↑3 ↓0".
 func (m *Model) prSummary(wt *WT) []Seg {
 	var segs []Seg
 	sep := func() { segs = append(segs, s(" · ", theme.FG)) }
 	p := m.prFor(wt)
 	if p != nil {
-		segs = append(segs, prLabel(p))
-		pass, fail, running, total := p.CheckCounts()
-		if total > 0 {
-			sep()
-			switch {
-			case fail > 0:
-				segs = append(segs, s(fmt.Sprintf("✗ %d/%d", pass, total), theme.Err))
-			case running > 0:
-				segs = append(segs, s(fmt.Sprintf("● checks %d/%d", pass, total), theme.Info))
-			default:
-				segs = append(segs, s(fmt.Sprintf("✓ %d/%d", pass, total), theme.OK))
-			}
-		}
-		switch p.ReviewDecision {
-		case "APPROVED":
-			sep()
-			segs = append(segs, s("✓ approved", theme.OK))
-		case "CHANGES_REQUESTED":
-			sep()
-			segs = append(segs, s("✗ changes requested", theme.Err))
-		}
+		segs = prStatus(p)
 	} else if wt.R.ghc != nil {
 		segs = append(segs, s("no PR", theme.FG))
 	}
@@ -525,13 +561,12 @@ func (m *Model) prSummary(wt *WT) []Seg {
 		segs = append(segs, s("✗", theme.Err), s(fmt.Sprintf(" %s conflict w/ %s", plural(len(wt.Conflict.Files), "file"), wt.R.git.Base), theme.FG))
 		return segs
 	}
-	if p != nil && p.State == "OPEN" && p.Mergeable == "CONFLICTING" {
+	if p != nil {
 		// GitHub says so before the local check has run (or without it).
-		if len(segs) > 0 {
+		if c := prConflict(p, wt.R.git.Base); c != nil {
 			sep()
+			return append(segs, c...)
 		}
-		segs = append(segs, s("✗", theme.Err), s(" conflicts w/ "+firstNonEmpty(p.Base, wt.R.git.Base), theme.FG))
-		return segs
 	}
 	if len(segs) > 0 {
 		sep()

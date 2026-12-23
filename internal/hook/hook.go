@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/git"
 )
 
 // claudeInput is what Claude Code writes to a hook's stdin.
@@ -94,6 +95,9 @@ func Translate(in claudeInput) *event.Event {
 		ev.Detail = ToolSummary(in.ToolName, in.ToolInput, in.Cwd)
 		if s, ok := in.ToolInput["description"].(string); ok {
 			ev.Reason = s
+		}
+		if in.ToolName == "Bash" {
+			ev.Creates = git.ParseCreates(strField(in.ToolInput, "command"), in.Cwd)
 		}
 	case "PostToolUse":
 		post(ev, in)

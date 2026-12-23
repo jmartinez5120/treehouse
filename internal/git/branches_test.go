@@ -3,6 +3,7 @@ package git
 import (
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -20,7 +21,7 @@ func TestParseCreates(t *testing.T) {
 		"echo git":                                          nil,
 	}
 	for cmd, want := range cases {
-		got := ParseCreates(cmd)
+		got := ParseCreates(cmd, "")
 		if len(got) != len(want) {
 			t.Errorf("%q: got %+v, want %+v", cmd, got, want)
 			continue
@@ -60,4 +61,39 @@ func TestHeadMovesPerWorktree(t *testing.T) {
 	if _, ok := infos["feat/x-tests"]; !ok {
 		t.Errorf("BranchInfos = %v", infos)
 	}
+}
+
+// How agents really write it: paths in variables, a quoted --reason, the
+// command far below the first line, a cd before it.
+func TestParseCreatesReadsShell(t *testing.T) {
+	t.Setenv("HOME", "/home/me")
+	cases := map[string][]Created{
+		"M=/w/studio; R=/w/testflight; cd $M\ngit fetch -q origin; git worktree add -q --lock --reason \"TestFlight build in progress (session f2); do not remove\" --detach $R 812cd1e1 && cd $R && git log -1": {{Worktree: "/w/testflight"}},
+		"W=/tmp/s/gate; git worktree add -q --detach $W origin/main && cd $W":      {{Worktree: "/tmp/s/gate"}},
+		"S=/tmp/s\ngit worktree add -b \"feat/$N\" \"${S}/wt\"":                    {{Worktree: "/tmp/s/wt"}}, // $N is not known
+		"N=x; git worktree add -b feat/$N ../$N":                                   {{Branch: "feat/x", Worktree: "/w/x"}},
+		"cd /else && git worktree add wt":                                          {{Worktree: "/else/wt"}},
+		"(cd /else && ls); git worktree add wt":                                    {{Worktree: "/w/api/wt"}},
+		"git -C /r worktree add ../wt main 2>&1 | tail -3":                         {{Worktree: "/wt"}},
+		"git worktree add ~/wt/a && git worktree add $HOME/wt/b":                   {{Worktree: "/home/me/wt/a"}, {Worktree: "/home/me/wt/b"}},
+		"git worktree add \"$(pwd)/wt\"":                                           {{Worktree: "/w/api/wt"}},
+		"git worktree add $(mktemp -d)/wt":                                         nil, // unknown: no guess
+		"cd \"$(mktemp -d)\" && git worktree add wt":                               nil,
+		"for n in a b; do git worktree add /w/$n; done":                            nil,
+		"echo 'git worktree add /w/no'; # git worktree add /w/no":                  nil,
+		"cat > x.sh <<'EOF'\ngit worktree add /w/no\nEOF\ngit worktree add /w/yes": {{Worktree: "/w/yes"}},
+		"bash -lc 'git worktree add /w/in'":                                        {{Worktree: "/w/in"}},
+		"if true; then FOO=1 git worktree add \\\n  -b y /w/y; fi":                 {{Branch: "y", Worktree: "/w/y"}},
+		"git worktree add 'unterminated":                                           nil,
+	}
+	for cmd, want := range cases {
+		if got := ParseCreates(cmd, "/w/api"); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q:\n got %+v\nwant %+v", cmd, got, want)
+		}
+	}
+}
+
+func FuzzParseCreates(f *testing.F) {
+	f.Add("A=1; (cd $A && git worktree add \"${A}\" $(x `y`)) <<E\nE\n")
+	f.Fuzz(func(t *testing.T, s string) { ParseCreates(s, "/w") }) // must end, never panic
 }

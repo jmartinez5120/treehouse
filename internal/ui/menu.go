@@ -308,12 +308,18 @@ func (m *Model) openMenu(w *WT) {
 	// DELETE ─ never the repository's own checkout.
 	if !w.IsMain {
 		risk := m.deleteRisk(w)
-		add(menuItem{section: "DELETE", key: "d", label: "delete the worktree", note: "keeps branch " + name, danger: true,
-			run: func(m *Model, _ string) tea.Cmd { m.confirmDelete(path, branch, false, risk); return nil }})
-		if branch != "" {
-			add(menuItem{section: "DELETE", key: "D", label: "delete the worktree and branch " + name, danger: true,
-				run: func(m *Model, _ string) tea.Cmd { m.confirmDelete(path, branch, true, risk); return nil }})
+		keeps := "keeps branch " + name
+		if branch == "" {
+			keeps = "it is on no branch"
 		}
+		add(menuItem{section: "DELETE", key: "d", label: "delete the worktree", note: keeps, danger: true,
+			run: func(m *Model, _ string) tea.Cmd { m.confirmDelete(path, branch, false, risk); return nil }})
+		all := "delete the worktree and branch " + name
+		if branch == "" {
+			all = "delete the worktree and everything made from it"
+		}
+		add(menuItem{section: "DELETE", key: "D", label: all, danger: true,
+			run: func(m *Model, _ string) tea.Cmd { m.confirmDelete(path, branch, true, risk); return nil }})
 	}
 
 	title := name
@@ -377,7 +383,7 @@ func (m *Model) deleteRisk(w *WT) string {
 
 func (m *Model) confirmDelete(path, branch string, withBranch bool, risk string) {
 	q := "Delete the worktree " + config.Tilde(path) + "?"
-	if withBranch {
+	if withBranch && branch != "" {
 		q = "Delete the worktree " + config.Tilde(path) + " and its local branch " + branch + "?"
 	} else if branch != "" {
 		q += " The branch " + branch + " stays."
@@ -386,25 +392,34 @@ func (m *Model) confirmDelete(path, branch string, withBranch bool, risk string)
 	if risk != "" {
 		ov.lines = append(ov.lines, "⚠ "+risk+".")
 	}
-	if subs := m.descendants(path); len(subs) > 0 {
-		what := "their branches too"
-		if !withBranch {
-			what = "their branches stay"
-		}
-		ov.lines = append(ov.lines, "", "Its "+plural(len(subs), "sub-worktree")+" go with it ("+what+"):")
-		for i := len(subs) - 1; i >= 0; i-- { // the order they show in
-			c := subs[i]
-			line := "  └ " + firstNonEmpty(c.Branch, filepath.Base(c.Path))
-			if r := m.deleteRisk(c); r != "" {
-				line += " · ⚠ " + r
-			} else {
-				line += " · nothing to lose"
-			}
-			ov.lines = append(ov.lines, line)
-		}
-	}
+	ov.lines = append(ov.lines, m.subLines(path, withBranch)...)
 	ov.border = theme.Err
 	m.ov = ov
+}
+
+// subLines lists the sub-worktrees that deleting path takes along, each with
+// what would be lost.
+func (m *Model) subLines(path string, withBranch bool) []string {
+	subs := m.descendants(path)
+	if len(subs) == 0 {
+		return nil
+	}
+	what := "their branches too"
+	if !withBranch {
+		what = "their branches stay"
+	}
+	out := []string{"", "Its " + plural(len(subs), "sub-worktree") + " go with it (" + what + "):"}
+	for i := len(subs) - 1; i >= 0; i-- { // the order they show in
+		c := subs[i]
+		line := "  └ " + firstNonEmpty(c.Branch, filepath.Base(c.Path))
+		if r := m.deleteRisk(c); r != "" {
+			line += " · ⚠ " + r
+		} else {
+			line += " · nothing to lose"
+		}
+		out = append(out, line)
+	}
+	return out
 }
 
 // openTerminal opens a new terminal window in path running command.

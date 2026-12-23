@@ -5,6 +5,7 @@ package event
 import (
 	"encoding/json"
 	"github.com/jmartinez5120/treehouse/internal/env"
+	"github.com/jmartinez5120/treehouse/internal/git"
 	"os"
 	"path/filepath"
 	"time"
@@ -67,6 +68,9 @@ type Event struct {
 	Hook       string         `json:"hook,omitempty"` // PreToolUse, PostToolUse, ...
 	Failed     bool           `json:"failed,omitempty"`
 	Task       string         `json:"task,omitempty"` // a Job's task id
+	// Creates is what a Bash command makes in git, read from the whole
+	// command: Detail keeps only its first line.
+	Creates []git.Created `json:"creates,omitempty"`
 }
 
 // Decision is the TUI's answer to an Await event.

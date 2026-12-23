@@ -110,7 +110,7 @@ func TestAgentBranchesAreTracked(t *testing.T) {
 	}
 	// The lane summary now shows the PR instead of "local".
 	m.scr = scrBridge
-	if out := checkFrame(t, m, "bridge pr"); !strings.Contains(out, "⑂ feat/api-tests #77") {
+	if out := checkFrame(t, m, "bridge pr"); !strings.Contains(out, "⑂ feat/api-tests PR #77") {
 		t.Error("lane does not show the side branch's PR")
 	}
 	// A person switches while the agent is live: seen, never credited to it.
@@ -324,5 +324,126 @@ func TestDeletingALockedWorktree(t *testing.T) {
 	}
 	if _, err := os.Stat(p); err == nil {
 		t.Error("the locked worktree is still on disk")
+	}
+}
+
+// An agent keeps the path in a variable and adds a detached worktree outside
+// its own. Deleting the agent's worktree takes that one too, with d or D.
+func TestDeletingTakesDetachedWorktreesAgentsAdded(t *testing.T) {
+	for _, withBranch := range []bool{false, true} {
+		m := fixture(t)
+		m.w, m.h = 184, 45
+		t.Setenv("HOME", t.TempDir())
+		root := gitInit(t)
+		repo, err := git.Discover(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := m.addRepo(repo, true)
+		studio, gate, mine := root+"-studio", root+"-gate", root+"-mine"
+		gitAt(t, root, "worktree", "add", "-q", "-b", "feat/studio", studio)
+		gitAt(t, root, "worktree", "add", "-q", "--detach", mine)
+		old := time.Now().Add(-3 * time.Hour)
+		if err := os.Chtimes(filepath.Join(root, ".git", "worktrees", filepath.Base(mine), "commondir"), old, old); err != nil {
+			t.Fatal(err)
+		}
+		poll := func() { m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made)) }
+		poll()
+		bash := func(cmd string) {
+			m.ingest(event.Event{TS: time.Now(), Kind: event.Hook, Hook: "PreToolUse", Tool: "Bash", Provider: "claude-code",
+				Session: "s1", Cwd: studio, Creates: git.ParseCreates(cmd, studio)}, nil)
+		}
+		bash("git fetch\nR=" + gate + "; git worktree add --lock --reason 'a build; keep' --detach $R")
+		gitAt(t, root, "worktree", "add", "-q", "--lock", "--reason", "a build; keep", "--detach", gate)
+		// This one was there before: git refuses, and it stays the user's own.
+		bash("git worktree add --detach " + mine)
+		poll()
+		if c := m.wtByPath(gate); c == nil || c.Parent != studio {
+			t.Fatalf("gate = %+v; want it under %s", c, studio)
+		}
+		if c := m.wtByPath(mine); c == nil || c.Parent != "" || c.Orphan {
+			t.Fatalf("a worktree the agent did not make was filed under it: %+v", c)
+		}
+		m.confirmDelete(studio, "feat/studio", withBranch, "")
+		if out := checkFrame(t, m, "delete"); !strings.Contains(out, filepath.Base(gate)) || !strings.Contains(out, "locked: a build; keep") {
+			t.Error("the confirmation does not name the detached worktree and its lock")
+		}
+		if d, ok := m.ov.onYes(m)().(doneMsg); !ok || d.err != nil {
+			t.Fatalf("delete: %+v", d)
+		}
+		for p, want := range map[string]bool{studio: false, gate: false, mine: true} {
+			if _, err := os.Stat(p); (err == nil) != want {
+				t.Errorf("withBranch=%v: %s on disk = %v, want %v", withBranch, filepath.Base(p), err == nil, want)
+			}
+		}
+	}
+}
+
+// The worktree whose agent added this one is gone: marked, and D removes it
+// although it is on no branch.
+func TestDetachedOrphanCanBeDeleted(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	t.Setenv("HOME", t.TempDir())
+	root := gitInit(t)
+	repo, err := git.Discover(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := m.addRepo(repo, true)
+	gate := root + "-gate"
+	gitAt(t, root, "worktree", "add", "-q", "--detach", gate)
+	m.st.Made[root+"-gone"] = []MadeRec{{Worktree: gate, When: time.Now()}}
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	w := m.wtByPath(gate)
+	if w == nil || !w.Orphan || w.Parent != "" {
+		t.Fatalf("gate = %+v; want an orphan", w)
+	}
+	m.openMenu(w)
+	out := checkFrame(t, m, "menu")
+	if strings.Contains(out, "keeps branch (detached)") {
+		t.Error("d promises to keep a branch that does not exist")
+	}
+	for _, it := range m.ov.menu.items {
+		if it.key == "D" {
+			it.run(m, "")
+			if d, ok := m.ov.onYes(m)().(doneMsg); !ok || d.err != nil {
+				t.Fatalf("delete: %+v", d)
+			}
+			if _, err := os.Stat(gate); err == nil {
+				t.Error("still on disk")
+			}
+			return
+		}
+	}
+	t.Fatal("no D for a detached worktree")
+}
+
+// "Remove after merge" asks nobody, so it must not take a sub-worktree that
+// has something to lose.
+func TestAfterMergeAsksWhenSubWorktreesHaveWork(t *testing.T) {
+	m := fixture(t)
+	m.w, m.h = 184, 45
+	t.Setenv("HOME", t.TempDir())
+	root := gitInit(t)
+	repo, err := git.Discover(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := m.addRepo(repo, true)
+	api, sub := root+"-api", root+"-sub"
+	gitAt(t, root, "worktree", "add", "-q", "-b", "feat/api", api)
+	gitAt(t, root, "worktree", "add", "-q", "--detach", sub)
+	if err := os.WriteFile(filepath.Join(sub, "work.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m.st.Made[api] = []MadeRec{{Worktree: sub, When: time.Now()}}
+	m.onGit(r, gitSnapshot(r.repo, r.sh.base, m.st.Made))
+	m.cfg.Worktrees.AfterMerge = "remove"
+	if cmd := m.afterMerge(gh.PR{Number: 5, Branch: "feat/api"}, api); cmd != nil || m.ov == nil {
+		t.Fatal("removed without asking")
+	}
+	if out := checkFrame(t, m, "ask"); !strings.Contains(out, "1 uncommitted file will be lost") {
+		t.Error("the question does not say what would be lost")
 	}
 }

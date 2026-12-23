@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
@@ -470,9 +471,35 @@ func (r Repo) RemoveWorktree(path, branch string, deleteBranch, overrideLock boo
 		return err
 	}
 	if deleteBranch && branch != "" {
-		_, _ = Run(r.Root, "branch", "-D", branch)
+		if _, err := Run(r.Root, "branch", "-D", branch); err != nil {
+			if local, _ := r.BranchExists(branch); local { // else it was gone already
+				var ge *Error
+				if errors.As(err, &ge) {
+					err = errors.New(strings.TrimPrefix(ge.Msg, "error: "))
+				}
+				return fmt.Errorf("worktree deleted, but branch %s stays: %w", branch, err)
+			}
+		}
 	}
 	return nil
+}
+
+// WorktreeAdded is when git worktree add made the worktree at path; zero for
+// a main checkout or when it cannot be told. Git writes commondir once, then.
+func WorktreeAdded(path string) time.Time {
+	b, err := os.ReadFile(filepath.Join(path, ".git"))
+	if err != nil {
+		return time.Time{}
+	}
+	dir := strings.TrimSpace(strings.TrimPrefix(string(b), "gitdir:"))
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(path, dir)
+	}
+	st, err := os.Stat(filepath.Join(dir, "commondir"))
+	if err != nil {
+		return time.Time{}
+	}
+	return st.ModTime()
 }
 
 // Landed reports whether every commit on branch that is not on base has

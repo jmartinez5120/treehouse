@@ -102,7 +102,7 @@ func (m *Model) onToolStart(s *Session, ev event.Event) {
 	s.Now = nowText(event.Event{Kind: kindOf(ev.Tool), Detail: ev.Detail})
 	if ev.Tool == "Bash" {
 		s.Now = "running " + ev.Detail
-		m.recordMade(s, ev.Detail, firstTime(ev.TS, time.Now()), true)
+		m.recordMade(s, ev, firstTime(ev.TS, time.Now()), true)
 	}
 	s.NowSince = time.Now()
 	if ev.TS.After(s.LastEvent) {
@@ -191,7 +191,7 @@ func (m *Model) applyEvent(s *Session, ev event.Event, live bool) {
 	if ev.Kind == event.Bash {
 		// Branches and worktrees the agent creates (back-fill included, so
 		// a restart recovers them from the transcript).
-		m.recordMade(s, ev.Detail, ev.TS, live)
+		m.recordMade(s, ev, ev.TS, live)
 	}
 	if live && s.State != stError {
 		s.State = stRunning
@@ -399,6 +399,13 @@ func (m *Model) afterMerge(p gh.PR, path string) tea.Cmd {
 		if s := m.sessionFor(path); s != nil && s.live() {
 			m.setFlash(fmt.Sprintf("#%d merged · %s kept: an agent is still live there", p.Number, p.Branch), false)
 			return nil
+		}
+		for _, c := range m.descendants(path) {
+			if m.deleteRisk(c) != "" { // its work is not in the PR that merged: ask
+				m.ov = m.confirmRemove(fmt.Sprintf("#%d merged", p.Number),
+					fmt.Sprintf("Remove worktree %s and delete branch %s?", config.Tilde(path), p.Branch), path, p.Branch)
+				return nil
+			}
 		}
 		return m.removeWorktreeAnd(path, p.Branch, true, false) // nobody was asked: locks hold
 	case "ask":

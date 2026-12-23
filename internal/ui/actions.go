@@ -407,6 +407,7 @@ func (m *Model) confirmRemove(title, question, path, branch string) *overlay {
 	for _, l := range m.lockWarnings(path) {
 		ov.lines = append(ov.lines, "⚠ "+l+" · deleting overrides the lock.")
 	}
+	ov.lines = append(ov.lines, m.subLines(path, true)...)
 	return ov
 }
 

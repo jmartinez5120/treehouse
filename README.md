@@ -84,7 +84,7 @@ The last sessions that ran in a worktree, read from Claude Code's and Codex's ow
 <td width="50%" valign="top">
 
 ### ⑂ Branches agents make
-Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. Treehouse tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳` (a subagent's worktree under the worktree whose session spawned it). Deleting a worktree deletes its sub-worktrees too: the confirmation lists each one with what would be lost (uncommitted files, commits not pushed or merged; a squash merge that names the commits counts as merged) and any lock another tool put on it, which deleting overrides, and `D` drops their branches as well. A sub-worktree whose parent was deleted outside Treehouse is marked `⚠ its parent worktree was deleted` instead of moving under the base checkout.
+Agents create branches on the fly, and dynamic workflows spawn sub-worktrees. Treehouse tracks them from each worktree's reflog and the agent's own commands, credits the agent that made them, and nests sub-worktrees under their parent `↳` (a subagent's worktree under the worktree whose session spawned it). Deleting a worktree deletes its sub-worktrees too: the confirmation lists each one with what would be lost (uncommitted files, commits not pushed or merged; a squash merge that names the commits counts as merged) and any lock another tool put on it, which deleting overrides, and `D` drops their branches as well. This covers worktrees an agent adds anywhere with `git worktree add`, detached ones included, as long as the path can be read from its command. A sub-worktree whose parent was deleted outside Treehouse is marked `⚠ its parent worktree was deleted` instead of moving under the base checkout.
 
 ### 🐙 GitHub, built in
 PRs, review state, checks and Actions runs for every repository, polled with ETags so idle polling doesn't use up your API limit. Open or check out PRs, request reviews, **hand a failing CI log or a conflict straight to the agent**, re-run failed jobs, spot flaky workflows.
@@ -286,7 +286,7 @@ The `⏎` menu lists the last five Claude Code and Codex sessions that ran in th
 
 <br>
 
-- **Bridge:** a `⑂` line lists them with their PR or push state (`⑂ feat/x-tests #91 ✓ · spike/y ↑2 local`). The Git pane shows who made each branch and when. A worktree created inside another (`.claude/worktrees/…`) is drawn as a `↳` sub-lane under its parent.
+- **Bridge:** each gets a `⑂` line under its worktree with its PR's state, checks and review, or its push state (`⑂ feat/x-tests PR #91 · ✓ 13/13 · ✓ approved`, `⑂ spike/y ↑2 local`). The Git pane shows who made each branch and when. A worktree created inside another (`.claude/worktrees/…`) is drawn as a `↳` sub-lane under its parent.
 - **Agents:** each pane shows `on <branch> · ⑂ …` and logs `⑂ new branch …`.
 - **PRs:** a PR from such a branch shows `⑂ branch ← worktree` and the agent that made it, and is listed even if you didn't open it.
 

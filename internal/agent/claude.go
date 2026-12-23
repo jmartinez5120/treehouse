@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/jmartinez5120/treehouse/internal/event"
+	"github.com/jmartinez5120/treehouse/internal/git"
 	"github.com/jmartinez5120/treehouse/internal/hook"
 )
 
@@ -259,6 +260,7 @@ func toolEvent(name string, in map[string]any, cwd string) event.Event {
 		ev.Added = len(strings.Split(strings.TrimSuffix(str("content"), "\n"), "\n"))
 	case "Bash":
 		ev.Kind = event.Bash
+		ev.Creates = git.ParseCreates(str("command"), cwd)
 	default:
 		ev.Kind = event.Think
 	}

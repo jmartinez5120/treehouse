@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -91,6 +92,47 @@ func subagentParents(wts []WT, spawned map[string]string) map[string]string {
 	return out
 }
 
+// madeWithin is how long after a command starts the worktree it adds may appear.
+const madeWithin = time.Hour
+
+// makers maps each worktree an agent added to the worktree the agent ran in.
+// A record alone proves nothing: git may have refused the command because the
+// folder was there already, or someone may have used the path again since. As
+// deleting a worktree deletes those made from it, the worktree must also have
+// appeared when the command ran.
+func makers(wts []WT, made map[string][]MadeRec) map[string]string {
+	at := map[string]time.Time{}
+	for _, w := range wts {
+		at[filepath.Clean(w.Path)] = time.Time{}
+	}
+	out, when := map[string]string{}, map[string]time.Time{}
+	for parent, recs := range made {
+		for _, r := range recs {
+			if r.Worktree == "" {
+				continue
+			}
+			p := filepath.Clean(r.Worktree)
+			if real, err := filepath.EvalSymlinks(p); err == nil {
+				p = real // git lists worktrees by their real path
+			}
+			added, ok := at[p]
+			if !ok || p == parent {
+				continue
+			}
+			if added.IsZero() {
+				added = git.WorktreeAdded(p)
+				at[p] = added
+			}
+			d := added.Sub(r.When)
+			if added.IsZero() || d < -5*time.Second || d > madeWithin || r.When.Before(when[p]) {
+				continue
+			}
+			out[p], when[p] = parent, r.When
+		}
+	}
+	return out
+}
+
 // attachBranches fills each worktree's side branches and parent. It runs in
 // the git poller, after every worktree's status and moves are read.
 func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
@@ -104,8 +146,14 @@ func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
 	// Parents, most certain first: the worktree whose Claude Code session
 	// spawned this one for a subagent (its folder is always under the main
 	// checkout, so nesting would lie); a worktree inside another worktree's
-	// folder; one an agent added with git worktree add.
+	// folder; one an agent added with git worktree add. That beats nesting in
+	// the main checkout, which says only where tools like to put worktrees.
 	spawned := subagentParents(s.WTs, agent.SubagentWorktrees())
+	makers := makers(s.WTs, made)
+	listed := map[string]bool{}
+	for _, w := range s.WTs {
+		listed[w.Path] = true
+	}
 	for i := range s.WTs {
 		w := &s.WTs[i]
 		best, isSub := spawned[w.Path]
@@ -121,13 +169,11 @@ func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
 				}
 			}
 		}
-		if best == "" {
-			for parent, recs := range made {
-				for _, r := range recs {
-					if r.Worktree != "" && filepath.Clean(r.Worktree) == w.Path && parent != w.Path {
-						best = parent
-					}
-				}
+		if by := makers[w.Path]; by != "" && !isSub && (best == "" || best == filepath.Clean(repo.Root)) {
+			best = by
+			if _, err := os.Stat(by); err != nil && !listed[by] {
+				w.Orphan, w.Parent = true, ""
+				continue
 			}
 		}
 		w.Parent = best
@@ -201,14 +247,17 @@ func attachBranches(repo git.Repo, s *GitSnap, made map[string][]MadeRec) {
 }
 
 // recordMade notes what an agent's shell command created.
-func (m *Model) recordMade(s *Session, cmd string, ts time.Time, live bool) {
+func (m *Model) recordMade(s *Session, ev event.Event, ts time.Time, live bool) {
 	if s == nil || s.Worktree == "" {
 		return
 	}
-	if i := strings.Index(cmd, " → "); i >= 0 {
-		cmd = cmd[:i]
+	creates := ev.Creates
+	if creates == nil && ev.Hook == "" {
+		// A sender that gives no Creates (th emit): the detail is all there is.
+		cmd, _, _ := strings.Cut(ev.Detail, " → ")
+		creates = git.ParseCreates(cmd, firstNonEmpty(ev.Cwd, s.Worktree))
 	}
-	for _, c := range git.ParseCreates(cmd) {
+	for _, c := range creates {
 		rec := MadeRec{Branch: c.Branch, When: ts, By: s.Provider, Session: s.ID}
 		if c.Worktree != "" {
 			p := c.Worktree
@@ -233,8 +282,14 @@ func (m *Model) recordMade(s *Session, cmd string, ts time.Time, live bool) {
 
 // addMade stores a record once; it reports whether it was new.
 func (m *Model) addMade(path string, rec MadeRec) bool {
-	for _, r := range m.st.Made[path] {
+	for i, r := range m.st.Made[path] {
 		if r.Branch == rec.Branch && r.Worktree == rec.Worktree {
+			if rec.Worktree != "" && rec.When.Sub(r.When) > madeWithin {
+				// Made again at the same path: date the record by this time.
+				m.st.Made[path][i].When = rec.When
+				m.st.save()
+				m.shareMade()
+			}
 			return false
 		}
 	}
@@ -353,7 +408,7 @@ func (m *Model) sideState(r *repoState, b SideBranch) []Seg {
 	return []Seg{s(fmt.Sprintf("↑%d pushed", b.Ahead), theme.Dim)}
 }
 
-// sideSummary is a lane's branches line: "⑂ feat/a #91 ✓ · feat/b ↑2 local · +1".
+// sideSummary is an Agents pane's branches, on one line: "⑂ feat/a #91 ✓ · feat/b ↑2 local · +1".
 func (m *Model) sideSummary(w *WT, room int) []Seg {
 	if len(w.Side) == 0 {
 		return nil
@@ -372,6 +427,56 @@ func (m *Model) sideSummary(w *WT, room int) []Seg {
 		segs = append(segs, item...)
 	}
 	return segs
+}
+
+// sideLines lists every branch made in a lane, one under the other, each with
+// its PR's status. The status goes on a line of its own when both do not fit.
+func (m *Model) sideLines(w *WT, room int, bg theme.Tok) []Row {
+	var rows []Row
+	for _, b := range w.Side {
+		name := []Seg{s("⑂ ", theme.Agent), s(b.Name, theme.Agent)}
+		state := m.sideState(w.R, b)
+		if p := w.R.prFor(b.Name); p != nil {
+			state = prStatus(p)
+			if c := prConflict(p, w.R.git.Base); c != nil {
+				state = append(append(state, s(" · ", theme.FG)), c...)
+			}
+		}
+		if segsWidth(name)+1+segsWidth(state) <= room {
+			rows = append(rows, Row{S: append(append(name, s(" ", theme.FG)), state...), BG: bg})
+			continue
+		}
+		rows = append(rows, Row{S: name, BG: bg})
+		for _, l := range wrapStatus(state, room-2) {
+			rows = append(rows, Row{S: append([]Seg{s("  ", theme.FG)}, l...), BG: bg})
+		}
+	}
+	return rows
+}
+
+// wrapStatus breaks a status at its " · " separators into lines of at most
+// room columns (a single item wider than that keeps its line).
+func wrapStatus(segs []Seg, room int) [][]Seg {
+	var lines [][]Seg
+	var line, item []Seg
+	flush := func() {
+		if len(line) > 0 && segsWidth(line)+3+segsWidth(item) > room {
+			lines, line = append(lines, line), nil
+		}
+		if len(line) > 0 {
+			line = append(line, s(" · ", theme.FG))
+		}
+		line, item = append(line, item...), nil
+	}
+	for _, x := range segs {
+		if x.T == " · " {
+			flush()
+			continue
+		}
+		item = append(item, x)
+	}
+	flush()
+	return append(lines, line)
 }
 
 // sideRows is the Bridge's "branches from this worktree" block.

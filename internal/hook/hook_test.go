@@ -89,3 +89,13 @@ func TestInstallReplacesDeckhandHooks(t *testing.T) {
 		t.Errorf("settings after install: %s", b)
 	}
 }
+
+// The log shows a command's first line; what it creates is read from all of it.
+func TestTranslateReadsCreatesFromTheWholeCommand(t *testing.T) {
+	in := claudeInput{HookEventName: "PreToolUse", ToolName: "Bash", Cwd: "/w/api",
+		ToolInput: map[string]any{"command": "R=/w/gate\ngit worktree add --detach $R"}}
+	ev := Translate(in)
+	if ev.Detail != "R=/w/gate …" || len(ev.Creates) != 1 || ev.Creates[0].Worktree != "/w/gate" {
+		t.Fatalf("got %+v", ev)
+	}
+}
